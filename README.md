@@ -29,7 +29,7 @@ A free, fan-made Pokémon adventure you play in your web browser. Follow a nine-
 | ![The volcano](docs/screenshots/volcano.jpg) | ![Auroras over the snow](docs/screenshots/aurora.jpg) |
 | ![A battle](docs/screenshots/battle.jpg) | ![Groudon boss fight](docs/screenshots/groudon.jpg) |
 
-**Watch it:** [3-minute expansion showcase](https://github.com/oh-ashen-one/pokemon-legends-skyreach/releases/download/v1.0.0/pokemon-expansion-playthrough.mp4) · [3-minute showcase of the first version](https://github.com/oh-ashen-one/pokemon-legends-skyreach/releases/download/v1.0.0/pokemon-skyreach-playthrough.mp4)
+**Watch it:** [3-minute story showcase](https://github.com/oh-ashen-one/pokemon-legends-skyreach/releases/download/v2.0.0/pokemon-story-playthrough.mp4) · [3-minute expansion showcase](https://github.com/oh-ashen-one/pokemon-legends-skyreach/releases/download/v1.0.0/pokemon-expansion-playthrough.mp4) · [3-minute showcase of the first version](https://github.com/oh-ashen-one/pokemon-legends-skyreach/releases/download/v1.0.0/pokemon-skyreach-playthrough.mp4)
 
 ## How to play
 
@@ -216,4 +216,4 @@ sh tools/deploy.sh              # publishes the built game to GitHub Pages
 - The story lives in `src/story.js`. After moving characters or objectives, run `node tools/x3_spots.mjs` to recompute safe standing spots.
 - `?play=1` starts the classic free-roam sandbox used by the older tests. `?play=1&story=1` starts the story directly. `?quality=low` forces a graphics preset.
 - The asset scripts in `tools/` (`build_*`, `fetch_*`, `meshy*`, `gen_roster.mjs`, `x3_evo_*`, `x3_npc_*`) are kept for reference. Most of them expect raw downloads in a `work/` folder that isn't included. The finished assets are in `assets/`.
-- `videos/` holds the scripts that recorded the showcase videos. They need ffmpeg. Run `sh videos/expansion/scripts/capture/build.sh` to render one again.
+- `videos/` holds the scripts that recorded the showcase videos. They need ffmpeg. Run `sh videos/story/scripts/capture/build.sh` to render the latest one again.

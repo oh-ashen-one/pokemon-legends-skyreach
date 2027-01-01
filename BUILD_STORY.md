@@ -833,6 +833,10 @@ Three older tests were updated:
 
 `artifacts/x3/shots/` holds a numbered tour from the opening to the credits, plus menus, controller prompts, and model previews. `artifacts/x3/quality/` compares the presets, `artifacts/x3/bench/` shows each benchmark scene, and `artifacts/x3/browsers/` shows the three browser engines.
 
+### Story video
+
+A three-minute scripted showcase of the campaign: [pokemon-story-playthrough.mp4](https://github.com/oh-ashen-one/pokemon-legends-skyreach/releases/download/v2.0.0/pokemon-story-playthrough.mp4) (3:01, 1080p, 30 fps, with game audio). The scripts that recorded it are in `videos/story/`, and `src/chapters.json` there lists each scene's start time. Like the earlier videos, the footage is staged: it cuts between chapters, hands out teams, controls damage and catches, and chooses the music for each scene.
+
 ### Limitations of the campaign
 
 - Bots finish in about 1h 36m, plus 13 minutes of reading. They sprint along ideal paths, skip side quests, and never browse menus. A person would likely need around three hours, but that is an estimate and no person has played it through.

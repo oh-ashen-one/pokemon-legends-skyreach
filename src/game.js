@@ -267,8 +267,8 @@ export class Game {
       if (['Tab', 'Space', 'KeyF'].includes(e.code) || e.code.startsWith('Arrow')) e.preventDefault();
       const c = mapKey(e.code); if (!c) return; this.keys[c] = true; if (!e.repeat) this.onKey(c);
     });
-    addEventListener('keyup', e => { this.keys[mapKey(e.code) || e.code] = false; });
-    addEventListener('blur', () => { this.keys = {}; this.mouse.l = this.mouse.r = false; });
+    addEventListener('keyup', e => { const key = mapKey(e.code) || e.code; this.keys[key] = false; if (key === 'KeyQ') this.checkRetreat(0); });
+    addEventListener('blur', () => { this.keys = {}; this.escapeHold = null; this.ui.fleeProgress(null); this.mouse.l = this.mouse.r = false; });
     this.canvas.addEventListener('contextmenu', e => e.preventDefault());
     addEventListener('mousedown', e => {
       if (this.mode !== 'play' || this.ui.isOpen || this.demo || this.ui._end || this.ui3.open) return;
@@ -304,7 +304,14 @@ export class Game {
       case 'KeyJ': this.openMenu('journal'); break;
       case 'Space': if (this.battle && !this.battle.over) this.doDodge(this.splitDodge ? 'mon' : undefined); else P.jump(); break;
       case 'KeyN': if (this.battle && !this.battle.over) this.doDodge('me'); break;
-      case 'KeyQ': this.togglePartner(); break;
+      case 'KeyQ':
+        if (!this.battle || this.battle.big) this.togglePartner();
+        else if (!this.battle.over) {
+          this.battle.queue = null;
+          this.escapeHold = { battle: this.battle, pad: INPUT.pad, elapsed: 0 };
+          this.ui.fleeProgress(0, INPUT.pad);
+        }
+        break;
       case 'KeyE': this.interact(); break;
       case 'KeyF': if (this.battle) this.cam.lock = !this.cam.lock; else if (this.target) this.startBattle(this.target); break;
       case 'KeyR': this.cycleLead(); break;
@@ -781,7 +788,23 @@ export class Game {
     return best;
   }
 
+  checkRetreat(dt) {
+    const hold = this.escapeHold;
+    if (!hold) return;
+    const pressed = hold.pad ? INPUT.pad && this.pad.down?.('Down') : this.keys.KeyQ;
+    const eligible = pressed && this.battle === hold.battle && !this.battle.over &&
+      !this.ui.isOpen && !this.ui3.blocking && !this.held && !this.cine && !document.hidden;
+    if (eligible && (hold.elapsed += dt) < 0.8) {
+      this.ui.fleeProgress(hold.elapsed / 0.8, hold.pad);
+      return;
+    }
+    this.escapeHold = null;
+    this.ui.fleeProgress(null);
+    if (eligible) this.togglePartner();
+  }
+
   frame(rdt) {
+    this.checkRetreat(rdt);
     this.fps = lerp(this.fps || 60, 1 / Math.max(rdt, 1e-3), 0.05);
     if (this.mode === 'play' && !this.ui.isOpen && this.playTime > 3 && !this.params.has('fixedres')) this.world.adapt(rdt);
     let dt = rdt;

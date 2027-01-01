@@ -200,14 +200,14 @@ const CONTROLS = [
   { title: 'Catching', icon: 'ball', rows: [
     [['RMB'], 'Aim (hold)'], [['LMB'], 'Throw ball', 'Only while aiming. Or press X'], [['G'], 'Cycle ball'], [['Q'], 'Send out / recall partner']] },
   { title: 'Battle', icon: 'fighting', rows: [
-    [['1', '2', '3', '4'], 'Use moves'], [['Space'], 'Dodge', 'Dodge at the last instant to counter'], [['K'], 'Team-up attack'], [['F'], 'Lock on'], [['R'], 'Switch party member'], [['H'], 'Use Potion'], [['Q'], 'Run away']] },
+    [['1', '2', '3', '4'], 'Use moves'], [['Space'], 'Dodge', 'Dodge at the last instant to counter'], [['K'], 'Team-up attack'], [['F'], 'Lock on'], [['R'], 'Switch party member'], [['H'], 'Use Potion'], [['Q'], 'Hold to run away']] },
   { title: 'Menus', icon: 'dex', rows: [
     [['Tab'], 'Open menu'], [['P'], 'Pokédex'], [['M'], 'Map & fast travel'], [['J'], 'Journal & mounts'], [['/'], 'Search in menus'], [['Q', 'R'], 'Switch menu tab'], [['Esc'], 'Back / close']] },
 ];
 const PAD_CONTROLS = [
   { title: 'Exploration', icon: 'map', rows: [[['LS'], 'Move'], [['RS'], 'Look around'], [['L3'], 'Sprint', 'Or hold RB while riding'], [['X'], 'Crouch / sneak'], [['B'], 'Jump'], [['A'], 'Talk / interact / ride'], [['Y'], 'Take flight', 'A climb, LT descend, RT boost, B land'], [['Down'], 'Switch mount'], [['Up'], 'Skip time']] },
   { title: 'Catching', icon: 'ball', rows: [[['LT'], 'Aim (hold)'], [['RT'], 'Throw ball'], [['LB'], 'Cycle ball'], [['RB'], 'Send out / recall partner']] },
-  { title: 'Battle', icon: 'fighting', rows: [[['X', 'Y', 'B', 'A'], 'Use moves'], [['RB'], 'Dodge', 'Dodge at the last instant to counter'], [['LB'], 'Team-up attack'], [['R3'], 'Lock on'], [['Right'], 'Switch party member'], [['Left'], 'Use Potion'], [['Down'], 'Run away']] },
+  { title: 'Battle', icon: 'fighting', rows: [[['X', 'Y', 'B', 'A'], 'Use moves'], [['RB'], 'Dodge', 'Dodge at the last instant to counter'], [['LB'], 'Team-up attack'], [['R3'], 'Lock on'], [['Right'], 'Switch party member'], [['Left'], 'Use Potion'], [['Down'], 'Hold to run away']] },
   { title: 'Menus', icon: 'dex', rows: [[['Start'], 'Open menu'], [['Back'], 'Map & fast travel'], [['Dpad'], 'Navigate'], [['A'], 'Select'], [['B'], 'Back / close'], [['LB', 'RB'], 'Switch menu tab'], [['Y'], 'Filters & sorting']] },
 ];
 const keyAny = (k, g) => INPUT.pad ? glyph(g === 'Exploration' || g === 'Catching' ? BIND.pad[k] || k : k) : (k === 'LMB' ? mouseKey('l') + '<span class="pk-kl">Left</span>' : k === 'RMB' ? mouseKey('r') + '<span class="pk-kl">Right</span>' : rawKey(g === 'Menus' && (k === 'Q' || k === 'R') ? k : keyName(k)));
@@ -571,6 +571,11 @@ export class UI {
   }
 
   /* ---------------------------------------------------------- HUD */
+  fleeProgress(fraction, pad) {
+    if (fraction == null) { this._flee?.remove(); this._flee = null; return; }
+    if (!this._flee) this._flee = h('div', 'pk-retreat', 'Hold ' + (pad ? 'D-pad ↓' : keyName('Q')) + ' to flee', this.el);
+    this._flee.style.setProperty('--hold', fraction);
+  }
   showHud(on) {
     on = !!on;
     if (on) this._hideLoading();

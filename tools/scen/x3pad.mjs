@@ -8,7 +8,7 @@ export default async (ctx) => {
   await ev(() => { const B = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'Back', 'Start', 'L3', 'R3', 'Up', 'Down', 'Left', 'Right'];
     const f = game.pad.fake = { id: 'Xbox 360 Controller (STANDARD GAMEPAD)', connected: true, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) };
     window.G = { set(b, on) { f.buttons[B.indexOf(b)] = { pressed: on, value: on ? 1 : 0 }; },
-      async hold(s, ...bs) { bs.forEach(b => G.set(b, true)); for (let t = 0; t < s; t += 0.05) { game.pad.poll(0.05); if (game.manual && !game.ui.isOpen && !game.ui3.blocking) game.step(0.05); await new Promise(r => setTimeout(r, 0)); } bs.forEach(b => G.set(b, false)); game.pad.poll(0.05); },
+      async hold(s, ...bs) { bs.forEach(b => G.set(b, true)); for (let t = 0; t < s; t += 0.05) { game.pad.poll(0.05); if (game.manual && !game.ui.isOpen && !game.ui3.blocking) { game.checkRetreat(0.05); game.step(0.05); } await new Promise(r => setTimeout(r, 0)); } bs.forEach(b => G.set(b, false)); game.pad.poll(0.05); },
       async tap(...bs) { for (const b of bs) { game.pad.poll(0.05); G.set(b, true); game.pad.poll(0.05); G.set(b, false); game.pad.poll(0.05); await new Promise(r => setTimeout(r, 20)); } },
       stick(x, y, i = 0) { f.axes[i] = x; f.axes[i + 1] = y; } }; });
   await page.waitForTimeout(500);
@@ -54,7 +54,7 @@ export default async (ctx) => {
     return { used: used.length, dodge, tu, heal, sw, lock, glyph: document.querySelector('.pk-move .mk b').textContent }; });
   await shot('pad_battle', 600);
   check('all combat actions work on a controller', cb.used === 4 && cb.dodge && cb.tu && cb.heal && cb.sw && cb.lock && cb.glyph === 'X', cb);
-  check('forced switching and running away work', await ev(async () => { game.damageHook = null; game.ally.mon.hp = 0; game.battle.faint(game.ally); await T.until('game.ui.isOpen', 5); await G.tap('A'); await T.run(1); const ok = !!game.ally && !game.ui.isOpen; await G.tap('Down'); return ok && !game.battle; }));
+  check('forced switching and running away work', await ev(async () => { game.damageHook = null; game.ally.mon.hp = 0; game.battle.faint(game.ally); await T.until('game.ui.isOpen', 5); await G.tap('A'); await T.run(1); const ok = !!game.ally && !game.ui.isOpen; await G.tap('Down'); const stayed = !!game.battle; await G.hold(0.9, 'Down'); return ok && stayed && !game.battle; }));
   check('shops and evolution cancel work on a controller', await ev(async () => { game.passive = false; game.adv.s.cash = 1000; game.adv.openShop(null); await G.tap('A'); const bought = game.adv.s.cash === 900; await G.tap('RB'); const tab = game.ui3.modal.t; await G.tap('B');
     game.healAll(); game.inv.st_thunder = 1; await dbg.load('raichu'); game.growth.queue = []; game.x.useItem('st_thunder', 0); await T.until('!!game.cine'); await T.run(1); await G.tap('B'); await T.until('!game.growth.busy', 5); return bought && tab === 1 && game.party[0].id === 'pikachu'; }));
   await page.keyboard.press('ShiftLeft');

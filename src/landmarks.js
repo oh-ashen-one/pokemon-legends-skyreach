@@ -544,3 +544,4 @@ export class Landmarks {
     const l = this.cur_l; this.light.intensity = l ? l.i * (0.3 + U.uNight.value * 1.2) * smooth(120, 60, l.p.distanceTo(cam)) : 0;
   }
 }
+export const KIT = { Kit, house, lamp, fire, clutter, bunting, torch, fence, pillar, tent, campfire, cart, torii, tower, grave, waystone, dais };

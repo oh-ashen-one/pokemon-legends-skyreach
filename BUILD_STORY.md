@@ -4,7 +4,7 @@ A full account of the build for whoever edits the video. It covers what was made
 
 All paths are relative to the root of this repository. Screenshots mentioned below are kept in `artifacts/`. The `work/` and `backup/` folders held raw downloads and scratch files during development and are not included here.
 
-**Update, January 1, 2027:** the Frontier expansion added six biomes and 100 Pokémon. See [section 11](#11-the-frontier-expansion-january-1-2027). The story campaign followed that afternoon. See [section 12](#12-the-story-campaign-january-1-2027).
+**Update, January 1, 2027:** the Frontier expansion added six biomes and 100 Pokémon. See [section 11](#11-the-frontier-expansion-january-1-2027). The story campaign followed that afternoon. See [section 12](#12-the-story-campaign-january-1-2027). Difficulty levels, Nuzlocke mode, and 250 more Pokémon came next. See [section 13](#13-difficulty-nuzlocke-and-250-more-pokémon-january-1-2027).
 
 ---
 
@@ -845,6 +845,115 @@ A three-minute scripted showcase of the campaign: [pokemon-story-playthrough.mp4
 - Several villagers share a model, and some characters have only a few animations.
 - The classic jump links and the demo keep the original combat. The new combat and growth systems run in the story and in the new jump links.
 - Learnset levels and some evolution methods were adapted to fit the campaign.
+
+---
+
+## 13. Difficulty, Nuzlocke, and 250 more Pokémon (January 1, 2027)
+
+The fourth brief asked for difficulty levels, a Nuzlocke mode, 250 more Pokémon, and a much bigger story. Work began at 4:11 PM after another backup of `src/` and `assets/`. Two batches of player feedback arrived midway and were folded in. Four subagents handled the Pokémon pipeline, the soundtrack, the interface theme, and the environment. Everything stayed local.
+
+### At a glance
+
+| | Before | After |
+|---|---|---|
+| Species | 155 | 405 |
+| Evolutions | 55 | 202 |
+| Difficulty | One | Easy, Medium, Hard, Extremely Hard, plus Nuzlocke |
+| Starters | 3 | 21 |
+| Story | 9 chapters, 1 ending | 9 chapters with a cult storyline and 7 set pieces, 3 endings, 3 postgame chapters |
+| Legendary story bosses | 7 | 13 |
+| Settlements | 8 | 14 |
+| Route trainers | 27 | 53 |
+| Side content | 10 quests | Plus 7 gyms, a League, 8 multi-part quests, 8 legendary hunts, 7 raid dens, and giant invasions |
+| Character models | 26 | 58 |
+
+### Difficulty and Nuzlocke
+
+Each difficulty in `src/difficulty.js` sets enemy damage and toughness, trainer levels and team sizes, healing per fight, and the perfect dodge window. Medium leaves every value alone. On Hard and above, trainers switch more cleverly and carry potions, bosses chain attacks faster, and a fight eases by 14% after each loss to it, down to 60%, so no wall is permanent. Extremely Hard caps levels two above each chapter's boss.
+
+Nuzlocke mode (`src/nuzlocke.js`) splits the map into 38 named areas. Fainting is permanent, Revives become Hyper Potions, and only the first encounter in an area can be caught. Catching objectives become training objectives. If the party falls, reserves from the Box step in, and losing everyone ends the run with a summary. Nicknames can be entered with a controller.
+
+### 250 more Pokémon
+
+The list favored popular and competitively used species that had fully animated models, and filled in evolution lines already in the game. `tools/x4_run.sh` drives the whole pipeline: downloading, converting, compressing, rendering every model in headless Chrome, checking that its animations move, and generating stats, habitats, behavior, learnsets, and evolutions from PokeAPI.
+
+All 250 planned species made it in. Five switched to another game's model (Sliggoo, Hippopotas, Hippowdon, Magnemite, Magneton), twelve needed material fixes, and Cresselia uses an alternate attack. Those fixes are listed in `tools/x4_fixes.json`. Sources: 178 from Scarlet and Violet, 49 from Legends: Z-A, 22 from Let's Go, and Lugia from a CC BY 4.0 model by Mariokart07.
+
+The additions total about 100 MB, with models averaging 351 KB. Only nearby models load, and idle ones are released. `src/wild4.js` replaced the clustered spawn layout with 483 evenly spaced points shared by old and new species, each family favoring its own corner of its habitat. Spacing in the most crowded tenth rose from 18 m to 28 m. Spawns rotate by time of day, weather, a six-minute cycle, and story progress.
+
+### Story
+
+The Order of the Falling Star worships Eternatus under Hierophant Solon. Its storyline is woven between the existing chapters as nine interludes, so chapter numbering and old saves stay intact. Seven hideouts each end with a commander. The set pieces are a chase on the coast, stealth in the marsh, an escort in the canyon, a defense in Gloomhollow, an avalanche escape, a timed rush in the volcano, and a gauntlet below the summit.
+
+Six choices earn allies with real perks and decide the ending: Dawnbringer for a merciful path, Lone Warden for a harsher one, and Starbound Sovereign for claiming the star. The postgame adds Song of the Silver Sea (Lugia), The Shield of Kings (Zamazenta), and Judgment of Creation (Arceus). New boss mechanics include sheltering from surges, circling behind a shield, gathering plates while Arceus changes type, and following the eye of a storm.
+
+### Side content
+
+Erika, Misty, Mina, Brock, Lt. Surge, Lorelei, and Blaine lead themed outdoor gyms. All seven badges open a League against Bruno, Green, Blue, and Champion Red. Raids put the player's Pokémon and three allies against a giant legendary behind a barrier of crystals. Kai's team grows in size and level with the player's. Six new towns and 26 trainers fill out the map.
+
+### Fixes and controls from player feedback
+
+- **Fast travel and saves.** Neither reported bug could be reproduced on the current build. Fast travel used to wait behind a black screen for every nearby model, and one failed download left it black. It now waits at most a few seconds and always clears. Saves are repaired on load, and a rolling backup is kept.
+- **Errors.** Stray frame errors are skipped. Persistent errors and lost graphics open a recovery screen with reload, safe mode, and an earlier save.
+- **Launching.** The player who could no longer load the game in a browser was most likely using the public link that had been taken down. Double-click launchers for Mac and Windows now run the game without Python.
+- **Pokédex thumbnails.** Every selection used to rebuild the whole grid and replay its entrance animation. The grid is now patched in place, and failed images retry and fall back to other art.
+- **Controls.** Left click talks and throws only while aiming. Keys and controller buttons can be rebound. Missed balls come back. The Pokémon dodge and the trainer roll are separate buttons.
+
+### Look and sound
+
+A paper-and-ink interface theme was tried and then dropped in favor of the original look. The ground gained 14 textures, curved grass with gusts and translucency, about 30 kinds of ground cover, and one shared color grade modeled on Mirefen Marsh. Terrain heights and colliders are unchanged. 24 weightier music loops replace the bouncier tracks and cover the new situations.
+
+### Playthrough bots
+
+All 15 final runs went from a new save through the credits and all three postgame chapters. Each bot followed a different path through the choices.
+
+| Mode | ember (Charmander, Dawn) | tide (Totodile, Crown) | leaf (Rowlet, Warden) |
+|---|---|---|---|
+| Easy | 0 losses, 2h 03m | 0 losses, 2h 14m | 0 losses, 1h 59m |
+| Medium | 0 losses, 2h 28m | 0 losses, 2h 23m | 0 losses, 2h 21m |
+| Hard | 2 losses, 2h 58m | 4 losses, 2h 59m | 6 losses, 3h 14m |
+| Extremely Hard | 3 losses, 3h 04m | 3 losses, 3h 05m | 13 losses, 3h 44m |
+| Nuzlocke (Medium) | 0 losses, 2h 26m, 6 fallen | 0 losses, 2h 32m, 5 fallen | 0 losses, 2h 35m, 9 fallen |
+
+The first runs were too generous, so early wild levels were capped, experience was trimmed by 15%, and rewards were cut. Later passes strengthened the easing after repeated losses, softened Extremely Hard, raised Hard slightly, and gave the postgame more experience. Separately, a bot cleared all 36 set pieces, hideouts, double battles, and new boss fights, and won every gym, the League, all seven raid dens, and three invasions on Medium and Hard. Results are in `artifacts/x4/playthrough/`.
+
+### Performance
+
+Measured at 1920x1080 on High with dynamic resolution off. The browser caps at 60 fps.
+
+| Scene | Average fps | 1% low |
+|---|---|---|
+| Town (Mirrorvale) | 60 | 59.5 |
+| Forest town (Thornwick) | 60 | 59.5 |
+| Wild spawns in Whisperwood | 60 | 59.5 |
+| Cult hideout | 59.9 | 49.7 |
+| Double battle with Kai | 59.3 | 27.2 |
+| Legendary raid | 60 | 59.5 |
+| Avalanche | 59.9 | 49.8 |
+| Lugia boss fight | 60 | 59.5 |
+| Zamazenta boss fight | 60 | 59.5 |
+| Arceus boss fight | 60 | 59.5 |
+
+Five of the earlier benchmark scenes also held 60 fps. The download before the player can move is 30.4 MB.
+
+### Testing
+
+The suites in `npm test` passed with 363 checks, 124 of them new. Nine new suites cover difficulty, Nuzlocke, fixes and controls, recovery, every new species and evolution, the story and endings, the postgame and side content, towns and raids, and the jump links. `tools/x4_launch.mjs` checks the launcher. All three video scripts in `videos/` completed a dry run.
+
+The expanded content switches on for games started from the title and for the new jump links. Older links, the demo, and the video scripts keep the earlier rules. A few older tests were updated for the setup screen, the extra starter choice, the new towns, and the smaller number of live Pokémon.
+
+### Screenshots
+
+`artifacts/x4/shots/` tours the new content. `artifacts/x4/models/` holds contact sheets of every new model, and `env-before-after.jpg` compares the old and new environments.
+
+### Limitations
+
+- No person has played this expansion through. Bots need about two hours for the main story on Medium, plus reading time.
+- Gyms and the League were easy for a bot with a well-rounded team.
+- No new moves were added, so signature moves such as Judgment are replaced by existing ones. Legendary hunts reuse the postgame boss mechanics.
+- Zamazenta appears in its Crowned form and Palafin in its Hero form, to match their models.
+- The soundtrack was chosen from notes and audio analysis and has not been listened to by a person.
+- The Windows launcher has not been run on Windows.
 
 ---
 

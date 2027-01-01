@@ -88,7 +88,7 @@ export class Battle {
       this.damage(att, def, m, frac);
       if (at && rad) this.hitPlayerCheck(att, m, at, rad);
     };
-    const snd = () => g.audio.sfx(m.type === 'bug' ? 'normal' : m.type, { volume: isEnemy ? 0.6 : 0.9 });
+    const snd = () => g.audio.sfx(m.type === 'bug' ? 'normal' : m.type, { volume: att.dbl ? 0.3 : isEnemy ? 0.6 : 0.9 });
 
     if (m.kind === 'dash') {
       const dist = att.distTo(def.pos); const stop = Math.max(0, dist - def.radius - att.radius * 0.8);
@@ -129,11 +129,11 @@ export class Battle {
         const getB = o => { if (!isEnemy) endP.lerp(def.center, 0.5); else endP.lerp(def.center, 0.012); att.muzzle(_b); ext.subVectors(endP, _b); const l = ext.length(); return o.copy(_b).addScaledVector(ext.normalize(), l + (isEnemy ? 8 : 0.5)); };
         const B = V();
         beamFx(fx, m, o => att.muzzle(o), o => o.copy(getB(B)), dur, S);
-        if (!m.small) g.shake(isEnemy ? 0.25 : 0.3);
+        if (!m.small && !att.dbl) g.shake(isEnemy ? 0.25 : 0.3);
         const ticks = 4;
         for (let k = 0; k < ticks; k++) g.after(0.12 + k * (dur - 0.25) / ticks, () => {
           if (!valid()) return;
-          if (isEnemy) { const A = att.muzzle(V()); if (segDist(def.center, A, B) < 1.3 * S + def.radius) hit(1 / ticks); else if (k === 1) this.miss(def); if (k === 1 && segDist(_a.copy(g.player.pos).setY(g.player.pos.y + 1), A, B) < 1.5 * S) g.hurtPlayer(m); }
+          if (isEnemy) { const A = att.muzzle(V()); if (segDist(def.center, A, B) < 1.3 * S + def.radius) hit(1 / ticks); else if (k === 1) this.miss(def); if (k === 1 && !att.dbl && segDist(_a.copy(g.player.pos).setY(g.player.pos.y + 1), A, B) < 1.5 * S) g.hurtPlayer(m); }
           else hit(1 / ticks);
         });
         g.after(dur, () => { att.beaming = false; if (!this.over && att.alive && att.mon.hp > 0 && att.state !== 'caught') att.play('battle', 0.2); });
@@ -171,7 +171,7 @@ export class Battle {
       g.after(wind, () => { if (!valid()) return; if (m.power) snd(); else g.audio.sfx('splash'); novaFx(fx, m, att.pos.clone(), S, f => { if (m.power) hit(f, att.pos, R0); else if (!isEnemy) g.ui.say('But nothing happened!', 1.4); }); });
     }
   }
-  hitPlayerCheck(att, m, at, rad) { if (att.side === 'ally') return; const p = this.g.player.pos; if (Math.hypot(p.x - at.x, p.z - at.z) < rad) this.g.hurtPlayer(m); }
+  hitPlayerCheck(att, m, at, rad) { if (att.side === 'ally' || att.dbl) return; const p = this.g.player.pos; if (Math.hypot(p.x - at.x, p.z - at.z) < rad) this.g.hurtPlayer(m); }
   miss(def) { if (def.mon.hp > 0) this.g.popup(def, def.side === 'ally' ? 'Dodged!' : 'Miss', 'dodge'); }
 
   damage(att, def, m, frac) {
@@ -183,6 +183,9 @@ export class Battle {
     if (this.g.damageHook) dmg = this.g.damageHook(att, def, dmg);
     def.mon.hp = Math.max(0, def.mon.hp - dmg);
     this.cx?.onHit(att, def, m, dmg, frac);
+    if (att.dbl || def.dbl) { // supporting fighters stay quieter than the main duel
+      if (frac === 1 || this.t - (def._q || -9) > 0.8) { def._q = this.t; this.g.popup(def, r.eff === 0 ? 'Immune' : String(Math.round(frac < 1 ? dmg / frac : dmg)), r.eff > 1 ? 'super' : 'dmg'); def.actor.flash(0xffffff, 0.3, 0.1); if (def.busy <= 0 && !def.alpha && def.mon.hp > 0) def.once('hit', { dur: 0.4 }); }
+      if (def.mon.hp <= 0) this.faint(def); return; }
     const now = this.t; const fresh = !def._lastMsg || now - def._lastMsg > (frac < 1 ? 1.3 : 0.7) || frac === 1;
     def._acc = (def._acc || 0) + dmg;
     if (fresh || frac < 1 && ((def._k = ((def._k || 0) + 1) % 3) === 0 || def.mon.hp <= 0)) {
@@ -205,6 +208,7 @@ export class Battle {
     if (def.mon.hp <= 0) this.faint(def);
   }
   faint(c) {
+    if (c.dbl) return c.dbl.down(c);
     const g = this.g; c.lunge = null; c.beaming = false; c.busy = 99; this.queue = null;
     c.actor.stopOnce(); c.flying = false;
     c.actor.once('faint', { hold: !c.actor.has('down'), cb: () => { if (c.actor.has('down')) c.actor.play('down', 0.1); } });
@@ -335,16 +339,19 @@ export class Battle {
     }
     if (!tgt || g.passive) return;
     this.hazT = (this.hazT ?? 5) - dt;
-    if (this.hazT <= 0 && (this.phase >= 2 || this.t > 8)) { this.hazT = [0, 9, 6, 4.2][this.phase] * (this.cx?.mech ? 1.5 : 1); if (!this.cx?.mech || this.cx.mech.state === 'idle') this.alphaHazard(tgt); }
+    if (this.hazT <= 0 && (this.phase >= 2 || this.t > 8)) { this.hazT = [0, 9, 6, 4.2][this.phase] * (this.cx?.mech ? 1.5 : 1) * (this.cx?.pace || 1); if (!this.cx?.mech || this.cx.mech.state === 'idle') this.alphaHazard(tgt); }
     if (e.busy > 0) return;
     this.aiT -= dt;
     if (this.aiT <= 0) {
       const order = [0, 1, 2, 3].filter(i => e.cds[i] <= 0 && i !== this.lastMove);
       if (!order.length) { this.aiT = 0.5; return; }
       const i = order[Math.floor(rand() * order.length)]; this.lastMove = i;
-      this.use(e, tgt, i); this.aiT = [0, 2.4, 1.9, 1.4][this.phase] * rr(0.8, 1.2);
+      this.use(e, tgt, i); this.aiT = [0, 2.4, 1.9, 1.4][this.phase] * rr(0.8, 1.2); this.chain();
     }
   }
+  // Harder settings shorten the gap between boss attacks and sometimes chain two together.
+  chain() { const cx = this.cx; if (!cx || cx.pace === 1) return; this.aiT *= cx.pace; const e = this.enemy;
+    if (cx.pace < 1) { for (let i = 0; i < 4; i++) e.cds[i] *= 0.5 + cx.pace / 2; this.chainK = (this.chainK || 0) + (1 - cx.pace) * 1.6 * rr(0.6, 1.4); if (!this.chained && this.chainK >= 0.8) { this.chainK = 0; this.chained = true; this.aiT = 0.2; e.busy *= 0.85; cx.note('chain'); } else this.chained = false; } }
   alphaHazard(tgt) {
     const e = this.enemy, g = this.g, A = this.alpha, fx = g.vfx; const mv = MOVES[A.haz]; const n = this.phase + 1;
     const blast = (p, r, delay) => {
@@ -386,7 +393,7 @@ export class Battle {
     // ambient hazard rain in later phases
     this.hazT = (this.hazT ?? 4) - dt;
     if (this.phase >= 2 && this.hazT <= 0 && (!this.cx?.mech || this.cx.mech.state === 'idle')) {
-      this.hazT = this.phase === 3 ? 3.5 : 5;
+      this.hazT = (this.phase === 3 ? 3.5 : 5) * (this.cx?.pace || 1);
       for (let k = 0; k < 3; k++) { const p = (k === 0 ? g.player.pos : tgt.pos).clone().add(V(k ? rr(-8, 8) : 0, 0, k ? rr(-8, 8) : 0)); p.y = L.summit.y; g.vfx.telegraph(p, 4, 1.3, 'ascent'); this.cx?.threat(1.3, p, 4);
         g.after(1.3, () => { if (this.over || e.state === 'caught') return; g.vfx.pillar(p, 'ascent', 3.5, 40, 0.7, 2); g.vfx.impact(p.clone().setY(p.y + 1), 'ascent', 2, p); g.audio.sfx('explosion', { volume: 0.4 }); g.shake(0.2);
           if (this.ally && this.ally.distTo(p) < 4.5) this.damage(e, this.ally, MOVES.dragonPulse, 0.5); this.hitPlayerCheck(e, MOVES.dragonPulse, p, 4); }); }
@@ -395,7 +402,7 @@ export class Battle {
       const order = g.bossScript?.length ? [g.bossScript.shift()] : [0, 1, 2, 3].filter(i => e.cds[i] <= 0 && i !== this.lastMove);
       if (!order.length) { this.aiT = 0.5; return; }
       const i = order[Math.floor(rand() * order.length)]; this.lastMove = i;
-      this.use(e, tgt, i); this.aiT = [0, 2.0, 1.5, 1.0][this.phase] * rr(0.8, 1.2);
+      this.use(e, tgt, i); this.aiT = [0, 2.0, 1.5, 1.0][this.phase] * rr(0.8, 1.2); this.chain();
     }
   }
 }

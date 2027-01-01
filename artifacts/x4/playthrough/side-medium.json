@@ -1,0 +1,132 @@
+{
+ "diff": "medium",
+ "skill": 0.4,
+ "out": [
+  {
+   "k": "gym-erika",
+   "ok": true,
+   "tries": 1,
+   "secs": 29,
+   "fights": "Leader Erika:27s/0p/0f"
+  },
+  {
+   "k": "gym-misty",
+   "ok": true,
+   "tries": 1,
+   "secs": 60,
+   "fights": "Leader Misty:58s/3p/0f"
+  },
+  {
+   "k": "gym-mina",
+   "ok": true,
+   "tries": 1,
+   "secs": 44,
+   "fights": "Leader Mina:43s/2p/0f"
+  },
+  {
+   "k": "gym-brock",
+   "ok": true,
+   "tries": 1,
+   "secs": 66,
+   "fights": "Leader Brock:65s/4p/0f"
+  },
+  {
+   "k": "gym-surge",
+   "ok": true,
+   "tries": 1,
+   "secs": 50,
+   "fights": "Leader Lt. Surge:49s/1p/0f"
+  },
+  {
+   "k": "gym-lorelei",
+   "ok": true,
+   "tries": 1,
+   "secs": 54,
+   "fights": "Leader Lorelei:53s/3p/0f"
+  },
+  {
+   "k": "gym-blaine",
+   "ok": true,
+   "tries": 1,
+   "secs": 40,
+   "fights": "Leader Blaine:40s/1p/0f"
+  },
+  {
+   "k": "league",
+   "ok": true,
+   "tries": 1,
+   "secs": 216,
+   "fights": "Bruno:23s/0p/0f Green:51s/1p/0f Blue:50s/1p/0f Champion Red:83s/6p/0f"
+  },
+  {
+   "k": "den-valley",
+   "ok": true,
+   "tries": 1,
+   "secs": 70,
+   "fights": "magearna:64s/2p/1f"
+  },
+  {
+   "k": "den-coast",
+   "ok": true,
+   "tries": 1,
+   "secs": 84,
+   "fights": "miraidon:79s/1p/0f"
+  },
+  {
+   "k": "den-swamp",
+   "ok": true,
+   "tries": 1,
+   "secs": 75,
+   "fights": "zacian:70s/3p/1f"
+  },
+  {
+   "k": "den-canyon",
+   "ok": true,
+   "tries": 1,
+   "secs": 47,
+   "fights": "regieleki:42s/0p/0f"
+  },
+  {
+   "k": "den-grave",
+   "ok": true,
+   "tries": 1,
+   "secs": 70,
+   "fights": "hoopa:64s/2p/0f"
+  },
+  {
+   "k": "den-snow",
+   "ok": true,
+   "tries": 1,
+   "secs": 58,
+   "fights": "chien-pao:53s/3p/0f"
+  },
+  {
+   "k": "den-volcano",
+   "ok": true,
+   "tries": 1,
+   "secs": 64,
+   "fights": "moltres:59s/1p/0f"
+  },
+  {
+   "k": "giant-snorlax",
+   "ok": true,
+   "tries": 1,
+   "secs": 26,
+   "fights": "snorlax:26s/1p/0f"
+  },
+  {
+   "k": "giant-steelix",
+   "ok": true,
+   "tries": 1,
+   "secs": 31,
+   "fights": "steelix:31s/1p/0f"
+  },
+  {
+   "k": "giant-gengar",
+   "ok": true,
+   "tries": 1,
+   "secs": 29,
+   "fights": "gengar:29s/1p/0f"
+  }
+ ]
+}

@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { noise, fbm, ridged, smooth, lerp, clamp, rng, patch, CLOUD_SHADOW, U } from './util.js';
 import { erode, blur, TerrainLight } from './relief.js';
 import { buildBackdrop } from './backdrop.js';
+import { buildCover, COVER_GLSL, PALETTE_GLSL } from './env5_shared.js';
+import { terrainMaterials } from './env5_terrain.js';
 import { BOUNDS, BIOMES, BIOME_IDS, SITES, TRAILS, POIS, biomeWeights, shape, lavaDist, riverDist, shoreZ, seaSpan, VOLCANO, CLIFFS } from './biomes.js';
 export { CLIFFS };
 export { BOUNDS, BIOMES, BIOME_IDS, SITES, POIS, inBounds } from './biomes.js';
@@ -345,25 +347,13 @@ export const TERRAIN_GLSL = `
 uniform sampler2D uHeight; uniform sampler2D uSplat; uniform sampler2D uBiomeA; uniform sampler2D uBiomeB;
 vec2 tUv(vec2 p){ return ((p + ${HALF.toFixed(1)}) / ${SIZE.toFixed(1)} * ${N.toFixed(1)} + 0.5) / ${(N + 1).toFixed(1)}; }
 `;
-export const GRASS_COL_GLSL = `
+export const GRASS_COL_GLSL = `${COVER_GLSL}${PALETTE_GLSL}
 vec3 grassColor(vec2 p, float forest){
-  float a = texture2D(uNoise, p * 0.004).r; float b = texture2D(uNoise, p * 0.021).g;
-  vec3 c1 = vec3(0.07, 0.19, 0.035), c2 = vec3(0.19, 0.30, 0.045), c3 = vec3(0.34, 0.31, 0.08);
-  vec3 c = mix(c1, c2, smoothstep(0.3, 0.7, a));
-  c = mix(c, c3, smoothstep(0.55, 0.85, b) * 0.55);
-  float dry = smoothstep(-20.0, -140.0, p.y) * smoothstep(-150.0, 50.0, p.x);
-  c = mix(c, vec3(0.30, 0.27, 0.08), dry * 0.4);
-  c = mix(c, vec3(0.075, 0.17, 0.045), forest * 0.8);
-  vec2 bu = ((p + ${HALF.toFixed(1)}) / ${SIZE.toFixed(1)});
-  vec4 bA = textureLod(uBiomeA, bu, 0.0), bB = textureLod(uBiomeB, bu, 0.0);
-  if (bB.a > 0.01) {
-    c = mix(c, mix(vec3(0.08, 0.13, 0.04), vec3(0.17, 0.18, 0.06), b), bA.b);
-    c = mix(c, mix(vec3(0.36, 0.27, 0.10), vec3(0.30, 0.30, 0.12), a), bA.a);
-    c = mix(c, mix(vec3(0.16, 0.30, 0.06), vec3(0.34, 0.36, 0.10), b), bB.r);
-    c = mix(c, mix(vec3(0.07, 0.09, 0.08), vec3(0.14, 0.11, 0.15), b), bB.g);
-    c = mix(c, vec3(0.30, 0.36, 0.36), bA.r); c = mix(c, vec3(0.16, 0.10, 0.07), bA.g);
-  }
-  return c;
+  vec2 bu = tUv(p);
+  vec4 cv = textureLod(uCover, bu, 0.0), cv2 = textureLod(uCover2, bu, 0.0);
+  float br = textureLod(uNoise, p * 0.027, 0.0).g, br2 = textureLod(uNoise, p * 0.061 + 0.4, 0.0).r;
+  float d, c, t; vec3 g = turfColor(cv, cv2, forest, 0.0, br, br2, d, c, t);
+  return biomeTurf(g, textureLod(uBiomeA, bu, 0.0), textureLod(uBiomeB, bu, 0.0), cv, br);
 }`;
 
 export const TLIGHT_GLSL = `
@@ -375,160 +365,11 @@ float farShadow(vec3 p, float v){ float d = length(p - uShadowC.xyz); return mix
 
 export function buildTerrainMesh(tex) {
   const group = new THREE.Group();
-  const mat = new THREE.MeshStandardMaterial({ roughness: 0.95, metalness: 0 });
-  const P0 = {
-    uniforms: { tGrass: { value: tex.grass }, tDirt: { value: tex.dirt }, tCrag: { value: tex.crag }, tCrag2: { value: tex.crag2 }, tSand: { value: tex.sand }, tDirtN: { value: tex.dirt_n }, tGrassN: { value: tex.grass_n } },
-    vHead: 'varying vec3 vWN;', vBegin: 'vWN = normal;',
-    fHead: `${TERRAIN_GLSL}${GRASS_COL_GLSL}${CLOUD_SHADOW}${TLIGHT_GLSL}
-      uniform sampler2D tGrass, tDirt, tCrag, tCrag2, tSand, tDirtN, tGrassN; varying vec3 vWN;
-      vec3 gN; float gRough; float gSnow; float gAO; float gSun; vec3 gEmit;
-      float lum(vec3 c){ return dot(c, vec3(0.3,0.59,0.11)); }
-      // Triplanar sample of a packed crag map -> (world normal offset, luminance)
-      vec4 crag(sampler2D t, vec3 p, vec3 bw, float s){
-        vec3 a = texture2D(t, p.zy * s).rgb, b = texture2D(t, p.xz * s).rgb, c = texture2D(t, p.xy * s).rgb;
-        vec2 na = a.xy * 2.0 - 1.0, nb = b.xy * 2.0 - 1.0, nc = c.xy * 2.0 - 1.0;
-        return vec4(vec3(0.0, na.y, na.x) * bw.x + vec3(nb.x, 0.0, nb.y) * bw.y + vec3(nc.x, nc.y, 0.0) * bw.z, a.z * bw.x + b.z * bw.y + c.z * bw.z - 0.5);
-      }`,
-    fColor: `
-      vec3 P = vWPos; vec3 Nw = normalize(vWN);
-      float dist = length(P - cameraPosition);
-      vec4 sp = texture2D(uSplat, tUv(P.xz));
-      vec4 tl = tLight(P.xz); float curv = tl.g - 0.5;
-      vec4 nz = texture2D(uNoise, P.xz * 0.013); vec4 nz2 = texture2D(uNoise, P.xz * 0.09);
-      float nearF = smoothstep(160.0, 20.0, dist);
-      vec3 g1 = texture2D(tGrass, P.xz * 0.23).rgb; vec3 g2 = texture2D(tGrass, mat2(0.8, 0.6, -0.6, 0.8) * P.xz * 0.037).rgb;
-      float gl = lum(mix(g2, g1, 0.35 + nearF * 0.4)) / 0.25;
-      vec3 grass = grassColor(P.xz, sp.g) * mix(1.0, clamp(gl, 0.55, 1.5), 0.8);
-      // broad painterly variation so meadows read from afar
-      float macro = texture2D(uNoise, P.xz * 0.0021 + 0.37).g; float clump = texture2D(uNoise, P.xz * 0.045).b;
-      grass *= mix(vec3(0.86, 0.95, 1.05), vec3(1.12, 1.04, 0.85), macro) * (0.9 + clump * 0.18);
-      grass = mix(grass, grass * vec3(0.55, 0.75, 0.6), sp.b * 0.8);
-      grass *= mix(1.0, 0.75, tl.a * 0.8);
-      vec3 d1 = texture2D(tDirt, P.xz * 0.3).rgb;
-      vec3 d2 = texture2D(tDirt, P.xz * 0.071).rgb; float dl = lum(mix(d1, d2, 0.4));
-      vec3 dirt = vec3(0.50, 0.37, 0.23) * clamp(0.45 + dl * 3.4, 0.6, 1.35) * (0.88 + nz.g * 0.24); dirt = mix(dirt, dirt * vec3(0.8, 0.78, 0.75), sp.g * 0.7);
-      dirt = mix(dirt * vec3(0.78, 0.74, 0.7), dirt * 1.08, smoothstep(0.4, 1.0, sp.r));
-      vec3 forestFloor = mix(grass, d1 * vec3(0.75, 0.8, 0.6), smoothstep(0.35, 0.75, nz.g*0.6+nz2.r*0.4) * 0.55);
-      vec3 col = mix(grass, forestFloor, sp.g);
-      float edgeN = (texture2D(uNoise, P.xz * 0.21).g - 0.5) * 0.22 + (nz2.g - 0.5) * 0.2 + (lum(d1) - 0.12) * 0.8;
-      float pathM = smoothstep(0.5, 0.68, sp.r + edgeN);
-      vec4 bA = texture2D(uBiomeA, tUv(P.xz)), bB = texture2D(uBiomeB, tUv(P.xz));
-      float bn = (nz.g - 0.5) * 0.5 + (nz2.r - 0.5) * 0.3 + (dl - 0.12) * 0.6;
-      vec4 wA = smoothstep(0.25, 0.75, bA + bn * step(0.02, bA) * step(bA, vec4(0.98)));
-      vec2 wB = smoothstep(0.25, 0.75, bB.rg + bn * step(0.02, bB.rg) * step(bB.rg, vec2(0.98)));
-      float bSnow = wA.r, bVol = wA.g, bSwamp = wA.b, bCan = wA.a, bCoast = wB.r, bGrave = wB.g;
-      // triplanar rock
-      vec3 bw = pow(abs(Nw) + 1e-4, vec3(5.0)); bw /= bw.x + bw.y + bw.z;
-      vec4 cA = crag(tCrag2, P, bw, 0.0085);
-      vec4 cB = crag(tCrag, P + 31.0, bw, 0.045);
-      float rl = cA.w * 0.8 + cB.w * mix(0.3, 0.9, smoothstep(400.0, 60.0, dist));
-      float dtex = clamp(0.45 + dl * 3.4, 0.6, 1.35);
-      vec3 sandT = texture2D(tSand, P.xz * 0.2).rgb; float sl = clamp(lum(sandT) * 3.0, 0.6, 1.4);
-      float wetG = 0.0; gEmit = vec3(0.0);
-      if (bB.a > 0.01) {
-        // swamp: moss and wet mud
-        float mud = smoothstep(0.42, 0.6, nz.r * 0.6 + nz2.g * 0.4 + (1.0 - smoothstep(0.0, 1.6, P.y)) * 0.6);
-        vec3 swc = mix(grass * vec3(0.85, 0.9, 0.8), vec3(0.13, 0.10, 0.065) * dtex, mud);
-        col = mix(col, swc, bSwamp); wetG = max(wetG, mud * bSwamp);
-        // canyon: rippled red sand with scrub patches
-        float rip = sin(P.x * 2.2 + P.z * 1.1 + nz2.r * 9.0) * 0.5 + 0.5;
-        vec3 cc = mix(vec3(0.50, 0.25, 0.12), vec3(0.62, 0.38, 0.20), nz.r) * sl * (0.94 + rip * 0.1 * nearF);
-        cc = mix(cc, grass, smoothstep(0.3, 0.7, sp.a + (nz2.g - 0.5) * 0.6) * 0.7);
-        cc = mix(cc, vec3(0.36, 0.17, 0.10) * (1.0 + rl), smoothstep(0.6, 0.75, macro + (clump - 0.5) * 0.3) * 0.6);
-        col = mix(col, cc, bCan);
-        // volcano: ash and basalt
-        vec3 vc = mix(vec3(0.05, 0.045, 0.045), vec3(0.12, 0.10, 0.095), clamp(nz.g * 0.8 + cA.w, 0.0, 1.0)) * clamp(1.0 + rl * 1.3, 0.5, 1.6) * mix(0.85, 1.15, clump);
-        vc = mix(vc, vec3(0.26, 0.12, 0.06) * dtex, smoothstep(0.62, 0.8, nz.r) * 0.5);
-        col = mix(col, vc, bVol);
-        // graveyard: withered turf and bare soil
-        vec3 gc = mix(grass, vec3(0.11, 0.09, 0.10) * dtex, smoothstep(0.45, 0.65, nz.g * 0.6 + nz2.r * 0.4) * 0.8);
-        col = mix(col, gc, bGrave);
-        // snowfields
-        col = mix(col, vec3(0.80, 0.86, 0.98) * (0.93 + cB.w * 0.25 + (nz2.g - 0.5) * 0.08), bSnow);
-        dirt = mix(dirt, vec3(0.20, 0.15, 0.10) * dtex, bSwamp); dirt = mix(dirt, vec3(0.56, 0.40, 0.27) * dtex, bCan);
-        dirt = mix(dirt, vec3(0.20, 0.17, 0.16) * dtex, bVol); dirt = mix(dirt, vec3(0.22, 0.20, 0.22) * dtex, bGrave);
-        dirt = mix(dirt, vec3(0.50, 0.52, 0.58) * dtex, bSnow); dirt = mix(dirt, vec3(0.72, 0.62, 0.45) * dtex, bCoast);
-      }
-      col = mix(col, dirt * 0.7, 0.45 * smoothstep(0.25, 0.55, sp.r + edgeN) * (1.0 - pathM));
-      col = mix(col, dirt, pathM);
-      // sand
-      vec3 sand = sandT * vec3(1.7, 1.55, 1.25);
-      float sandM = smoothstep(1.5, 0.7, P.y + (nz.g - 0.5) * 1.6);
-      sand = mix(sand, vec3(0.95, 0.78, 0.52) * sl * (0.95 + 0.08 * sin(P.z * 3.0 + nz2.r * 8.0) * nearF), bCoast * 0.8);
-      sandM = max(sandM, bCoast * smoothstep(6.5, 4.0, P.y + (nz.g - 0.5) * 4.0) * (1.0 - pathM * 0.5));
-      sand *= mix(0.55, 1.0, smoothstep(0.0, 0.7, P.y));
-      sand = mix(sand, vec3(0.10, 0.085, 0.055) * dtex, bSwamp); sand = mix(sand, vec3(0.45, 0.24, 0.13) * sl, bCan);
-      col = mix(col, sand, sandM);
-      float strata = sin(P.y * 0.16 + nz.r * 7.0 + cA.w * 3.0) * 0.5 + 0.5;
-      vec3 rock = mix(vec3(0.12, 0.12, 0.14), vec3(0.36, 0.32, 0.29), clamp(0.42 + strata * 0.22 + (nz.g - 0.5) * 0.5 + curv * 0.9, 0.0, 1.0));
-      rock *= clamp(1.0 + rl * 1.2, 0.55, 1.5);
-      float warm = smoothstep(60.0, -100.0, P.z) * smoothstep(110.0, 40.0, P.y);
-      rock = mix(rock, rock * vec3(1.18, 0.97, 0.85), warm * 0.6);
-      rock = mix(rock, rock * vec3(0.85, 0.92, 1.08), smoothstep(120.0, 260.0, P.y));
-      if (bB.a > 0.01) {
-        float band = texture2D(uNoise, vec2(P.y * 0.006 + nz.r * 0.05 + cA.w * 0.02, 0.31)).r; float band2 = texture2D(uNoise, vec2(P.y * 0.03 + cA.w * 0.05, 0.71)).g;
-        vec3 cr = mix(vec3(0.34, 0.15, 0.08), vec3(0.60, 0.36, 0.21), smoothstep(0.3, 0.7, band)); cr = mix(cr, vec3(0.68, 0.52, 0.38), smoothstep(0.6, 0.8, band2) * 0.35);
-        rock = mix(rock, cr * clamp(1.0 + rl * 1.1, 0.55, 1.5), bCan);
-        rock = mix(rock, mix(vec3(0.035, 0.033, 0.036), vec3(0.13, 0.11, 0.11), clamp(0.4 + strata * 0.3 + curv, 0.0, 1.0)) * clamp(1.0 + rl * 1.4, 0.5, 1.7), bVol);
-        rock = mix(rock, rock * vec3(0.75, 0.85, 1.1), bSnow); rock = mix(rock, rock * vec3(0.7, 0.68, 0.85), bGrave);
-        rock = mix(rock, rock * vec3(1.5, 1.3, 1.05), bCoast); rock = mix(rock, rock * vec3(0.7, 0.8, 0.6), bSwamp);
-      }
-      float slope = 1.0 - Nw.y;
-      float rockM = smoothstep(0.27, 0.35, slope + (nz2.r - 0.5) * 0.1 + (nz.g - 0.5) * 0.08 + rl * 0.2 + curv * 0.12 - bSnow * 0.08 - bCan * 0.04);
-      rockM = max(rockM, smoothstep(118.0, 150.0, P.y + (nz.r - 0.5) * 40.0 + rl * 40.0) * (1.0 - pathM * 0.6) * (1.0 - bSnow * 0.85));
-      // scree in gullies
-      rock = mix(rock, vec3(0.30, 0.28, 0.26) * (1.0 + cB.w), smoothstep(-0.05, -0.3, curv) * smoothstep(0.5, 0.25, slope) * 0.6);
-      col = mix(col, rock, rockM);
-      // snow collects in gullies and on ledges
-      vec3 dN = normalize(Nw + cA.xyz * 0.9 + cB.xyz * 0.7 * smoothstep(500.0, 80.0, dist));
-      float snowH = P.y + (nz.r - 0.5) * 60.0 - curv * 120.0 + rl * 40.0;
-      gSnow = smoothstep(240.0, 270.0, snowH) * smoothstep(0.4, 0.58, mix(Nw.y, dN.y, 0.4) - curv * 0.4 + smoothstep(270.0, 360.0, P.y) * 0.2);
-      gSnow *= 1.0 - bVol;
-      gSnow = max(gSnow, bSnow * smoothstep(0.45, 0.62, mix(Nw.y, dN.y, 0.4) - curv * 0.4) * (1.0 - pathM * 0.7));
-      col = mix(col, vec3(0.88, 0.92, 1.0) * (0.92 + cB.w * 0.3), gSnow);
-      if (bB.b > 0.01 || bVol > 0.5) {
-        float flow = texture2D(uNoise, P.xz * 0.06 + vec2(uTime * 0.012, uTime * 0.02)).r; float flow2 = texture2D(uNoise, P.xz * 0.17 - vec2(uTime * 0.01, -uTime * 0.03)).b;
-        float lv = bB.b + (nz2.g - 0.5) * 0.35;
-        float core = smoothstep(0.35, 0.6, lv);
-        float crust = smoothstep(0.45, 0.62, flow * 0.7 + flow2 * 0.45 - (lv - 0.6) * 0.5);
-        vec3 hot = mix(vec3(2.6, 0.35, 0.02), vec3(4.5, 1.4, 0.12), smoothstep(0.3, 0.7, flow2 + (1.0 - flow) * 0.4));
-        gEmit = hot * core * (1.0 - crust * 0.85) * (0.85 + 0.15 * sin(uTime * 1.7 + flow * 9.0));
-        // glowing fissures in the surrounding basalt
-        float fis = 0.5 * smoothstep(0.012, 0.0, abs(texture2D(uNoise, P.xz * 0.021).g - 0.5)) * smoothstep(0.62, 0.75, macro) * smoothstep(0.9, 0.97, Nw.y) * bVol * (1.0 - pathM) * nearF;
-        gEmit += vec3(3.0, 0.6, 0.05) * (fis * 0.6 + smoothstep(0.05, 0.4, lv) * (1.0 - core) * 0.12);
-        col = mix(col, vec3(0.03, 0.02, 0.02), core);
-      }
-      col *= mix(1.0, 0.7, uWet);
-      diffuseColor.rgb = col;
-      vec3 dn = mix(texture2D(tGrassN, P.xz * 0.23).xyz, texture2D(tDirtN, P.xz * 0.3).xyz, pathM) * 2.0 - 1.0;
-      vec3 gnd = normalize(Nw + vec3(dn.x, 0.0, dn.y) * 0.7 * nearF);
-      gN = normalize(mix(mix(gnd, dN, rockM), normalize(Nw + cA.xyz * 0.5), gSnow * 0.7));
-      gRough = mix(0.95, 0.82, rockM); gRough = mix(gRough, 0.6, gSnow); gRough = mix(gRough, 0.55, wetG * 0.8); gRough = mix(gRough, 0.35, uWet * 0.8);
-      if (P.y < 0.6) gRough = 0.4;
-      gAO = mix(0.5, 1.0, tl.r) * mix(1.0, clamp(1.0 + rl * 0.8, 0.65, 1.15), rockM * (1.0 - gSnow)) * (1.0 - tl.a * 0.15);
-      gSun = farShadow(P, tl.b);
-    `,
-    fRough: 'roughnessFactor = gRough;',
-    fEmit: 'totalEmissiveRadiance += gEmit;',
-    fNormal: 'normal = normalize((viewMatrix * vec4(gN, 0.0)).xyz);',
-    fLight: `reflectedLight.directDiffuse *= cloudShadow(vWPos) * gSun * mix(0.7, 1.0, gAO);
-      reflectedLight.directSpecular *= gSun;
-      reflectedLight.indirectDiffuse *= gAO * (1.0 + rockM * 0.25); reflectedLight.indirectSpecular *= gAO;
-      if (vWPos.y < 0.0) { float c = texture2D(uNoise, vWPos.xz*0.15 + uTime*0.03).b * texture2D(uNoise, vWPos.xz*0.11 - uTime*0.025).b; reflectedLight.directDiffuse += uSunCol * c * 0.3 * smoothstep(-8.0, -0.5, vWPos.y); }`,
-  };
-  patch(mat, 'terrain', P0);
-  // Low preset: same look with fewer texture fetches (two-plane crag, no ground normal maps).
+  buildCover({ N, CELL, HALF, heights, splat, pathDist, foothillMask, sites: siteList, L, ARENA_R });
+  const TM = terrainMaterials(tex, { TERRAIN_GLSL, TLIGHT_GLSL }); const mat = TM.mat;
+  // Low preset: same look with fewer texture fetches.
   let liteMat = null;
-  const getLite = () => liteMat ||= patch(new THREE.MeshStandardMaterial({ roughness: 0.95, metalness: 0 }), 'terrainL', { ...P0,
-    fHead: P0.fHead.replace(/vec4 crag\([\s\S]*?\n      \}/, `vec4 crag(sampler2D t, vec3 p, vec3 bw, float s){
-        bool sx = bw.x > bw.z; float ws = max(bw.x, bw.z), k = bw.y / (bw.y + ws);
-        vec3 a = texture2D(t, (sx ? p.zy : p.xy) * s).rgb, b = texture2D(t, p.xz * s).rgb;
-        vec2 na = a.xy * 2.0 - 1.0, nb = b.xy * 2.0 - 1.0;
-        return vec4((sx ? vec3(0.0, na.y, na.x) : vec3(na.x, na.y, 0.0)) * (1.0 - k) + vec3(nb.x, 0.0, nb.y) * k, mix(a.z, b.z, k) - 0.5);
-      }`),
-    fColor: P0.fColor.replace('vec3 dn = mix(texture2D(tGrassN, P.xz * 0.23).xyz, texture2D(tDirtN, P.xz * 0.3).xyz, pathM) * 2.0 - 1.0;', 'vec3 dn = vec3(0.0);')
-      .replace('vec3 d2 = texture2D(tDirt, P.xz * 0.071).rgb;', 'vec3 d2 = d1;')
-      .replace('gSun = farShadow(P, tl.b);', 'gSun = tl.b;') });
+  const getLite = () => liteMat ||= TM.lite();
 
   const CH = 10, per = N / CH;
   const nrmAt = (i, j) => {

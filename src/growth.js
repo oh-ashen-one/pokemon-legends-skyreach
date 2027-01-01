@@ -1,6 +1,6 @@
 // Evolution and move learning.
 import * as THREE from 'three';
-import { SPECIES, MOVES, EVOS, LEARN, makeMon, learnable, evoText, GOODS } from './data.js';
+import { SPECIES, MOVES, EVOS, LEARN, makeMon, learnable, evoText, GOODS, RULES } from './data.js';
 import { Creature, groundY } from './creature.js';
 import { loadModel } from './models.js';
 import { nearCollider } from './foliage.js';
@@ -13,6 +13,7 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 
 export function evoFor(mon, night, stone) {
   for (const e of EVOS[mon.id] || []) {
+    if (e.x4 && !RULES.x4 && !SPECIES[mon.id].gen4) continue;
     if (stone) { if (e.stone === stone) return e; continue; }
     if (e.stone || mon.level < e.lv) continue;
     if (e.time && (e.time === 'n') !== !!night) continue;
@@ -24,7 +25,7 @@ export function applyEvolution(mon, to) {
   const frac = mon.hp / mon.maxHp; const n = makeMon(to, mon.level, mon.shiny);
   if (mon.starter) n.maxHp = Math.round(n.maxHp * 1.2);
   mon.known = [...new Set([...(mon.known || []), ...mon.moves, ...learnable(mon.id, mon.level)])];
-  Object.assign(mon, { id: to, name: n.name, maxHp: n.maxHp, hp: Math.max(1, Math.round(n.maxHp * frac)), atk: n.atk, def: n.def, spd: n.spd, types: n.types });
+  Object.assign(mon, { id: to, name: mon.nick || n.name, maxHp: n.maxHp, hp: Math.max(1, Math.round(n.maxHp * frac)), atk: n.atk, def: n.def, spd: n.spd, types: n.types });
   delete mon.noEvo; return mon;
 }
 export const movePool = mon => [...new Set([...learnable(mon.id, mon.level), ...(mon.known || [])])].filter(m => MOVES[m]);

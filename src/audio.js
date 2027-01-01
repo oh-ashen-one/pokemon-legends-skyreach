@@ -2,6 +2,7 @@
 // Assets live in assets/audio/ and are produced by tools/build_audio.py.
 
 import MUSIC3 from './music3.json';
+import MUSIC4 from './music4.json';
 
 const BASE = 'assets/audio/';
 
@@ -21,6 +22,12 @@ const AMB_LOOPS = /*@AMB_LOOPS*/{
 }/*@end*/;
 
 Object.assign(MUSIC_LOOPS, MUSIC3.loops);
+// The newer score replaces tracks under the same names. Capture scripts keep the original set.
+let SCORE4 = false;
+export function useScore4(on) { SCORE4 = !!on; }
+const is4 = n => SCORE4 && Object.prototype.hasOwnProperty.call(MUSIC4.loops, n);
+const hasLoop = n => Object.prototype.hasOwnProperty.call(MUSIC_LOOPS, n) || is4(n);
+const loopPath = n => `${is4(n) ? 'music4' : 'music'}/${n}.mp3`;
 const JINGLES = ['caught', 'victory', ...MUSIC3.jingles];
 const CRIES = ['pikachu', 'snorlax', 'charizard', 'magikarp', 'gengar', 'arcanine', 'lapras', 'rayquaza',
   'bulbasaur', 'charmander', 'squirtle', 'eevee', 'lucario', 'psyduck', 'garchomp'];
@@ -72,8 +79,8 @@ const MIX = { master: 0.9, music: 0.5, jingle: 0.62, sfx: 0.8, cry: 0.62, amb: 0
 const AMB_GAIN = { wind: 0.7, birds: 0.8, crickets: 0.6, rain: 0.9 };
 const DUCK = 0.12;          // music level while a jingle plays
 const MAX_VOICES = 28;
-const RESUME = new Set(['explore', 'night', 'snow', 'volcano', 'swamp', 'canyon', 'coast', 'grave', 'village']);
-const QUICK = new Set(['battle', 'boss', 'trainer', 'rival', 'alpha', 'final']); // overworld themes pick up where they left off
+const RESUME = new Set(['explore', 'night', 'snow', 'volcano', 'swamp', 'canyon', 'coast', 'grave', 'village', 'cult']);
+const QUICK = new Set(['battle', 'boss', 'trainer', 'rival', 'alpha', 'final', 'cultBattle', 'cultBoss', 'gym', 'league', 'chase', 'raid', 'legend']); // overworld themes pick up where they left off
 const JITTER = new Set(['step', 'splash', 'hit', 'hitWeak', 'hitSuper', 'ballDrop', 'wobble', ...MOVES]);
 
 const has = (o, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k);
@@ -311,7 +318,7 @@ export class GameAudio {
     try {
       const fade = num(opts && opts.fade, 1, 0, 20);
       if (name === undefined || name === '') name = null;
-      if (name !== null && !has(MUSIC_LOOPS, name)) {
+      if (name !== null && !hasLoop(name)) {
         if (JINGLES.includes(name)) { this.music(null, { fade: Math.min(fade, 0.5) }); this.jingle(name); }
         return;
       }
@@ -319,21 +326,21 @@ export class GameAudio {
       this._want = name; this._fade = fade;
       if (!this.ctx) return;
       // Between overworld themes, hold the old track until the new one is ready so the two truly crossfade.
-      if (name && this._track && RESUME.has(name) && RESUME.has(this._track.name) && !this._bufs.has(`music/${name}.mp3`)) { this._load(`music/${name}.mp3`).then(() => { if (this._want === name) { this._stopMusic(fade); this._startMusic(name, fade); } }); return; }
+      if (name && this._track && RESUME.has(name) && RESUME.has(this._track.name) && !this._bufs.has(loopPath(name))) { this._load(loopPath(name)).then(() => { if (this._want === name) { this._stopMusic(fade); this._startMusic(name, fade); } }); return; }
       this._stopMusic(fade);
       if (name) this._startMusic(name, fade);
     } catch (e) {}
   }
 
   get track() { return this._want; }
-  hasMusic(n) { return has(MUSIC_LOOPS, n) || JINGLES.includes(n); }
+  hasMusic(n) { return hasLoop(n) || JINGLES.includes(n); }
   _startMusic(name, fade) {
-    const path = `music/${name}.mp3`;
+    const path = loopPath(name);
     this._load(path).then(buf => {
       try {
         if (!buf || this._want !== name || (this._track && this._track.name === name)) return;
         const c = this.ctx, t = c.currentTime;
-        const [ls, le0] = MUSIC_LOOPS[name], le = Math.min(le0, buf.duration);
+        const [ls, le0] = is4(name) ? MUSIC4.loops[name] : MUSIC_LOOPS[name], le = Math.min(le0, buf.duration);
         const s = c.createBufferSource(), g = c.createGain();
         s.buffer = buf; s.loop = true; s.loopStart = ls; s.loopEnd = le;
         s.connect(g); g.connect(this._duck);

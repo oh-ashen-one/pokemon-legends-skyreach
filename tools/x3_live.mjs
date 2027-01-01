@@ -9,7 +9,7 @@ await withBrowser(async ({ page, errors }) => {
   check('title screen loads', await page.evaluate(() => game.mode === 'title'), ((Date.now() - t0) / 1000).toFixed(1) + 's');
   await page.waitForTimeout(1500); await page.screenshot({ path: out + '/title.jpg' });
   check('disclaimer is visible', await page.locator('.pk-tfoot').isVisible());
-  await page.keyboard.press('Enter'); await page.waitForTimeout(500); await page.keyboard.press('Enter'); await waitReady(page, errors, 'game.mode==="play"', 60000);
+  await page.keyboard.press('Enter'); await page.waitForTimeout(500); await page.keyboard.press('Enter'); await page.waitForTimeout(200); await page.keyboard.press('Enter'); await waitReady(page, errors, 'game.mode==="play"', 60000);
   await page.waitForTimeout(2500); await page.screenshot({ path: out + '/intro.jpg' }); await page.keyboard.press('Enter'); await page.waitForTimeout(1000);
   const z = await page.evaluate(() => game.player.pos.z); await page.keyboard.down('KeyW'); await page.waitForTimeout(1200); await page.keyboard.up('KeyW');
   check('player walks', z - await page.evaluate(() => game.player.pos.z) > 2);

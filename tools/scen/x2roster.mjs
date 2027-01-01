@@ -17,7 +17,7 @@ export default async ({ ev, shot, adv, page }) => {
       if (!(homes.has(id) || s.alpha || s.lair || s.roam)) why.push('spawn');
       if (BASE_IDS.includes(id)) why.push('dup');
       if (why.length) bad.push(id + ':' + why); }
-    return { ids: NEW_IDS, base: BASE_IDS.length, total: dbg.DATA.DEX_ORDER.length, bad, dexes: new Set(Object.values(SPECIES).map(s => s.dex)).size };
+    return { ids: NEW_IDS, base: BASE_IDS.length, total: dbg.DATA.DEX_ORDER.length, bad, dexes: new Set(dbg.DATA.DEX_ORDER.map(id => SPECIES[id].dex)).size };
   });
   // Updated for the campaign: the original 115 are all still here, plus 40 added species.
   check('100 new + 15 original species (+40 campaign species)', D.ids.length === 100 && D.base === 15 && D.total === 155 && D.dexes === 155, [D.ids.length, D.base, D.dexes]);

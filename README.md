@@ -1,6 +1,6 @@
 # Pokémon Legends: Skyreach
 
-A free, fan-made Pokémon adventure you play in your web browser. Follow a nine-chapter story across a big open world, catch and evolve Pokémon, battle trainers in real time, ride and fly on your Pokémon, and take on giant legendary bosses.
+A free, fan-made Pokémon adventure you play in your web browser. Follow a nine-chapter story and a three-chapter postgame across a big open world, catch and evolve Pokémon, battle trainers in real time, ride and fly on your Pokémon, and take on giant legendary bosses.
 
 ![Flying over the world on Salamence](docs/screenshots/hero.jpg)
 
@@ -9,14 +9,31 @@ A free, fan-made Pokémon adventure you play in your web browser. Follow a nine-
 ## What's in it
 
 - A nine-chapter story with a rival, a professor, a finale, and free roam afterward
-- 155 Pokémon and 176 moves. Pokémon evolve by level, with stones, or at certain times of day, and learn new moves as they grow. Eevee can become all eight of its evolutions
-- 41 villagers across eight settlements, 27 trainers on the trails, shops, and 10 side quests
+- The Order of the Falling Star, a cult with six commanders and seven hideouts to raid. Every guardian chapter has its own set piece: a chase, stealth, an escort, a defense, an avalanche escape, a timed rush, and a gauntlet
+- Six choices that change dialogue and allies and lead to one of three endings
+- 21 starters to choose from
+- Four difficulty levels and an optional Nuzlocke mode
+- A three-chapter postgame built around Lugia, Zamazenta, and Arceus, with double battles alongside Kai
+- Seven gym leaders and badges, a four-round championship league, eight multi-part side quests, and eight legendary hunts
+- Legendary raids where four Pokémon fight together, random giant Pokémon invasions, and a rival whose team grows with yours
+- 405 Pokémon and 176 moves. Pokémon evolve by level, with stones, or at certain times of day, and learn new moves as they grow. Eevee can become all eight of its evolutions
+- Villagers across fourteen settlements, 53 trainers on the trails, shops, and 10 more side quests
 - Sneaking up on wild Pokémon and throwing Poké Balls to catch them
 - Real-time battles with perfect dodges, counterattacks, team-up attacks, and a fighting style for every type
-- Seven legendary boss fights, each with its own mechanic, plus roaming legendaries and shinies
+- Thirteen legendary story bosses with their own mechanics, plus roaming legendaries and shinies
 - 13 Pokémon you can ride on land, on water, or in the air
 - Six biomes around the starting valley, each with its own music: snow, volcano, swamp, canyon, coast, and a haunted graveyard
-- A day and night cycle, weather, and a Pokédex to fill
+- A day and night cycle, weather, and a Pokédex to fill. Wild Pokémon rotate with the time of day, the weather, and your story progress
+
+| | |
+|---|---|
+| ![Facing Arceus](docs/screenshots/arceus.jpg) | ![A legendary raid](docs/screenshots/raid.jpg) |
+| ![A cult hideout](docs/screenshots/hideout.jpg) | ![The town of Mirrorvale](docs/screenshots/town.jpg) |
+| ![A story choice](docs/screenshots/choice.jpg) | ![Lugia](docs/screenshots/lugia.jpg) |
+
+<details>
+<summary>Screenshots from earlier versions</summary>
+
 
 | | |
 |---|---|
@@ -27,11 +44,19 @@ A free, fan-made Pokémon adventure you play in your web browser. Follow a nine-
 | ![The volcano](docs/screenshots/volcano.jpg) | ![Auroras over the snow](docs/screenshots/aurora.jpg) |
 | ![A battle](docs/screenshots/battle.jpg) | ![Groudon boss fight](docs/screenshots/groudon.jpg) |
 
+</details>
+
 **Watch it:** [3-minute story showcase](https://github.com/oh-ashen-one/pokemon-legends-skyreach/releases/download/v2.0.0/pokemon-story-playthrough.mp4) · [3-minute expansion showcase](https://github.com/oh-ashen-one/pokemon-legends-skyreach/releases/download/v1.0.0/pokemon-expansion-playthrough.mp4) · [3-minute showcase of the first version](https://github.com/oh-ashen-one/pokemon-legends-skyreach/releases/download/v1.0.0/pokemon-skyreach-playthrough.mp4)
 
 ## How to play
 
 Run the game on your own computer and open it in Chrome, Firefox, Safari, or Edge. You can play with a keyboard and mouse or a controller. Progress saves automatically in your browser.
+
+Download or clone the repository, unzip it if needed, and start it:
+
+- **Mac:** double-click `Play (Mac).command`. If macOS blocks it, right-click it and choose Open.
+- **Windows:** double-click `Play (Windows).bat`.
+- **Linux or any terminal:** run `./start.sh`.
 
 ```bash
 git clone https://github.com/oh-ashen-one/pokemon-legends-skyreach.git
@@ -39,22 +64,40 @@ cd pokemon-legends-skyreach
 ./start.sh
 ```
 
-Then open http://localhost:8765 if it doesn't open on its own. The game comes prebuilt, so there's nothing else to install.
+Then open http://localhost:8765 if it doesn't open on its own, and keep the launcher window open while you play. The game comes prebuilt and the launchers use tools your computer already has, so you don't need to install Python or anything else. Opening `index.html` directly from disk won't load the game.
 
-On Windows, or if `./start.sh` doesn't work, run `python -m http.server 8765` or `npx serve -l 8765` in the folder. Opening `index.html` directly from disk won't load the game.
+If the game hits an error it can't get past, a recovery screen offers to reload, start in safe mode with lighter graphics, or go back to an earlier save.
+
+## Difficulty and Nuzlocke
+
+Pick a difficulty when you start. You can change it later in Settings. Saves from earlier versions load on Medium with Nuzlocke off.
+
+| | Easy | Medium | Hard | Extremely Hard |
+|---|---|---|---|---|
+| Enemy damage | −30% | Normal | +20% (bosses +35%) | +25% (bosses +40%) |
+| Enemy toughness | −20% | Normal | +10% | +12% |
+| Trainer levels | −3 | Normal | +1 | +2 |
+| Trainer team size | −1 | Normal | +1 | +2 |
+| Healing items per fight | Unlimited | Unlimited | 6 | 5 |
+| Perfect dodge window | 0.7s | 0.5s | 0.4s | 0.32s |
+
+On Hard and Extremely Hard, trainers switch more cleverly and use potions, and bosses chain attacks faster. A fight you keep losing eases a little after each loss. Extremely Hard also caps your level in each chapter.
+
+**Nuzlocke mode** works with any difficulty. Fainted Pokémon are gone for good, Revives are removed, and you can catch only the first Pokémon you meet in each of 38 named areas. The Journal keeps a memorial, and losing your whole team ends the run. Optional rules skip duplicates, allow bonus shiny catches, and let you nickname every Pokémon. Story objectives that require catching are replaced.
 
 ## Controls
 
 | Action | Keyboard and mouse | Controller |
 |---|---|---|
 | Move / look | W A S D / mouse | Left stick / right stick |
-| Talk, interact, ride | E | A |
+| Talk, interact, ride | E (left click also talks) | A |
 | Sprint / sneak / jump | Shift / C / Space | L3 / X / B |
-| Aim and throw a Poké Ball | Right mouse, then left mouse (or Z, X) | LT, then RT |
+| Aim and throw a Poké Ball (missed balls come back) | Right mouse, then left mouse (or Z, X) | LT, then RT |
 | Send out your partner | Q | RB |
 | Change ball | G | LB (D-pad up in battle) |
 | Use a move | 1 2 3 4 | X Y B A |
-| Dodge (at the last instant to counter) | Space | RB |
+| Dodge with your Pokémon (at the last instant to counter) | Space | RB |
+| Roll away as the trainer | N | L3 |
 | Team-up attack | K | LB |
 | Lock on / switch Pokémon / potion (4s cooldown in battle) | F / R / H | R3 / D-pad right / D-pad left |
 | Run away | Q | D-pad down |
@@ -66,10 +109,19 @@ On Windows, or if `./start.sh` doesn't work, run `python -m http.server 8765` or
 | Stop an evolution | B | B |
 | Search or filter in menus | / | Y |
 
+To change keys or controller buttons, open the Controls tab in the menu and choose **Rebind keys**.
+
 <details>
 <summary>Jump straight to any part of the game</summary>
 
 Add `?jump=<name>` to the address, for example http://localhost:8765/?jump=evolve. You start there with a ready team, a stocked bag, and every mount and region unlocked. These sessions never touch your save.
+
+- Expanded story: `starters`, `cult`, `choice`, `hideout`, `doubles`, `solon`, `fate`, `ending`, `ending-warden`, `ending-crown`
+- Set pieces: `chase`, `stealth`, `escort`, `defend`, `avalanche`, `vents`, `gauntlet`, `race`
+- Postgame: `saga`, `thundurus`, `lugia`, `heatran`, `zamazenta`, `cresselia`, `arceus`
+- Side content: `gym`, `gym-erika`, `gym-misty`, `gym-mina`, `gym-brock`, `gym-surge`, `gym-lorelei`, `gym-blaine`, `league`, `raid`, `invasion`, `hunt`, `tale`, `town`, `thornwick`
+
+The links below keep the earlier campaign as it was. Add `&x4=1` to open them in the expanded world.
 
 - Story: `story`, `evolve`, `eevee`, `village`, `shop`, `trainer`, `rival`, `cores`, `rampage`, `teamup`, `awaken`, `eternatus`, `finale`, `postgame`
 - Bosses with their story mechanics: `zygarde-story`, `mewtwo-story`, `giratina-story`, `articuno-story`, `groudon-story`, `rayquaza-story`
@@ -97,7 +149,7 @@ The classic free-roam links still work and use the original combat:
 
 ## How it was made
 
-The game was built by Grok 5 in Grok Build. The first version took about an hour. An expansion followed the next morning, and the story campaign came that afternoon. The code, terrain, sky, water, trees, grass, effects, menus, and gameplay were written for this project. The Pokémon themselves come from the sources credited below. [BUILD_STORY.md](BUILD_STORY.md) tells the whole story.
+The game was built by Grok 5 in Grok Build. The first version took about an hour. An expansion followed the next morning, and the story campaign came that afternoon, followed by the expansion with difficulty levels, Nuzlocke mode, and 250 more Pokémon. The code, terrain, sky, water, trees, grass, effects, menus, and gameplay were written for this project. The Pokémon themselves come from the sources credited below. [BUILD_STORY.md](BUILD_STORY.md) tells the whole story.
 
 ## Credits
 
@@ -109,7 +161,9 @@ Pokémon and all related characters, models, animations, artwork, music, and sou
 
 ### 3D models
 
-- [Nostalgia64](https://www.nostalgia64.com/): Pokémon models, animations, and props from Pokémon Scarlet and Violet, Pokémon Legends: Z-A, and Pokémon: Let's Go, Pikachu! and Let's Go, Eevee!, including the 40 species added for the story campaign
+- [Nostalgia64](https://www.nostalgia64.com/): Pokémon models, animations, and props from Pokémon Scarlet and Violet, Pokémon Legends: Z-A, and Pokémon: Let's Go, Pikachu! and Let's Go, Eevee!, including the 40 species added for the story campaign and 249 of the 250 added later
+- ["Lugia (Official)"](https://sketchfab.com/3d-models/lugia-official-95fcd59551404286925dd9d05fd3b9d5) by [Mariokart07](https://sketchfab.com/Mariokart07), via [Pokemon-3D-api/assets](https://github.com/Pokemon-3D-api/assets), under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The model was simplified, compressed, and its animations were trimmed
+- [Nostalgia64](https://www.nostalgia64.com/): 32 more character models from the same games for the cult, gym leaders, and League (listed in `src/npcs4.json`). Some were recolored
 - [Nostalgia64](https://www.nostalgia64.com/): the 26 villager and trainer models and their animations from Pokémon: Let's Go, Pikachu! and Let's Go, Eevee! (listed in `src/npcs.json`). Dialogue portraits were rendered from those models
 - [Meshy](https://www.meshy.ai/): used to generate, rig, and animate the trainer
 
@@ -120,7 +174,7 @@ Pokémon and all related characters, models, animations, artwork, music, and sou
 
 ### Music and sound
 
-- [ivymroow/pokemon-music-audio](https://github.com/ivymroow/pokemon-music-audio): music from Let's Go, Pikachu! and Let's Go, Eevee!, Brilliant Diamond and Shining Pearl, Omega Ruby and Alpha Sapphire, Legends: Arceus, and Sword and Shield
+- [ivymroow/pokemon-music-audio](https://github.com/ivymroow/pokemon-music-audio): music from Let's Go, Pikachu! and Let's Go, Eevee!, Brilliant Diamond and Shining Pearl, Omega Ruby and Alpha Sapphire, Legends: Arceus, Sword and Shield, Legends: Z-A, Scarlet and Violet, X and Y, Sun and Moon, New Pokémon Snap, and Pokémon Masters EX
 - [PokeAPI/cries](https://github.com/PokeAPI/cries): Pokémon cries
 - [rh-hideout-chinese/pokemon-engine](https://github.com/rh-hideout-chinese/pokemon-engine): battle and Poké Ball sounds from Pokémon Essentials and move sounds from the Pokémon Reborn sound effects pack (PRSFX)
 - [pagefaultgames/pokerogue-assets](https://github.com/pagefaultgames/pokerogue-assets): extra sound effects from PokéRogue
@@ -128,10 +182,41 @@ Pokémon and all related characters, models, animations, artwork, music, and sou
 - [dgreenheck/tidewater](https://github.com/dgreenheck/tidewater): nature sounds, originally CC0 recordings from Freesound (listed below)
 - Rain: ["Garden rainfall"](https://commons.wikimedia.org/wiki/File:Garden_rainfall.ogg) by Lionel Allorge, via Wikimedia Commons, under the [Free Art License](https://artlibre.org/licence/lal/en/). It was trimmed, filtered, and looped, and the edited version (`assets/audio/amb/rain.mp3`) is shared under the same license.
 
-The source of every sound file is listed in [assets/audio/sources.json](assets/audio/sources.json).
+The source of every sound file is listed in [assets/audio/sources.json](assets/audio/sources.json), and the newer soundtrack in [src/music4.json](src/music4.json).
 
 <details>
-<summary>Music added for the story campaign</summary>
+<summary>Current soundtrack</summary>
+
+- Title: Route 10 (Unova) (Pokémon Masters EX, from Black/White)
+- Exploring: Wild Area (North) (Pokémon Sword/Shield)
+- Night: Night (Pokémon Legends: Arceus)
+- Wild battles: Battle! (Wild Pokémon) (Pokémon Legends: Arceus)
+- Boss battles: Battle! (Rogue Mega Rayquaza) (Pokémon Legends: Z-A)
+- Frostfang Heights: Crown Tundra (Pokémon Sword/Shield)
+- Cinder Wastes: Fireflow Volcano (New Pokémon Snap)
+- Mirefen Marsh: Slumbering Weald (Pokémon Sword/Shield)
+- Redrock Canyon: East Province (Area Three) (Pokémon Scarlet/Violet)
+- Sunspire Coast: Surf (Pokémon X/Y)
+- Gloomhollow: Mt. Pyre (Pokémon Omega Ruby/Alpha Sapphire)
+- Villages: Jubilife Village (Pokémon Legends: Arceus)
+- Trainer battles: Battle! (People of Hisui) (Pokémon Legends: Arceus)
+- Rival battles: Decisive Battle! (Hop) (Pokémon Sword/Shield)
+- Alpha bosses: Battle! (Noble Pokémon) (Pokémon Legends: Arceus)
+- Credits: Staff Credits (New Pokémon Snap)
+- Cult hideouts: Volo's Goal (Pokémon Legends: Arceus)
+- Cult grunts: Battle! (Team Aqua/Team Magma) (Pokémon Omega Ruby/Alpha Sapphire)
+- Cult commanders: Battle! (Rose) (Pokémon Sword/Shield)
+- Gym leaders: Battle! (People of Hisui 2) (Pokémon Legends: Arceus)
+- Champion: Battle! (Battle Tree Boss / Red) (Pokémon Sun/Moon)
+- Set pieces: Infiltration (Pokémon Sun/Moon)
+- Raids: Battle! (Dynamax Adventure) (Pokémon Sword/Shield)
+- Legendary encounters: Battle! (Dialga/Palkia) (Pokémon Legends: Arceus)
+- Final boss: Battle! (Eternatus) (Pokémon Sword/Shield)
+
+</details>
+
+<details>
+<summary>Earlier music from the story campaign</summary>
 
 - Frostfang Heights: Route 216 (Day) (Pokémon Brilliant Diamond/Shining Pearl)
 - Cinder Wastes: Mt. Chimney (Pokémon Omega Ruby/Alpha Sapphire)
@@ -166,6 +251,7 @@ The source of every sound file is listed in [assets/audio/sources.json](assets/a
 ### Textures and fonts
 
 - [Poly Haven](https://polyhaven.com/) (CC0): [Forest Ground 01](https://polyhaven.com/a/forrest_ground_01), [Aerial Rocks 02](https://polyhaven.com/a/aerial_rocks_02), [Coast Sand 01](https://polyhaven.com/a/coast_sand_01), [Bark Brown 02](https://polyhaven.com/a/bark_brown_02), and [Snow 02](https://polyhaven.com/a/snow_02) by Rob Tuytel; [Forest Ground 04](https://polyhaven.com/a/forest_ground_04) by Rob Tuytel and Rico Cilliers; [Rock Face 03](https://polyhaven.com/a/rock_face_03) by Dario Barresi and Rico Cilliers
+- [ambientCG](https://ambientcg.com/) and [Poly Haven](https://polyhaven.com/) (CC0): [Grass004](https://ambientcg.com/view?id=Grass004), [Ground037](https://ambientcg.com/view?id=Ground037), [withered_grass](https://polyhaven.com/a/withered_grass), [forest_leaves_04](https://polyhaven.com/a/forest_leaves_04), [Moss002](https://ambientcg.com/view?id=Moss002), [Ground103](https://ambientcg.com/view?id=Ground103), [Ground048](https://ambientcg.com/view?id=Ground048), [ganges_river_pebbles](https://polyhaven.com/a/ganges_river_pebbles), [Ground097](https://ambientcg.com/view?id=Ground097), [brown_mud_02](https://polyhaven.com/a/brown_mud_02), [burned_ground_01](https://polyhaven.com/a/burned_ground_01), [dry_ground_rocks](https://polyhaven.com/a/dry_ground_rocks), [Ground054](https://ambientcg.com/view?id=Ground054), [Snow006](https://ambientcg.com/view?id=Snow006)
 - [fontsource/fontsource](https://github.com/fontsource/fontsource): the [Nunito](https://github.com/googlefonts/nunito), [Lilita One](https://fonts.google.com/specimen/Lilita+One), and [Cinzel](https://github.com/NDISCOVER/Cinzel) fonts (SIL Open Font License)
 
 ### Libraries and tools
@@ -201,14 +287,19 @@ npm run build   # rebuilds assets/game.js from src/
 npm test        # runs the map check and the browser test suites
 npm run bench   # measures frame rate at 1920x1080
 node tools/x3_playthrough.mjs   # three bots play the whole story
+Q='&x4=1&diff=hard' CFG='{"post":true}' OUT=out node tools/x3_playthrough.mjs   # the expanded game (diff=easy|medium|hard|extreme, or &nuz=1)
+node tools/x4_pieces.mjs        # a bot plays every set piece and new boss
+node tools/x4_side.mjs          # a bot plays the gyms, League, raids, and invasions
+node tools/x4_bench.mjs         # frame rate in the expanded world
 node tools/x3_quality.mjs       # compares the graphics presets
 node tools/x3_browsers.mjs      # checks Chromium, Firefox, and WebKit
 ```
 
 - Edit menu styles in `src/ui.src.css`. The build turns it into `src/ui.css`.
 - Tests need Google Chrome. Set `CHROME_PATH` if it's installed somewhere unusual.
-- Run one suite with `node tools/shoot.mjs tools/scen/x2play.mjs out`. The others are `play`, `flow`, `bossrun`, `x2ui`, `x2jump`, `x2roster`, `x2tour`, `demo`, `x3evo`, `x3world`, `x3combat`, `x3story`, `x3pad`, and `x3jump`.
+- Run one suite with `node tools/shoot.mjs tools/scen/x2play.mjs out`. The others are `play`, `flow`, `bossrun`, `x2ui`, `x2jump`, `x2roster`, `x2tour`, `demo`, `x3evo`, `x3world`, `x3combat`, `x3story`, `x3pad`, `x3jump`, `x4diff`, `x4nuz`, `x4fix`, `x4fix2`, `x4roster`, `x4story`, `x4post`, `x4world`, and `x4jump`.
+- The expanded story lives in `src/story4.js` and `src/saga.js`, set pieces in `src/pieces4.js`, towns and raids in `src/world4.js`, and difficulty in `src/difficulty.js`.
 - The story lives in `src/story.js`. After moving characters or objectives, run `node tools/x3_spots.mjs` to recompute safe standing spots.
-- `?play=1` starts the classic free-roam sandbox used by the older tests. `?play=1&story=1` starts the story directly. `?quality=low` forces a graphics preset.
-- The asset scripts in `tools/` (`build_*`, `fetch_*`, `meshy*`, `gen_roster.mjs`, `x3_evo_*`, `x3_npc_*`) are kept for reference. Most of them expect raw downloads in a `work/` folder that isn't included. The finished assets are in `assets/`.
+- `?play=1` starts the classic free-roam sandbox used by the older tests. `?play=1&story=1` starts the earlier story directly, and `&x4=1` adds the expansion. `?x4=0` from the title plays without it. `?quality=low` forces a graphics preset.
+- The asset scripts in `tools/` (`build_*`, `fetch_*`, `meshy*`, `gen_roster.mjs`, `x3_evo_*`, `x3_npc_*`, `x4_*`, `x4n_*`, `x5_*`) are kept for reference. Most of them expect raw downloads in a `work/` folder that isn't included. The finished assets are in `assets/`.
 - `videos/` holds the scripts that recorded the showcase videos. They need ffmpeg. Run `sh videos/story/scripts/capture/build.sh` to render the latest one again.

@@ -85,6 +85,8 @@ export class Post {
   constructor(renderer) {
     this.r = renderer;
     this.fx = { flash: 0, flashCol: new THREE.Color(1, 1, 1), aberr: 0, shock: 0, shockC: new THREE.Vector2(0.5, 0.5), shockR: 0, radial: 0, desat: 0, impact: 0, vignette: 0.35, tint: new THREE.Color(1, 1, 1), sat: 1.2, distort: 0 };
+    // Environment grade, independent of fx: k = saturation, green tame, contrast, shadow lift.
+    this.grade = { k: new THREE.Vector4(1, 0, 0.4, 0), shadow: new THREE.Color(1, 1, 1), high: new THREE.Color(1, 1, 1) };
     // GPUs that cannot render to half float would show a black screen; fall back to 8-bit targets.
     this.hdr = renderer.extensions.has('EXT_color_buffer_float') || renderer.extensions.has('EXT_color_buffer_half_float');
     const rt = (o = {}) => new THREE.WebGLRenderTarget(4, 4, { type: this.hdr ? THREE.HalfFloatType : THREE.UnsignedByteType, depthBuffer: false, ...o });
@@ -146,7 +148,7 @@ export class Post {
         gl_FragColor = vec4(s / w, c.g, 0.0, 1.0); }`, { tSrc: { value: null }, uDir: { value: new THREE.Vector2() } });
 
     this.comp = mat(`varying vec2 vUv; uniform sampler2D tScene, tDepth, tVol; uniform mat4 uInvVP; uniform vec3 uCam, uSunDir, uFogCol, uGlow, uRayCol, uTop;
-      uniform sampler2D tAO; uniform float uAO; uniform float uIso, uDensity, uFalloff, uBase, uRay, uRayOn, uMist; uniform sampler2D tNoise; uniform float uTime;
+      uniform sampler2D tAO; uniform float uAO; uniform float uMistY, uHaze; uniform float uIso, uDensity, uFalloff, uBase, uRay, uRayOn, uMist; uniform sampler2D tNoise; uniform float uTime;
       void main(){
         vec3 col = texture2D(tScene, vUv).rgb;
         col = clamp(col, 0.0, 60.0); if (any(isnan(col))) col = vec3(0.0);
@@ -167,11 +169,14 @@ export class Post {
         // ground mist
         if (!sky) {
           float mn = texture2D(tNoise, wp.xz * 0.006 + uTime * 0.004).r;
-          float mist = uMist * exp(-max(wp.y - 2.0, 0.0) * 0.08) * smoothstep(20.0, 250.0, len) * (0.4 + mn);
+          float mist = uMist * exp(-max(wp.y - uMistY, 0.0) * 0.08) * smoothstep(20.0, 250.0, len) * (0.4 + mn);
           fogA = 1.0 - (1.0 - fogA) * (1.0 - clamp(mist, 0.0, 0.85));
+          // soft mid-ground aerial perspective that separates depth layers
+          float hz = uHaze * (1.0 - exp(-max(len - 40.0, 0.0) * 0.006)) * exp(-max(wp.y - uCam.y, 0.0) * 0.006);
+          fogA = 1.0 - (1.0 - fogA) * (1.0 - hz);
         }
         vec3 fc = mix(uFogCol, uTop * 1.2 + uFogCol * 0.3, smoothstep(0.0, 0.6, rd.y) * 0.5);
-        fc += uGlow * (pow(max(mu, 1e-4), 6.0) * 0.3 + pow(max(mu, 1e-4), 32.0) * 0.4);
+        fc += uGlow * (pow(max(mu, 1e-4), 6.0) * 0.3 + pow(max(mu, 1e-4), 32.0) * 0.4 + pow(max(mu * 0.5 + 0.5, 1e-4), 4.0) * 0.03);
         col = mix(col, fc, clamp(fogA, 0.0, 1.0));
         if (uRayOn > 0.5) {
           vec2 v = texture2D(tVol, vUv).rg;
@@ -182,7 +187,7 @@ export class Post {
         gl_FragColor = vec4(col, 1.0);
         gl_FragDepth = d;
       }`, { ...common, tScene: { value: this.sceneRT.texture }, tVol: { value: this.volRT.texture }, uFogCol: { value: new THREE.Color() }, uGlow: { value: new THREE.Color() }, uRayCol: { value: new THREE.Color() }, uTop: U.uSkyTop,
-      tAO: { value: this.aoRT.texture }, uAO: { value: 0.75 }, uDensity: { value: 0.0012 }, uFalloff: { value: 0.012 }, uBase: { value: 0 }, uRay: { value: 1 }, uIso: { value: 0.03 }, uRayOn: { value: 1 }, uMist: { value: 0.2 }, tNoise: U.uNoise, uTime: U.uTime },
+      tAO: { value: this.aoRT.texture }, uAO: { value: 0.75 }, uDensity: { value: 0.0012 }, uFalloff: { value: 0.012 }, uBase: { value: 0 }, uRay: { value: 1 }, uIso: { value: 0.03 }, uRayOn: { value: 1 }, uMist: { value: 0.2 }, uMistY: { value: 2 }, uHaze: { value: 0 }, tNoise: U.uNoise, uTime: U.uTime },
       { depthTest: true, depthWrite: true, depthFunc: THREE.AlwaysDepth });
 
     this.down = mat(`varying vec2 vUv; uniform sampler2D tSrc; uniform vec2 uPx; uniform float uFirst, uThresh;
@@ -195,6 +200,7 @@ export class Post {
         gl_FragColor = vec4(texture2D(tBase, vUv).rgb + c / 16.0, 1.0); }`, { tSrc: { value: null }, tBase: { value: null }, uPx: { value: new THREE.Vector2() } });
 
     this.final = mat(`varying vec2 vUv; uniform sampler2D tSrc, tBloom; uniform float uFade, uExp, uBloom, uVig, uSat, uFlash, uAb, uShock, uShockR, uRadial, uDesat, uImpact, uAspect, uTime; uniform vec3 uFlashCol, uTint; uniform vec2 uShockC;
+      uniform vec4 uGrade; uniform vec3 uShadT, uHighT;
       vec3 aces(vec3 x){ // ACES fitted
         const mat3 I = mat3(0.59719,0.07600,0.02840, 0.35458,0.90834,0.13383, 0.04823,0.01566,0.83777);
         const mat3 O = mat3(1.60475,-0.10208,-0.00327, -0.53108,1.10813,-0.07276, -0.07367,-0.00605,1.07602);
@@ -211,8 +217,15 @@ export class Post {
         c *= uExp * uTint;
         c = aces(c * 1.25);
         float l = dot(c, vec3(0.2126,0.7152,0.0722));
-        c = clamp(mix(vec3(l), c, uSat * (1.0 - uDesat)), 0.0, 1.0);
-        c = mix(c, c*c*(3.0-2.0*c), 0.4);
+        // regional grade: calmer saturation, tamed greens, split toning
+        float gmx = max(c.r, max(c.g, c.b)), gmn = min(c.r, min(c.g, c.b)); float chroma = (gmx - gmn) / max(gmx, 1e-3);
+        float greenK = smoothstep(0.0, 0.25, (c.g - max(c.r, c.b)) / max(gmx, 1e-3));
+        float gs = uGrade.x * (1.0 - uGrade.y * greenK * smoothstep(0.35, 0.9, chroma));
+        c = clamp(mix(vec3(l), c, uSat * gs * (1.0 - uDesat)), 0.0, 1.0);
+        c = mix(c, c*c*(3.0-2.0*c), uGrade.z);
+        float tw = smoothstep(0.02, 0.6, l);
+        c *= mix(uShadT, uHighT, tw);
+        c = clamp(c + uShadT * uGrade.w * (1.0 - tw) * (1.0 - l), 0.0, 1.0);
         vec2 q = vUv - 0.5; c *= 1.0 - uVig * smoothstep(0.25, 0.95, length(q * vec2(1.1, 1.0)) * 1.2);
         c = mix(c, uFlashCol, uFlash);
         if (uImpact > 0.001) { float g = smoothstep(0.25, 0.4, l); c = mix(c, vec3(1.0 - g) * vec3(1.0, 0.95, 0.9), uImpact); }
@@ -220,7 +233,7 @@ export class Post {
         c *= 1.0 - uFade;
         c += (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898,78.233)) + uTime) * 43758.5453) - 0.5) / 255.0;
         gl_FragColor = vec4(c, 1.0);
-      }`, { tSrc: { value: this.compRT.texture }, tBloom: { value: this.ups[0].texture }, uExp: { value: 1 }, uFade: { value: 0 }, uBloom: { value: 0.06 }, uVig: { value: 0.35 }, uSat: { value: 1.1 }, uFlash: { value: 0 }, uAb: { value: 0 }, uShock: { value: 0 }, uShockR: { value: 0 }, uRadial: { value: 0 }, uDesat: { value: 0 }, uImpact: { value: 0 }, uAspect: { value: 1.7 }, uTime: { value: 0 }, uFlashCol: { value: this.fx.flashCol }, uTint: { value: this.fx.tint }, uShockC: { value: this.fx.shockC } });
+      }`, { tSrc: { value: this.compRT.texture }, tBloom: { value: this.ups[0].texture }, uExp: { value: 1 }, uFade: { value: 0 }, uBloom: { value: 0.06 }, uVig: { value: 0.35 }, uSat: { value: 1.1 }, uFlash: { value: 0 }, uAb: { value: 0 }, uShock: { value: 0 }, uShockR: { value: 0 }, uRadial: { value: 0 }, uDesat: { value: 0 }, uImpact: { value: 0 }, uAspect: { value: 1.7 }, uTime: { value: 0 }, uFlashCol: { value: this.fx.flashCol }, uTint: { value: this.fx.tint }, uShockC: { value: this.fx.shockC }, uGrade: { value: this.grade.k }, uShadT: { value: this.grade.shadow }, uHighT: { value: this.grade.high } });
     this.quad = new FullScreenQuad(this.final);
     this.rays = true; this.frame = 0; this.bloomLevels = 6; this.lite = false;
     this.dU = { uDistort: { value: 0 }, uDT: { value: 0 }, tNoise: U.uNoise };

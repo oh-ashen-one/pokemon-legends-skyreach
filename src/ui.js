@@ -1,4 +1,6 @@
 import './ui.css';
+import { DIFFS, DIFF_IDS } from './difficulty.js';
+import { keyName, BIND } from './input.js';
 import { INPUT, glyph, padFor, padName, label as keyLabel } from './input.js';
 import { EVOS, evoLine, evoText, STONES, SPECIES, DEX_ORDER, MOVES, TYPE_COLORS, BALLS, GOODS, STATUS, RARITY, REGIONS, BEHAVIORS, effectiveness, expToNext } from './data.js';
 
@@ -185,7 +187,7 @@ function itemArt(k, c = '') {
 const isBall = k => !!BALLS[k] || ['poke', 'great', 'ultra', 'master'].includes(itemKey(k));
 
 const rawKey = k => `<kbd class="pk-key">${esc(k)}</kbd>`;
-const key = (k, ctx = 'menu') => INPUT.pad && padFor(k, ctx) ? glyph(padFor(k, ctx)) : rawKey(k);
+const key = (k, ctx = 'menu') => INPUT.pad && padFor(k, ctx) ? glyph(padFor(k, ctx)) : rawKey(ctx === 'menu' ? k : keyName(k));
 const fixKey = (k, ctx) => `<span class="pk-fk" data-fk="${k}" data-ctx="${ctx}">${key(k, ctx)}</span>`;
 const mouseKey = side => `<kbd class="pk-key mouse ${side}"><i></i></kbd>`;
 
@@ -194,9 +196,9 @@ const mouseKey = side => `<kbd class="pk-key mouse ${side}"><i></i></kbd>`;
 const CONTROLS = [
   { title: 'Exploration', icon: 'map', rows: [
     [['W', 'A', 'S', 'D'], 'Move'], [['Mouse'], 'Look around'], [['Shift'], 'Sprint / boost'], [['C'], 'Crouch / sneak', 'Descend while flying'], [['Space'], 'Jump', 'Climb while flying'],
-    [['E'], 'Talk / interact / ride / land'], [['V'], 'Take flight'], [['B'], 'Switch mount'], [['T'], 'Skip time']] },
+    [['E'], 'Talk / interact / ride / land', 'Left click also talks'], [['V'], 'Take flight'], [['B'], 'Switch mount'], [['T'], 'Skip time']] },
   { title: 'Catching', icon: 'ball', rows: [
-    [['RMB'], 'Aim (hold)'], [['LMB'], 'Throw ball'], [['G'], 'Cycle ball'], [['Q'], 'Send out / recall partner']] },
+    [['RMB'], 'Aim (hold)'], [['LMB'], 'Throw ball', 'Only while aiming. Or press X'], [['G'], 'Cycle ball'], [['Q'], 'Send out / recall partner']] },
   { title: 'Battle', icon: 'fighting', rows: [
     [['1', '2', '3', '4'], 'Use moves'], [['Space'], 'Dodge', 'Dodge at the last instant to counter'], [['K'], 'Team-up attack'], [['F'], 'Lock on'], [['R'], 'Switch party member'], [['H'], 'Use Potion'], [['Q'], 'Run away']] },
   { title: 'Menus', icon: 'dex', rows: [
@@ -208,10 +210,11 @@ const PAD_CONTROLS = [
   { title: 'Battle', icon: 'fighting', rows: [[['X', 'Y', 'B', 'A'], 'Use moves'], [['RB'], 'Dodge', 'Dodge at the last instant to counter'], [['LB'], 'Team-up attack'], [['R3'], 'Lock on'], [['Right'], 'Switch party member'], [['Left'], 'Use Potion'], [['Down'], 'Run away']] },
   { title: 'Menus', icon: 'dex', rows: [[['Start'], 'Open menu'], [['Back'], 'Map & fast travel'], [['Dpad'], 'Navigate'], [['A'], 'Select'], [['B'], 'Back / close'], [['LB', 'RB'], 'Switch menu tab'], [['Y'], 'Filters & sorting']] },
 ];
-const keyAny = k => INPUT.pad ? glyph(k) : (k === 'LMB' ? mouseKey('l') + '<span class="pk-kl">Left</span>' : k === 'RMB' ? mouseKey('r') + '<span class="pk-kl">Right</span>' : rawKey(k));
+const keyAny = (k, g) => INPUT.pad ? glyph(g === 'Exploration' || g === 'Catching' ? BIND.pad[k] || k : k) : (k === 'LMB' ? mouseKey('l') + '<span class="pk-kl">Left</span>' : k === 'RMB' ? mouseKey('r') + '<span class="pk-kl">Right</span>' : rawKey(g === 'Menus' && (k === 'Q' || k === 'R') ? k : keyName(k)));
 const cgroup = g => `<section class="pk-cgroup"><h3>${ic(g.icon)}${g.title}</h3>${g.rows.map(([ks, l, sub]) =>
-  `<div class="pk-crow"><span class="pk-ckeys">${ks.map(keyAny).join('')}</span><span class="pk-clabel">${l}${sub ? `<small>${sub}</small>` : ''}</span></div>`).join('')}</section>`;
-const controlsHTML = () => { const C = INPUT.pad ? PAD_CONTROLS : CONTROLS; return `<div class="pk-controls"><div>${cgroup(C[0])}${cgroup(C[1])}</div><div>${cgroup(C[2])}${cgroup(C[3])}</div></div>`; };
+  `<div class="pk-crow"><span class="pk-ckeys">${ks.map(k => keyAny(k, g.title)).join('')}</span><span class="pk-clabel">${l}${sub ? `<small>${sub}</small>` : ''}</span></div>`).join('')}</section>`;
+const splitRows = C => C.map(g => g.title !== 'Battle' ? g : { ...g, rows: g.rows.flatMap(r => r[1] !== 'Dodge' ? [r] : [[r[0], 'Pokémon dodge', 'At the last instant to counter'], [[INPUT.pad ? 'L3' : 'N'], 'Trainer roll']]) });
+const controlsHTML = () => { let C = INPUT.pad ? PAD_CONTROLS : CONTROLS; if (INPUT.split) C = splitRows(C); return `<div class="pk-controls"><div>${cgroup(C[0])}${cgroup(C[1])}</div><div>${cgroup(C[2])}${cgroup(C[3])}</div></div>`; };
 
 const HINTS = {
   explore: [[['Shift'], 'Sprint'], [['C'], 'Sneak'], [['RMB'], 'Aim'], [['Q'], 'Partner'], [['E'], 'Ride'], [['V'], 'Fly'], [['J'], 'Journal'], [['Tab'], 'Menu']],
@@ -221,7 +224,7 @@ const HINTS = {
   arcanine: [[['Shift'], 'Gallop'], [['Space'], 'Jump'], [['B'], 'Switch'], [['V'], 'Fly'], [['E'], 'Dismount'], [['M'], 'Map']],
   lapras: [[['Shift'], 'Swim faster'], [['E'], 'Dismount'], [['M'], 'Map']],
 };
-const hintKey = (k, ctx) => INPUT.pad && padFor(k, ctx) ? glyph(padFor(k, ctx)) : (k === 'LMB' ? mouseKey('l') : k === 'RMB' ? mouseKey('r') : rawKey(k));
+const hintKey = (k, ctx) => INPUT.pad && padFor(k, ctx) ? glyph(padFor(k, ctx)) : (k === 'LMB' ? mouseKey('l') : k === 'RMB' ? mouseKey('r') : rawKey(keyName(k)));
 
 const TABS = [['party', 'Party', 'ball'], ['box', 'Box', 'box'], ['dex', 'Pokédex', 'dex'], ['bag', 'Bag', 'bag'], ['journal', 'Journal', 'target'], ['map', 'Map', 'map'], ['settings', 'Settings', 'gear'], ['help', 'Controls', 'help']];
 const WEATHERS = ['auto', 'clear', 'rain', 'storm', 'fog'];
@@ -416,6 +419,7 @@ export class UI {
     this.dodge = h('div', 'pk-dodge', `<div class="dk"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="17" class="bg"/><circle cx="20" cy="20" r="17" class="fg" pathLength="100"/></svg>${ic('dodge')}</div><span>Dodge</span>${fixKey('Space', 'battle')}`);
     brow.prepend(this.dodge); show(this.dodge, false);
     this.dodgeRing = $(this.dodge, '.fg');
+    this.roll = h('div', 'pk-dodge roll', `<div class="dk"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="17" class="bg"/><circle cx="20" cy="20" r="17" class="fg" pathLength="100"/></svg>${ic('run')}</div><span>Roll</span>${fixKey('N', 'battle')}`); brow.prepend(this.roll); show(this.roll, false); this.rollRing = $(this.roll, '.fg');
     show(this.movesEl, false);
 
     // bottom-center
@@ -682,7 +686,7 @@ export class UI {
     if (!text) return;
     if (this.promptTxt._t !== text) replay(this.prompt, 'pop');
     txt(this.promptTxt, text);
-    const pk = INPUT.pad ? 'pad' + (padFor(k || 'E') || 'A') : k || 'E'; if (this.promptKey._k !== pk) { this.promptKey._k = pk; this.promptKey.outerHTML = INPUT.pad ? glyph(padFor(k || 'E') || 'A', 'big') : `<kbd class="pk-key big">${esc(k || 'E')}</kbd>`; this.promptKey = $(this.prompt, 'kbd'); this.promptKey._k = pk; }
+    const pk = INPUT.pad ? 'pad' + (padFor(k || 'E') || 'A') : k || 'E'; if (this.promptKey._k !== pk) { this.promptKey._k = pk; this.promptKey.outerHTML = INPUT.pad ? glyph(padFor(k || 'E') || 'A', 'big') : `<kbd class="pk-key big">${esc(keyName(k || 'E'))}</kbd>`; this.promptKey = $(this.prompt, 'kbd'); this.promptKey._k = pk; }
   }
 
   setBattle(b) {
@@ -690,7 +694,7 @@ export class UI {
     if (on !== this._battle) {
       this._battle = on; if (INPUT.pad) this.el.querySelectorAll('.pk-fk[data-fk=G]').forEach(e => e.innerHTML = key('G', on ? 'battle' : 'world'));
       cls(this.el, 'in-battle', on);
-      show(this.ally.el, on); show(this.movesEl, on); show(this.dodge, on);
+      show(this.ally.el, on); show(this.movesEl, on); show(this.dodge, on); if (!on) show(this.roll, false);
       this._syncTop(); this._syncHints();
       if (!on) { this.ally.id = this.enemy.id = null; this._moveSig = null; }
     }
@@ -734,6 +738,7 @@ export class UI {
     }
     const d = Math.round(clamp(num(b.dodge)) * 100) / 100;
     if (d !== this._dv) { this._dv = d; this.dodgeRing.style.strokeDasharray = `${(1 - d) * 100} 100`; cls(this.dodge, 'cooling', d > 0); }
+    show(this.roll, b.roll != null); if (b.roll != null) { const r = Math.round(clamp(num(b.roll)) * 100) / 100; if (r !== this._rv) { this._rv = r; this.rollRing.style.strokeDasharray = `${(1 - r) * 100} 100`; cls(this.roll, 'cooling', r > 0); } }
   }
 
   _syncTop() {
@@ -838,7 +843,7 @@ export class UI {
   refreshKeys() {
     this._hintK = null; this._syncHints(); this.promptKey._k = null;
     this.el.querySelectorAll('.pk-fk').forEach(e => e.innerHTML = key(e.dataset.fk, this._battle && e.dataset.ctx === 'world' ? 'battle' : e.dataset.ctx));
-    this.moves.forEach((M, i) => { const b = $(M.el, '.mk b'); b.textContent = INPUT.pad ? padName(padFor(String(i + 1), 'battle')) : i + 1; M.el.dataset.pad = INPUT.pad ? padFor(String(i + 1), 'battle') : ''; });
+    this.moves.forEach((M, i) => { const b = $(M.el, '.mk b'); b.textContent = INPUT.pad ? padName(padFor(String(i + 1), 'battle')) : keyName(String(i + 1)); M.el.dataset.pad = INPUT.pad ? padFor(String(i + 1), 'battle') : ''; });
     $(this.thelp, '.pk-controls').outerHTML = controlsHTML();
     if (this._end) { const b = $(this.endEl, '.pk-btn'); if (b) b.innerHTML = key('Enter') + 'Continue'; }
     if (this._open) this._render();
@@ -1006,6 +1011,7 @@ export class UI {
 
   /* ---------------------------------------------------------- input */
   _onKey(e) {
+    if (this.keyHook?.(e)) return;
     const active = this._end || this._open || (this._tstage && this._tstage !== 'done');
     const tg = e.target?.tagName;
     if (this._open && (tg === 'INPUT' || tg === 'SELECT')) { // typing in a search box or picking a filter
@@ -1199,10 +1205,17 @@ export class UI {
     txt($(this.ptime, 'span'), fmtTime(s.playTime));
     const scrolls = fresh ? [] : [...this.mbody.querySelectorAll('.pk-scroll')].map(e => e.scrollTop);
     const ae = document.activeElement, typing = ae?.tagName === 'INPUT' && this.mbody.contains(ae) ? [ae.dataset.f, ae.selectionStart, ae.selectionEnd] : null;
+    if (fresh) this._gridWas = null;
     const out = this['_r_' + this._tab]();
     if (fresh || out !== this._lastHTML) {
       this._lastHTML = out;
-      this.mbody.innerHTML = out;
+      if (!fresh && this._tab === 'dex') this.mbody.classList.remove('enter');
+      // Keep the Pokédex grid alive between selections so its thumbnails are never torn down and refetched.
+      const keep = !fresh && this._tab === 'dex' && this._gridSig === this._gridWas ? $(this.mbody, '.pk-dgrid') : null;
+      if (keep) { const t = document.createElement('template'); t.innerHTML = out; const L = keep.parentNode, NL = $(t.content, '.left'); while (L.firstChild !== keep) L.firstChild.remove(); L.prepend(...[...NL.children].slice(0, -1)); L.nextElementSibling.replaceWith($(t.content, '.right'));
+        keep.querySelector('.sel')?.classList.remove('sel'); $(keep, `[data-nav="d:${this._dsel}"]`)?.classList.add('sel'); }
+      else this.mbody.innerHTML = out;
+      this._gridWas = this._tab === 'dex' ? this._gridSig : null;
       const sm = this._tab === 'party' || this._tab === 'box' ? this._selMon() : null;
       const dk = this._tab + ':' + (sm ? sm.uid || sm.id : this._tab === 'dex' ? this._dsel : '');
       this.mbody.classList.toggle('same', !fresh && dk === this._dk);
@@ -1442,6 +1455,9 @@ export class UI {
       if (this._ms.x?.inBattle) return this._deny("Can't travel during battle.");
       this._sfx('uiSelect'); return this._call('onTravel', p.id);
     }
+    if (g === 'bind') { this._sfx('uiSelect'); return this._call('onRebind'); }
+    if (g === 'n4') return this._sfx('uiMove');
+    if (g === 'q' && v.startsWith('tale_')) { const q = this._ms.adv?.sides.find(q => q.id === v); if (!q || q.done) return this._deny('That quest is already complete.'); this._sfx('uiSelect'); return this._call('onTrack', v); }
     if (g === 'q' && v.startsWith('side_')) { const q = this._ms.adv?.sides.find(q => q.id === v); return this._deny(q?.done ? 'That quest is already complete.' : 'Village quests are always shown on your HUD.'); }
     if (g === 'q') { const q = this._ms.x?.quests.find(q => q.id === v); if (!q || q.done) return this._deny('That objective is already complete.'); this._sfx('uiSelect'); return this._call('onTrack', v); }
     if (g === 'mt') { const mt = this._ms.x?.mounts.find(q => q.id === v); if (!mt?.open) return this._deny(mt?.hint?.startsWith('Story') ? `Unlock ${SPECIES[v].name} in Chapter ${mt.hint.split(' ').pop()}, or catch one.` : `Catch ${SPECIES[v].name} to ride it.`); this._sfx('uiSelect'); return this._call('onMount', v); }
@@ -1486,7 +1502,7 @@ export class UI {
   }
   _dexList() {
     const f = this._f.dex;
-    const l = DEX_ORDER.map((id, i) => [SPECIES[id], i, this._dex(id)]).filter(([s, , d]) => matches(s, f) && (!f.st || (f.st === 'caught' ? d.caught : f.st === 'seen' ? d.seen && !d.caught : !d.seen)) && (!f.reg || inReg(s, f.reg)) && (!f.time || (f.time === 'w' ? s.weather : s.time === f.time)));
+    const l = DEX_ORDER.map((id, i) => [SPECIES[id], i, this._dex(id)]).filter(([s, , d]) => matches(s, f) && (!f.st || (f.st === 'caught' ? d.caught : f.st === 'seen' ? d.seen && !d.caught : !d.seen)) && (!f.reg || inReg(s, f.reg)) && (!f.time || (f.time === 'w' ? s.weather || s.wx : s.time === f.time)));
     const tot = s => s.stats.reduce((a, b) => a + b, 0);
     const S = { name: (a, b) => a.name.localeCompare(b.name), rar: (a, b) => rank(b) - rank(a), bst: (a, b) => tot(b) - tot(a) }[f.sort];
     if (S) l.sort((a, b) => S(a[0], b[0]) || a[1] - b[1]);
@@ -1568,11 +1584,13 @@ export class UI {
     for (const id of DEX_ORDER) { const d = this._dex(id); if (d.seen) seen++; if (d.caught) caught++; }
     const list = this._dexList();
     if (list.length && !list.some(e => e[1] === this._dsel)) { this._dsel = list[0][1]; this._fid = 'd:' + this._dsel; }
-    const cells = list.map(([s, i, d], k) => {
+    this._gridSig = list.map(([, i, d]) => i + (d.caught ? 'c' : d.seen ? 's' : '')).join() + '|' + (this._f.dex.q ? 1 : 0);
+    const reuse = this._gridSig === this._gridWas && this.mbody.querySelector('.pk-dgrid');
+    const cells = reuse ? '' : list.map(([s, i, d], k) => {
       const st = d.caught ? 'caught' : d.seen ? 'seen' : 'unseen';
       return `<div class="pk-dcell ${st}${i === this._dsel ? ' sel' : ''}" data-nav="d:${i}" style="--tc:${d.caught ? tcol(s.types[0]) : '#8a93a6'};--rc:${RARITY[s.rarity]?.color};--i:${Math.min(k, 20)}">
         <span class="no">${String(s.dex).padStart(4, '0')}</span>${d.caught ? `<span class="ck">${ic('ball')}</span>` : ''}<i class="rd"></i>
-        <img src="${s.icon}" alt="" draggable="false" loading="lazy"><span class="nm">${d.seen || this._f.dex.q ? esc(s.name) : '???'}</span></div>`;
+        <img src="${s.icon}" alt="" draggable="false" width="160" height="160" decoding="async"><span class="nm">${d.seen || this._f.dex.q ? esc(s.name) : '???'}</span></div>`;
     }).join('') || '<div class="pk-empty">No Pokémon match these filters.</div>';
     const tot = DEX_ORDER.length;
     const id = DEX_ORDER[this._dsel] || DEX_ORDER[0], s = SPECIES[id], d = this._dex(id);
@@ -1599,7 +1617,7 @@ export class UI {
     }
     return `<div class="pk-dtab"><div class="left"><div class="pk-dprog"><div class="cnt">${ballSVG('poke')}<div><small>Caught</small><b>${caught}<em>/${tot}</em></b></div></div>
       <div class="meter"><div class="track"><i class="s" style="width:${seen / tot * 100}%"></i><i class="c" style="width:${caught / tot * 100}%"></i></div><div class="lg"><span><i class="c"></i>Caught ${caught}</span><span><i class="s"></i>Seen ${seen}</span></div></div></div>
-      ${this._filterBar('dex', list.length, tot)}<div class="pk-dgrid pk-scroll">${cells}</div></div><div class="right">${det}</div></div>`;
+      ${this._filterBar('dex', list.length, tot)}<div class="pk-dgrid pk-scroll" data-sel="${this._dsel}">${cells}</div></div><div class="right">${det}</div></div>`;
   }
 
   /* ---------------------------------------------------------- bag tab */
@@ -1676,7 +1694,7 @@ export class UI {
     const head = `<h3 class="pk-h3">${ic('target')}Side Objectives <em>${done}/${qs.length}</em><small>${ic('star')} Star Shards ${X.shards[0]}/${X.shards[1]}</small></h3>`;
     const S = ADV?.story, sides = ADV ? [...ADV.sides].sort((a, b) => a.done - b.done) : [];
     const story = S ? `<div class="pk-story"><small>${esc(S.head)}</small><h2>${esc(S.title)}</h2><p>${esc(S.text)}</p><div class="now">${ic('star')}<span>${esc(S.now)}</span></div><div class="steps">${Array.from({ length: S.n }, (_, i) => `<i class="${i < S.at ? 'on' : i === S.at ? 'cur' : ''}"></i>`).join('')}</div></div>` : '';
-    const body = S ? `${story}<div class="pk-quests pk-scroll"><h3 class="pk-h3">${ic('side')}Village Quests <em>${sides.filter(q => q.done).length}/${sides.length}</em><small>₽${ADV.cash.toLocaleString('en-US')}</small></h3>${sides.map(rowOf).join('') || '<div class="pk-empty">Look for villagers marked with a blue ! to find quests.</div>'}${head}${rows}</div>` : `${head}<div class="pk-quests pk-scroll">${rows}</div>`;
+    const body = S ? `${story}<div class="pk-quests pk-scroll">${ADV.x4?.top || ''}<h3 class="pk-h3">${ic('side')}Village Quests <em>${sides.filter(q => q.done).length}/${sides.length}</em><small>₽${ADV.cash.toLocaleString('en-US')}</small></h3>${sides.map(rowOf).join('') || '<div class="pk-empty">Look for villagers marked with a blue ! to find quests.</div>'}${ADV.x4?.mid || ''}${head}${rows}${ADV.x4?.bottom || ''}</div>` : `${head}<div class="pk-quests pk-scroll">${rows}</div>`;
     return `<div class="pk-jtab"><div class="left">${body}</div>
       <div class="right"><h3 class="pk-h3">${ic('run')}Mounts <em>${X.mounts.filter(m => m.open).length}/${X.mounts.length}</em></h3><div class="pk-scroll pk-mlist">${grp('land', 'Land', keyLabel('E') + ' to ride')}${grp('fly', 'Flying', keyLabel('V') + ' to take off')}${grp('water', 'Water', keyLabel('E') + ' near water')}</div></div></div>`;
   }
@@ -1688,12 +1706,13 @@ export class UI {
     const row = (id, icon, label, desc, ctl) => `<div class="pk-srow" data-nav="s:${id}"><div class="si">${ic(icon)}</div><div class="sl"><b>${label}</b><small>${desc}</small></div><div class="sc">${ctl}</div></div>`;
     const sens = clamp(num(S.sensitivity, 1), 0.3, 2), pct = ((sens - 0.3) / 1.7 * 100).toFixed(1);
     const ti = this._tskip ?? 1;
-    return `<div class="pk-stab"><div class="pk-panel pk-settings">
+    return `<div class="pk-stab${S.diff ? ' more' : ''}"><div class="pk-panel pk-settings">
       ${row('muted', S.muted ? 'mute' : 'sound', 'Sound', 'Music, effects and Pokémon cries', seg([['false', 'On'], ['true', 'Muted']], !!S.muted))}
       ${row('quality', 'fairy', 'Graphics Quality', 'Lower this for smoother performance', seg([['high', 'High'], ['medium', 'Medium'], ['low', 'Low']], S.quality))}
       ${row('sensitivity', 'eye', 'Camera Sensitivity', 'How quickly the camera turns', `<div class="pk-slider"><div class="tr"><i style="width:${pct}%"></i><b style="left:${pct}%"></b></div></div><span class="val">${sens.toFixed(2)}</span>`)}
       ${row('weather', weatherIcon(S.weather), 'Weather', 'Let the skies change, or hold one forecast', seg(WEATHERS.map(w => [w, cap(w), weatherIcon(w)]), S.weather))}
       ${row('timeSkip', 'clock', 'Time of Day', `Rest until a chosen hour · now ${fmtClock(this._time)}`, `<div class="pk-seg act">${TIMES.map(([l, , i], k) => `<span class="${k === ti ? 'pick' : ''}${this._tskipped === k ? ' on' : ''}" data-opt="${k}" data-tod="${k}">${ic(i)}${l}</span>`).join('')}</div>`)}
+      ${S.diff ? row('diff', 'fighting', 'Difficulty', esc(this._ms.adv?.diffNote || ''), seg(DIFF_IDS.map(d => ['d-' + d, DIFFS[d].name]), S.diff)) : ''}
       </div>
       <div class="pk-quitrow"><button class="pk-btn quit${this._quitArm ? ' armed' : ''}" data-nav="s:quit">${ic('exit')}<span>${this._quitArm ? 'Press again to quit to title' : 'Quit to Title'}</span></button></div></div>`;
   }
@@ -1719,6 +1738,7 @@ export class UI {
     this._sfx('uiMove');
     if (k === 'muted') this._setting(k, !S.muted);
     else if (k === 'quality') this._setting(k, cyc(['high', 'medium', 'low'], S.quality));
+    else if (k === 'diff') this._setting(k, cyc(DIFF_IDS.map(d => 'd-' + d), S.diff));
     else if (k === 'weather') this._setting(k, cyc(WEATHERS, S.weather));
     else if (k === 'sensitivity') this._setting(k, Math.round(clamp(num(S.sensitivity, 1) + d * 0.1, 0.3, 2) * 100) / 100);
     else if (k === 'timeSkip') { this._tskip = cyc([0, 1, 2, 3], this._tskip ?? 1); this._render(); }
@@ -1735,6 +1755,6 @@ export class UI {
     if (k !== 'sensitivity') this._adjust(k, 1);
   }
 
-  _r_help() { return `<div class="pk-htab">${controlsHTML()}</div>`; }
+  _r_help() { return `<div class="pk-htab"><div class="pk-rebind"><button class="pk-btn primary" data-nav="bind:1">${ic('gear')}<span>${INPUT.pad ? 'Remap controller buttons' : 'Rebind keys'}</span></button></div>${controlsHTML()}</div>`; }
 }
 export const UIH = { ic, tdot, mvNote, itemArt };

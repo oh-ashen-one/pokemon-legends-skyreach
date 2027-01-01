@@ -85,14 +85,14 @@ export function buildBackdrop(tex, getHeight, HALF) {
       vec4 nz = texture2D(uNoise, P.xz * 0.0016); float fine = texture2D(uNoise, P.xz * 0.012).b;
       gN = normalize(N + off * 1.1);
       vec3 rock = mix(vec3(0.11, 0.12, 0.15), vec3(0.32, 0.30, 0.30), clamp(0.45 + vCav * 0.4 + l, 0.0, 1.0)) * (1.0 + l);
-      vec3 wood = mix(vec3(0.035, 0.085, 0.04), vec3(0.09, 0.17, 0.05), fine) ; vec3 meadow = vec3(0.13, 0.22, 0.05);
+      vec3 wood = mix(vec3(0.04, 0.08, 0.045), vec3(0.09, 0.15, 0.055), fine) ; vec3 meadow = mix(vec3(0.12, 0.18, 0.055), vec3(0.22, 0.21, 0.09), smoothstep(0.4, 0.7, nz.r));
       vec3 veg = mix(wood, meadow, smoothstep(0.55, 0.7, nz.g));
       float vegM = smoothstep(0.62, 0.78, N.y + l * 0.3) * smoothstep(330.0, 230.0, P.y + (nz.r - 0.5) * 120.0);
       float snow = smoothstep(440.0, 490.0, P.y - vCav * 140.0 + l * 140.0 + (nz.r - 0.5) * 100.0) * smoothstep(0.35, 0.55, mix(N.y, gN.y, 0.5) - vCav * 0.2);
       float volc = smoothstep(1300.0, 500.0, distance(P.xz, vec2(800.0, -600.0)) + (nz.r - 0.5) * 300.0);
       float frz = smoothstep(1400.0, 600.0, distance(P.xz, vec2(-850.0, -600.0)) + (nz.r - 0.5) * 300.0);
       float red = smoothstep(1000.0, 400.0, distance(P.xz, vec2(1050.0, 150.0)) + (nz.r - 0.5) * 300.0);
-      rock = mix(rock, rock * vec3(1.9, 1.0, 0.6), red); rock = mix(rock, rock * vec3(0.35, 0.3, 0.3), volc);
+      rock = mix(rock, rock * vec3(1.75, 1.02, 0.68), red); rock = mix(rock, rock * vec3(0.35, 0.3, 0.3), volc);
       float sn2 = max(snow, frz * smoothstep(0.4, 0.6, N.y + l * 0.3)) * (1.0 - volc);
       vec3 bc = mix(mix(rock, veg, vegM * (1.0 - volc) * (1.0 - red * 0.8)), vec3(0.9, 0.94, 1.0), sn2);
       diffuseColor.rgb = mix(bc, vec3(0.6, 0.52, 0.38), smoothstep(14.0, 4.0, P.y));

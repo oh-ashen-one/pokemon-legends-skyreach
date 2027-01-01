@@ -49,7 +49,7 @@ class Mech {
   inside(p, pad = 2) { const dx = p.x - this.A.x, dz = p.z - this.A.z, d = Math.hypot(dx, dz), r = this.A.r - pad; if (d > r) { p.x = this.A.x + dx / d * r; p.z = this.A.z + dz / d * r; } return p; }
   hurt(frac, m = MOVES.tackle, chip = false) {
     const a = this.b.ally; if (!a || a.mon.hp <= 0 || this.b.over) return;
-    if (chip) { let d = Math.max(1, Math.round(a.mon.maxHp * frac)); if (this.g.godMode) d = Math.min(d, Math.max(0, a.mon.hp - Math.ceil(a.mon.maxHp * 0.35))); if (d <= 0) return; a.mon.hp = Math.max(0, a.mon.hp - d); this.g.popup(a, String(d), 'weak'); a.actor.flash(0xff4020, 0.4, 0.2); if (a.mon.hp <= 0) this.b.faint(a); return; }
+    if (chip) { let d = Math.max(1, Math.round(a.mon.maxHp * frac * (this.cx.D?.dmg || 1))); if (this.g.godMode) d = Math.min(d, Math.max(0, a.mon.hp - Math.ceil(a.mon.maxHp * 0.35))); if (d <= 0) return; a.mon.hp = Math.max(0, a.mon.hp - d); this.g.popup(a, String(d), 'weak'); a.actor.flash(0xff4020, 0.4, 0.2); if (a.mon.hp <= 0) this.b.faint(a); return; }
     this.b.damage(this.e, a, m, frac);
   }
   blast(p, r, delay, pk, m, frac = 0.6, kind = 'pillar') {
@@ -80,7 +80,7 @@ class Mech {
     else this.tick(dt);
     this.always?.(dt);
   }
-  rest(t = 12) { this.go('idle'); this.cd = t * [1, 1, 0.85, 0.7][this.b.phase]; this.hint = ''; }
+  rest(t = 12) { this.go('idle'); this.cd = t * [1, 1, 0.85, 0.7][this.b.phase] * (this.cx.pace || 1); this.hint = ''; }
   end() { for (const m of [...this.objs]) this.drop(m); this.timers = []; this.cleanup?.(); const f = this.g.world.post.fx; f.distort = 0; f.tint.setRGB(1, 1, 1); this.g.player.slowMul = 1; this.b.hold = false; }
 }
 
@@ -124,7 +124,7 @@ class Distort extends Mech {
     for (const m of this.rocks) { const u = m.userData; u.a += dt * 0.15; m.position.set(this.A.x + Math.cos(u.a) * u.r, u.y + Math.sin(this.t + u.r) * 1.5, this.A.z + Math.sin(u.a) * u.r); m.rotation.y += dt * 0.5; }
     for (let i = this.anchors.length - 1; i >= 0; i--) if (this.orbTick(this.anchors[i], dt)) { this.orbDrop(this.anchors[i], true); this.anchors.splice(i, 1); }
     this.zapT -= dt; if (this.zapT <= 0) { this.zapT = 2.6; this.blast(this.P, 3.5, 1.4, 'ghost', MOVES.hex, 0.45, 'orb'); }
-    if (!this.anchors.length || this.st > 22) { const ok = !this.anchors.length; for (const o of this.anchors) this.orbDrop(o); for (const m of this.rocks) this.drop(m); this.anchors = []; this.fx.flashScreen(0.4, 0xffffff);
+    if (!this.anchors.length || this.st > 22) { const ok = !this.anchors.length; for (const o of this.anchors) this.orbDrop(o); for (const m of this.rocks) this.drop(m); this.anchors = []; this.fx.flashScreen(0.2, 0xffffff);
       if (ok) this.expose(6, 'The Distortion World collapses! Giratina is exposed!'); else { this.say('Giratina unleashes the rift’s power!'); this.blast(this.P, 6, 1.3, 'ghost', MOVES.shadowForce, 1.0); } this.rest(14); }
   }
 }
@@ -267,5 +267,114 @@ class Eterna extends Mech {
   }
 }
 
+// ---------------------------------------------------------------- second expansion bosses
+// Shared base: arenas sit on uneven ground, so everything follows the terrain.
+// Faceted crystal that keeps its shape instead of blooming into a flat blob.
+function gemMat(c) { return new THREE.ShaderMaterial({ uniforms: { c: { value: new THREE.Color(c) }, uTime: U.uTime }, vertexShader: VS,
+  fragmentShader: `varying vec3 vN; varying vec3 vV; uniform vec3 c; uniform float uTime; void main(){ vec3 n=normalize(vN), v=normalize(vV); float f=pow(1.-abs(dot(n,v)),2.); float l=.45+.55*max(dot(n,normalize(vec3(.4,.8,.3))),0.); gl_FragColor=vec4(c*(l*1.1+f*1.2)+vec3(f*.5)+c*.15*sin(uTime*4.),1.); }` }); }
+// Barrier bubble: clear in the middle, bright at the rim, with drifting bands.
+function wardMat(c) { return new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { c: { value: new THREE.Color(c) }, uTime: U.uTime, uNoise: U.uNoise }, vertexShader: VS,
+  fragmentShader: `varying vec2 vUv; varying vec3 vN; varying vec3 vV; uniform vec3 c; uniform float uTime; uniform sampler2D uNoise; void main(){ float d=length(vV); float f=pow(1.-abs(dot(normalize(vN),vV/d)),2.5); float n=texture2D(uNoise,vec2(vUv.x*3.,vUv.y*1.5-uTime*.15)).r; float band=smoothstep(.92,1.,sin(vUv.y*40.+uTime*3.)); gl_FragColor=vec4(c*(f*1.1+band*.25*f+smoothstep(.55,.8,n)*.18)*smoothstep(2.,8.,d),1.); }` }); }
+const WARD = new THREE.SphereGeometry(1, 40, 24);
+class Mech4 extends Mech {
+  constructor(b, cx) { super(b, cx); this.B = b.alpha; this.nm = this.e.sp.name; this.pk = this.B.pal; this.col = this.B.glow; this.mv = MOVES[this.B.haz] || MOVES.hyperBeam; }
+  gy(x, z) { return this.g.groundAt(x, z); }
+  spot(...a) { const p = super.spot(...a); p.y = Math.max(0, this.gy(p.x, p.z)); return p; }
+  // Same rules as the classic blast, with lighter effects so frequent strikes around the trainer don't wash out the screen.
+  blast(p, r, delay, pk, m, frac = 0.6, kind = 'pillar') {
+    p = p.clone(); p.y = Math.max(0, this.gy(p.x, p.z)); this.fx.telegraph(p, r, delay); this.cx.threat(delay, p, r); this.zones.push({ x: p.x, z: p.z, r, t: delay });
+    this.later(delay, () => { const fx = this.fx, near = d2(this.g.world.camera.position, p.x, p.z) < r + 9, k = near ? 0.45 : 1;
+      if (kind === 'orb') { fx.burst(p.clone().setY(p.y + 0.5), pk, 24, { speed: 9, up: 6, size: 0.4, life: 0.6, k: 2 * k + 0.5 }); fx.ringFx(p, pk, r, 0.35, 1.5, 0.1); } else fx.pillar(p, pk, r * (near ? 0.3 : 0.55), 26, 0.6, 1.1 * k);
+      fx.ringFx(p, pk, r * 1.3, 0.5, 1.2); fx.impact(p.clone().setY(p.y + 0.8), pk, 0.9 * k, p); this.g.audio.sfx(m.type, { volume: 0.35 }); this.g.shake(0.2);
+      if (this.b.ally && d2(this.P, p.x, p.z) < r + 0.3) { this.hurt(frac, m); this.g.ui.damageFlash(0.5); } });
+  }
+  orb(p, c, pk) { const o = super.orb(p, c, pk); o.core.material.dispose(); o.core.material = gemMat(c); o.core.scale.set(0.55, 0.95, 0.55); o.col.scale.set(0.35, 12, 0.35); o.col.material.uniforms.uA.value = 0.7; o.ring.position.y = p.y + 0.4; return o; }
+  orbTick(o, dt) { const d = d2(this.g.world.camera.position, o.x, o.z); o.col.material.uniforms.uA.value = 0.7 * clamp((d - 3) / 8); o.core.visible = d > 2.5; return super.orbTick(o, dt); }
+  zone(p, c, r) { const m = this.add('disc', poolMat(c, c, 1), p.x, p.y + 0.5, p.z, r); m.material.uniforms.uA.value = 1; const k = this.add('col', colMat(c), p.x, p.y - 1, p.z); k.scale.set(r * 0.95, 6, r * 0.95); k.material.uniforms.uA.value = 0.6; return { x: p.x, z: p.z, r, m, k, p }; }
+  unzone(z) { if (z) { this.drop(z.m); this.drop(z.k); } }
+  finish(ok, msg, t = 13) { if (ok) this.expose(6, msg); else { this.done++; this.blast(this.P, 6, 1.3, this.pk, this.mv, 0.9); } this.rest(t); }
+}
+// Expanding shockwaves roll outward; shelter in the calm eye.
+class Tide extends Mech4 {
+  name = 'Tidal Surge';
+  start() { this.go('warn'); this.safe = this.zone(this.spot(7, 13), 0x60ffb0, 4); this.waves = []; this.left = this.b.phase + 1; this.wT = 0; this.hits = 0; this.c = V(this.e.pos.x, 0, this.e.pos.z);
+    this.say(`${this.nm} gathers a massive surge! Take shelter in the green light!`); this.e.once('roar', { dur: 1.5 }); this.e.busy = 1.5; this.g.audio.sfx(this.mv.type); }
+  goal() { return this.state !== 'idle' ? this.safe : null; }
+  tick(dt) {
+    const inside = d2(this.P, this.safe.x, this.safe.z) < this.safe.r;
+    if (this.state === 'warn') { this.hint = `Surge incoming! Shelter in the green light (${Math.ceil(3 - this.st)})`; if (this.st > 3) this.go('surge'); return; }
+    this.hint = inside ? 'Hold fast until the surge passes' : 'Get into the green shelter!';
+    this.wT -= dt; if (this.wT <= 0 && this.left > 0) { this.left--; this.wT = 1.8; const m = this.add('col', colMat(this.col), this.c.x, this.gy(this.c.x, this.c.z) - 2, this.c.z); this.waves.push({ r: 2, m, hit: false }); this.g.shake(0.4); this.g.audio.sfx('explosion', { volume: 0.4 }); }
+    for (let i = this.waves.length - 1; i >= 0; i--) { const w = this.waves[i]; w.r += dt * 14; w.m.scale.set(w.r, 7, w.r); const d = d2(this.P, this.c.x, this.c.z);
+      if (rand() < 0.7) { const a = rr(0, 6.28), x = this.c.x + Math.cos(a) * w.r, z = this.c.z + Math.sin(a) * w.r; this.fx.burst(V(x, this.gy(x, z) + 1, z), this.pk, 4, { speed: 6, up: 5, size: 0.7 }); }
+      if (!w.hit && w.r > d) { w.hit = true; if (!inside) { this.hits++; this.hurt(0.8, this.mv); this.g.ui.damageFlash(0.6); } }
+      if (w.r > 45) { this.drop(w.m); this.waves.splice(i, 1); } }
+    if (!this.left && !this.waves.length) { this.unzone(this.safe); this.finish(this.hits < 1, `${this.nm} is spent after the surge! Attack now!`); }
+  }
+}
+// A frontal guard: circle behind to strike the weak point.
+class Shield extends Mech4 {
+  name = 'Dauntless Shield';
+  start() { this.go('guard'); this.ang = Math.atan2(this.P.x - this.e.pos.x, this.P.z - this.e.pos.z); this.wall = this.add(new THREE.CylinderGeometry(1, 1, 1, 24, 1, true, -1.3, 2.6).translate(0, 0.5, 0), colMat(this.col), 0, 0, 0); this.wall.material.uniforms.uA.value = 1.2;
+    this.back = this.orb(V(this.e.pos.x, this.A.y, this.e.pos.z), 0xffd040, 'gold'); this.b.hold = true; this.e.lunge = null; this.zapT = 2.5; this.prog = 0; this.say(`${this.nm} raises an unbreakable guard! Circle behind it!`); this.g.audio.sfx('steel'); }
+  taken(m) { return this.state === 'guard' ? 0.2 : super.taken(m); }
+  rear() { const r = this.e.radius + 5; return this.inside(V(this.e.pos.x - Math.sin(this.ang) * r, 0, this.e.pos.z - Math.cos(this.ang) * r), 1); }
+  goal() { if (this.state !== 'guard') return null; const me = Math.atan2(this.P.x - this.e.pos.x, this.P.z - this.e.pos.z); let d = ((me - this.ang + Math.PI * 3) % (Math.PI * 2)) - Math.PI; if (Math.abs(d) > 2.2) return this.rear(); const a = me + (d >= 0 ? 1 : -1) * 0.9, r = this.e.radius + 6; return this.inside(V(this.e.pos.x + Math.sin(a) * r, 0, this.e.pos.z + Math.cos(a) * r), 1); }
+  clearW() { this.drop(this.wall); if (this.back) this.orbDrop(this.back); this.back = null; this.b.hold = false; }
+  tick(dt) {
+    this.e.busy = 1; const me = Math.atan2(this.P.x - this.e.pos.x, this.P.z - this.e.pos.z); const d = ((me - this.ang + Math.PI * 3) % (Math.PI * 2)) - Math.PI; this.ang += clamp(d, -1, 1) * dt * 0.55; this.e.yaw = this.ang;
+    const R = this.e.radius + 2.5; this.wall.position.set(this.e.pos.x, this.e.pos.y - 0.5, this.e.pos.z); this.wall.rotation.y = this.ang; this.wall.scale.set(R, this.e.height + 1, R);
+    const p = this.rear(), o = this.back; o.x = o.p.x = p.x; o.z = o.p.z = p.z; o.p.y = this.gy(p.x, p.z); for (const m of [o.core, o.col, o.ring]) { m.position.x = p.x; m.position.z = p.z; } o.col.position.y = o.p.y; o.ring.position.y = o.p.y + 0.4; this.orbTick(o, dt);
+    const behind = Math.abs(d) > 2 && d2(this.P, this.e.pos.x, this.e.pos.z) < R + 9; this.prog = clamp(this.prog + (behind ? dt : -dt * 0.5), 0, 1.5);
+    this.hint = behind ? `Breaking the guard… ${Math.round(this.prog / 1.5 * 100)}%` : `Circle behind ${this.nm} to the golden mark!`;
+    this.zapT -= dt; if (this.zapT <= 0) { this.zapT = 2.6; this.blast(this.P, 3.5, 1.3, this.pk, this.mv, 0.5, 'orb'); }
+    if (this.prog >= 1.5 || this.st > 18) { const ok = this.prog >= 1.5; this.clearW(); this.finish(ok, `You broke through ${this.nm}’s guard! Attack now!`); }
+  }
+}
+// Judgment: the boss changes type and rains light; gather plates to endure.
+class Judge extends Mech4 {
+  name = 'Judgment';
+  start() { this.go('judge'); this.orbs = []; const types = ['fire', 'water', 'electric', 'grass', 'psychic', 'dragon', 'fairy', 'dark', 'ice', 'ghost']; const t = types[Math.floor(rand() * types.length)];
+    this.base ||= this.e.mon.types; if (this.e.id === 'arceus') { this.e.mon.types = [t]; this.e.actor.setGlow(PAL[t][1], 0.6); this.say(`Arceus became ${t[0].toUpperCase() + t.slice(1)} type! Gather the plates before Judgment falls!`); } else this.say(`${this.nm} weaves a vision! Gather the lights to break free!`);
+    this.tp = this.e.id === 'arceus' ? t : this.pk; for (let i = 0; i < 3; i++) this.orbs.push(this.orb(this.spot(7, 16, this.P, this.orbs), PAL[this.tp][1], this.tp));
+    this.shield = this.add('ring', glowMat(PAL[this.tp][1], 1.2, 0.5), 0, 0, 0, this.e.height * 0.6); this.zapT = 1; this.g.audio.sfx('charge'); }
+  taken(m) { return this.state === 'judge' ? 0.25 : super.taken(m); }
+  goal() { return this.state === 'judge' ? this.nearest(this.orbs) : null; }
+  tick(dt) {
+    this.hint = `Gather the lights (${3 - this.orbs.length}/3) · ${Math.max(0, Math.ceil(16 - this.st))}s`; this.shield.position.set(this.e.pos.x, this.gy(this.e.pos.x, this.e.pos.z) + 0.6, this.e.pos.z);
+    for (let i = this.orbs.length - 1; i >= 0; i--) if (this.orbTick(this.orbs[i], dt)) { this.orbDrop(this.orbs[i], true); this.orbs.splice(i, 1); }
+    this.zapT -= dt; if (this.zapT <= 0) { this.zapT = 1.5 - this.b.phase * 0.2; this.blast(this.P, 3.4, 1.3, this.tp, this.mv, 0.45, 'orb'); this.blast(this.spot(6, 14), 3.4, 1.3, this.tp, this.mv, 0.45, 'orb'); }
+    if (!this.orbs.length || this.st > 16) { const ok = !this.orbs.length; for (const o of this.orbs) this.orbDrop(o); this.orbs = []; this.drop(this.shield); this.fx.flashScreen(0.4, 0xffffff); this.finish(ok, `${this.nm} falters! Attack now!`); }
+  }
+  cleanup() { if (this.base) this.e.mon.types = this.base; }
+}
+// A moving storm: stay inside the drifting calm.
+class Storm extends Mech4 {
+  name = 'Eye of the Storm';
+  start() { this.go('storm'); const p = this.spot(6, 10); this.eye = this.zone(p, 0x80e0ff, 4.5); this.a = Math.atan2(p.x - this.A.x, p.z - this.A.z); this.r = clamp(d2(this.A, p.x, p.z), 6, this.A.r - 5); this.dir = rand() < 0.5 ? 1 : -1; this.out = 0; this.zT = 0; this.say(`${this.nm} whips up a storm! Stay inside the moving eye!`); this.g.audio.sfx(this.mv.type); }
+  goal() { return this.state === 'storm' ? this.eye : null; }
+  tick(dt) {
+    const E = this.eye; if (this.st > 2.5) { this.a += this.dir * dt * 3.2 / this.r; E.x = this.A.x + Math.sin(this.a) * this.r; E.z = this.A.z + Math.cos(this.a) * this.r; const y = this.gy(E.x, E.z); E.m.position.set(E.x, y + 0.5, E.z); E.k.position.set(E.x, y - 1, E.z); }
+    const inside = d2(this.P, E.x, E.z) < E.r; this.hint = this.st < 2.5 ? 'Storm coming! Get inside the eye!' : inside ? 'Follow the eye of the storm!' : 'You’re caught in the storm! Get back inside the eye!';
+    this.zT -= dt; if (this.st > 2.5 && this.zT <= 0) { this.zT = 0.6; const p = this.spot(5, 16); this.fx.lightning(V(p.x, p.y + 40, p.z), p, { pk: this.pk, width: 0.8, dur: 0.25 }); this.fx.impact(p, this.pk, 1.2, p); if (!inside) { this.out++; this.hurt(0.04, null, true); this.g.ui.damageFlash(0.35); } }
+    if (this.st > 10) { this.unzone(E); this.finish(this.out < 4, `The storm breaks! ${this.nm} is exposed!`); }
+  }
+}
+// Raid barrier: allies and the player must break crystals together.
+class RaidWard extends Mech4 {
+  name = 'Raid Barrier';
+  start() { this.go('ward'); this.orbs = []; for (let i = 0; i < 4; i++) this.orbs.push(this.orb(this.spot(8, 18, this.P, this.orbs), 0xff40c0, 'psychic')); this.shield = this.add(WARD, wardMat(0xff40c0), 0, 0, 0, this.e.height * 0.7); this.zapT = 2; this.helpT = 5; this.say(`${this.nm} raised a raid barrier! Break the four crystals!`); this.g.audio.sfx('bossRoar', { volume: 0.5 }); }
+  taken(m) { return this.state === 'ward' ? 0.15 : super.taken(m); }
+  goal() { return this.state === 'ward' ? this.nearest(this.orbs) : null; }
+  tick(dt) {
+    this.hint = `Raid barrier! Break the crystals (${4 - this.orbs.length}/4)`; this.e.centerV(this.shield.position);
+    for (let i = this.orbs.length - 1; i >= 0; i--) if (this.orbTick(this.orbs[i], dt)) { this.orbDrop(this.orbs[i], true); this.orbs.splice(i, 1); }
+    this.helpT -= dt; if (this.helpT <= 0 && this.orbs.length > 1) { this.helpT = 5; this.orbDrop(this.orbs.pop(), true); this.say('An ally shattered a crystal!', 1.5); }
+    this.zapT -= dt; if (this.zapT <= 0) { this.zapT = 2.2; this.blast(this.P, 3.6, 1.3, this.pk, this.mv, 0.45); }
+    if (!this.orbs.length || this.st > 20) { const ok = !this.orbs.length; for (const o of this.orbs) this.orbDrop(o); this.orbs = []; this.drop(this.shield); this.finish(ok, 'The barrier shattered! Everyone, attack!', 15); }
+  }
+}
+export const MECHS4 = { tide: Tide, shield: Shield, judge: Judge, storm: Storm, raid: RaidWard };
+
 export const MECHS = { groudon: Lava, giratina: Distort, mewtwo: Decoys, articuno: Whiteout, zygarde: Cells, rayquaza: Gales, eternatus: Eterna };
-export function makeMech(b, cx) { const M = MECHS[b.enemy.id]; return M ? new M(b, cx) : null; }
+export function makeMech(b, cx) { const M = b.alpha?.x4 ? MECHS4[b.alpha.mech] : MECHS[b.enemy.id]; return M ? new M(b, cx) : null; }

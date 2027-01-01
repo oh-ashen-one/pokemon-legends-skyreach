@@ -7,6 +7,9 @@ import { Creature, groundY } from './creature.js';
 import { modelReady, loadModel } from './models.js';
 import { SPR, pal } from './vfx.js';
 import { makeMech } from './bossmech.js';
+import { DIFFS } from './difficulty.js';
+import { healFx } from './movefx.js';
+import { Doubles } from './doubles.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const _a = V();
@@ -75,8 +78,11 @@ export class Combat {
     this.b = b; this.g = b.g; this.threats = []; this.counterT = 0; this.counterHit = 0; this.perfects = 0; this.teamups = 0;
     this.trainer = b.enemy.trainer || null; this.switchCd = 6; this.switches = 0; this.stats = {};
     if (this.g.bond === undefined) this.g.bond = 0;
+    this.D = this.g.story ? this.g.adv.diff : DIFFS.medium; this.pace = this.D.pace; this.ease = this.D.relief ? this.g.adv.relief(b) : 1;
+    if (this.trainer && this.D.smart) this.switchCd = 4;
     this.setEnemy(b.enemy);
     if (b.big) this.mech = makeMech(b, this);
+    const D4 = this.trainer?.duo || b.alpha?.duo; if (D4) this.dbl = new Doubles(this, D4);
   }
   note(k) { this.stats[k] = (this.stats[k] || 0) + 1; }
   setEnemy(e) {
@@ -84,7 +90,7 @@ export class Combat {
     this.sT = rr(2.5, 4); this.braceT = 0; this.comboQ = false; this.mended = false; this.raged = false; this.evT = 0; this.baseMul = e.dmgMul;
     if (e.tune) { e.dmgMul = this.baseMul = e.tune.out; }
   }
-  onAlly(a) { const e = this.b.enemy; if (e.tune?.in) { a.dmgMul = e.tune.in * clamp(Math.pow(a.mon.level / e.mon.level, 1.5), 0.4, 1.5); e.dmgMul = e.tune.out * clamp(1 + (e.mon.level - a.mon.level) * 0.04, 0.8, 1.5); } else if (!this.b.big) a.dmgMul *= (e.tune?.hit || 1) * clamp(1 + (a.mon.level - e.mon.level) * 0.035, 0.6, 1.5); if (!this.b.big) e.dmgMul = this.baseMul * clamp(1 + (e.mon.level - a.mon.level) * 0.035, 0.6, 1.5); }
+  onAlly(a) { const e = this.b.enemy; if (this.D.smart && this.trainer && this.lastAlly && this.lastAlly !== a.mon) this.switchCd = Math.min(this.switchCd, 1.5); this.lastAlly = a.mon; if (e.tune?.in) { a.dmgMul = e.tune.in * clamp(Math.pow(a.mon.level / e.mon.level, 1.5), 0.4, 1.5); e.dmgMul = e.tune.out * clamp(1 + (e.mon.level - a.mon.level) * 0.04, 0.8, 1.5); } else if (!this.b.big) a.dmgMul *= (e.tune?.hit || 1) * clamp(1 + (a.mon.level - e.mon.level) * 0.035, 0.6, 1.5); if (!this.b.big) e.dmgMul = this.baseMul * clamp(1 + (e.mon.level - a.mon.level) * 0.035, 0.6, 1.5); }
 
   // ------------------------------------------------------------ threats & perfect dodge
   threat(delay, at, r) { this.threats.push({ t: this.b.t + delay, at: at ? at.clone() : null, r }); }
@@ -94,7 +100,7 @@ export class Combat {
     for (const p of b.projectiles) if (p.att.side !== 'ally' && !p.passed) { const d = p.pos.distanceTo(a.center) - a.radius; if (d / Math.max(1, p.vel.length()) < win) return true; }
     return false;
   }
-  onDodge() { this.dodgeAt = this.b.t; if (this.incoming(0.5)) this.perfect(); }
+  onDodge() { this.dodgeAt = this.b.t; if (this.incoming(this.D.dodge)) this.perfect(); }
   perfect() {
     const b = this.b, g = this.g, a = b.ally; if (!a || b.t - (this.lastPerfect ?? -9) < 1.2) return;
     this.lastPerfect = b.t; this.perfects++; this.counterT = 3; this.threats.length = 0;
@@ -104,7 +110,7 @@ export class Combat {
     this.charge(0.15); g.adv?.event('perfect');
   }
   onUse(att, def, m, wind, travel) {
-    const b = this.b;
+    const b = this.b; if (att.dbl) return;
     if (att.side === 'ally') {
       if (this.counterT <= 0 && this.counterLanded) this.counterHit = 0; // the bonus belongs to the countering move alone
       if (this.counterT > 0) { this.counterT = 0; this.counterHit = 2.6; this.counterLanded = false; this.g.popup(att, 'Counter!', 'perfect'); this.g.vfx.shellFx(att.center, 'azure', 0.5, 3, 0.4, 2); this.note('counter'); this.g.adv?.event('counter'); }
@@ -119,11 +125,13 @@ export class Combat {
     else if (m.kind === 'strike') this.threat(wind + 0.6, def.pos, 3.6 * S);
     else if (m.kind === 'nova' && m.power) this.threat(wind + 0.15, att.pos, m.range * Math.max(1, S * 0.8));
   }
-  onEvaded(def) { if (def.side === 'ally' && this.dodgeAt !== undefined && this.b.t - this.dodgeAt < 0.4) this.perfect(); }
+  onEvaded(def) { if (def.side === 'ally' && this.dodgeAt !== undefined && this.b.t - this.dodgeAt < this.D.dodge * 0.8) this.perfect(); }
 
   // ------------------------------------------------------------ damage shaping
   mod(att, def, m, dmg, frac) {
-    if (dmg <= 0) return dmg; const b = this.b; let k = 1;
+    if (dmg <= 0) return dmg; const b = this.b;
+    if (att.dbl || def.dbl) { if (att.dbl) this.dbl.stats[att.side === 'ally' ? 'mateHits' : 'foeHits']++; let q = att.side === 'ally' ? (def === b.enemy && this.mech ? this.mech.taken(m) : 1) : def.dbl ? 1 : this.D.dmg * this.ease; return Math.max(1, Math.round(dmg * q)); }
+    let k = att.side === 'ally' ? 1 / (this.D.tough * this.ease) : (b.big && this.D.boss || this.D.dmg) * this.ease;
     if (att.side === 'ally') {
       if (this.counterHit > 0 && !m.team) { k *= 1.8; this.counterLanded = true; }
       if (this.braceT > 0 && def === b.enemy && !m.team) { k *= 0.4; if (b.t - (this.braceMsg || -9) > 1) { this.braceMsg = b.t; this.g.popup(def, 'Braced', 'immune'); } }
@@ -132,7 +140,7 @@ export class Combat {
     return Math.max(1, Math.round(dmg * k));
   }
   onHit(att, def, m, dmg, frac) {
-    if (dmg <= 0) return; const b = this.b;
+    if (dmg <= 0 || att.dbl || def.dbl) return; const b = this.b;
     if (att.side === 'ally') { if (!m.team) this.charge(0.05 * frac); }
     else {
       this.charge(0.02 * frac);
@@ -240,7 +248,7 @@ export class Combat {
     if (b.aiT <= 0 && opts.length && !g.passive) {
       const inR = opts.filter(([m]) => b.inRange(e, tgt, m));
       if (inR.length) {
-        const sc = ([m]) => m.power * (effectiveness(m.type, tgt.mon.types) + 0.2) * rr(0.6, 1.4) * (S.pref?.includes(m.kind) ? 1.6 : 1);
+        const sc = ([m]) => m.power * (effectiveness(m.type, tgt.mon.types) + 0.2) * (this.trainer && this.D.smart ? rr(0.85, 1.15) : rr(0.6, 1.4)) * (S.pref?.includes(m.kind) ? 1.6 : 1);
         const pick = inR.map(o => [sc(o), o[1]]).sort((x, y) => y[0] - x[0])[0][1];
         b.use(e, tgt, pick);
         b.aiT = rr(1.6, 2.8) * S.pace * (this.raged ? 0.75 : 1) * (e.tune?.pace || 1);
@@ -257,7 +265,7 @@ export class Combat {
 
   // ------------------------------------------------------------ trainers
   nextFoe() {
-    const T = this.trainer, a = this.b.ally?.mon || this.g.party[this.g.lead]; const left = T.team.filter(m => m.hp > 0 && m !== this.b.enemy.mon);
+    const T = this.trainer, a = this.b.ally?.mon || this.g.party[this.g.lead]; const left = T.team.filter(m => m.hp > 0 && m !== this.b.enemy.mon && m !== this.dbl?.foe?.mon);
     if (!left.length) return null; return left.sort((x, y) => matchup(y, a) - matchup(x, a))[0];
   }
   swapFoe(m) {
@@ -272,17 +280,23 @@ export class Combat {
   }
   // returns true when the trainer has another Pokémon to send out
   foeDown() {
-    if (!this.trainer) return false; const b = this.b, g = this.g, e = b.enemy; const m = this.nextFoe(); if (!m) return false;
+    if (!this.trainer) return false; const b = this.b, g = this.g, e = b.enemy; const m = this.nextFoe();
+    if (!m && this.dbl?.reserve()) { g.adv?.trainerKO(e); g.after(1.2, () => { if (g.battle !== b) return; const q = this.dbl.take(); if (!q) return; this.swapFoe(q.m); b.enemy.pos.x = q.p[0]; b.enemy.pos.z = q.p[1]; b.enemy.sync(0); g.ui.say(`${q.m.name} turns to face you!`, 1.6); }); return true; }
+    if (!m) return false;
     g.adv?.trainerKO(e); loadModel(m.id);
     g.after(1.5, () => { if (g.battle !== b) return; const go = () => { if (g.battle === b) this.swapFoe(m); }; if (modelReady(m.id)) go(); else loadModel(m.id).then(go); });
     return true;
   }
   maybeSwitch(dt) {
     const T = this.trainer, b = this.b, a = b.ally, e = b.enemy; if (!T || !a || a.mon.hp <= 0 || this.duo) return;
-    this.switchCd -= dt; if (this.switchCd > 0 || e.busy > 0 || this.switches >= (T.maxSwitch ?? 1) || e.mon.hp < e.mon.maxHp * 0.4) return;
-    this.switchCd = 3; const cur = matchup(e.mon, a.mon); if (cur > 0.3) return;
-    const m = this.nextFoe(); if (!m || m.hp < m.maxHp * 0.4 || matchup(m, a.mon) < cur + 1.2 || !modelReady(m.id)) return;
-    this.switches++; this.switchCd = 14; this.g.vfx.burst(e.center, 'red', 20, { speed: 5 }); this.g.audio.sfx('recall'); this.swapFoe(m);
+    const sm = this.D.smart;
+    if (T.pots > 0 && e.mon.hp > 0 && e.mon.hp < e.mon.maxHp * 0.35 && e.busy <= 0 && !this.g.passive && b.t > (this.potAt || 0)) {
+      T.pots--; this.potAt = b.t + 10; const h = Math.round(e.mon.maxHp * this.D.heal); e.mon.hp = Math.min(e.mon.maxHp, e.mon.hp + h); e.busy = 1.2; b.cure(e);
+      healFx(this.g.vfx, e.pos); this.g.popup(e, '+' + h, 'heal'); this.g.audio.sfx('heal'); this.g.ui.say(`${T.name} used a Potion on ${e.mon.name}!`, 2); T.npc?.anim('order', { dur: 1 }); this.note('potion'); return; }
+    this.switchCd -= dt; if (this.switchCd > 0 || e.busy > 0 || this.switches >= (T.maxSwitch ?? 1) || e.mon.hp < e.mon.maxHp * (sm ? 0.3 : 0.4)) return;
+    this.switchCd = sm ? 2 : 3; const cur = matchup(e.mon, a.mon); if (cur > (sm ? 0.6 : 0.3)) return;
+    const m = this.nextFoe(); if (!m || m.hp < m.maxHp * 0.4 || matchup(m, a.mon) < cur + (sm > 1 ? 0.7 : sm ? 0.9 : 1.2) || !modelReady(m.id)) return;
+    this.switches++; this.switchCd = sm ? 10 : 14; this.g.vfx.burst(e.center, 'red', 20, { speed: 5 }); this.g.audio.sfx('recall'); this.swapFoe(m);
     this.g.ui.say(`${T.name} withdrew ${e.mon.name} and sent out ${m.name} to counter you!`, 2.2); this.note('switch');
   }
 
@@ -291,9 +305,11 @@ export class Combat {
     this.counterT = Math.max(0, this.counterT - dt); this.counterHit -= dt; this.braceT -= dt;
     if (this.threats.length) this.threats = this.threats.filter(t => t.t > b.t - 0.3);
     if (this.duo) { this.duo.faceTo(b.enemy.pos.x, b.enemy.pos.z, 8, dt); this.duo.sync(dt); this.duo.actor.update(dt); }
+    if (this.dbl) { this.dbl.update(dt); if (this.g.battle !== b) return; }
     if (b.over || b.enemy.state === 'caught') return;
     this.maybeSwitch(dt);
     this.mech?.update(dt);
   }
-  end() { this.dropDuo(); this.mech?.end(); this.threats.length = 0; }
+  extra() { const n = this.g.itemsLeft?.(); const a = n !== undefined && n !== Infinity ? `Healing left: ${n}/${this.D.items}` : '', t = this.g.story ? this.g.adv.nuz.fightTag(this.b.enemy) : ''; const s = a && t ? a + ' · ' + t : a || t; return this.dbl ? (s ? s + ' · ' : '') + this.dbl.hud() : s; }
+  end() { this.dropDuo(); this.dbl?.end(); this.mech?.end(); this.threats.length = 0; }
 }

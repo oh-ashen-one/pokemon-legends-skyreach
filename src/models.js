@@ -14,8 +14,9 @@ export const setModelBase = b => { modelBase = b; };
 export const modelReady = n => !!MODELS[n];
 // Lazy loader: each model is fetched once and shared.
 export function loadModel(n) {
-  if (MODELS[n]) return Promise.resolve(MODELS[n]);
-  return pending[n] ||= loadOne(n).catch(e => { delete pending[n]; throw e; });
+  if (MODELS[n]) { MODELS[n].used = performance.now() / 1000; return Promise.resolve(MODELS[n]); }
+  const again = ms => () => new Promise(r => setTimeout(r, ms)).then(() => loadOne(n));
+  return pending[n] ||= loadOne(n).catch(again(400)).catch(again(1500)).catch(e => { delete pending[n]; throw e; });
 }
 export async function loadModels(names, onEach) {
   await Promise.all(names.map(async n => { await loadModel(n); onEach?.(n); }));
@@ -31,7 +32,13 @@ async function loadOne(n) {
     const box = new THREE.Box3().setFromObject(g.scene, true);
     mixer.stopAllAction(); mixer.uncacheRoot(g.scene);
     if (meta.v2) for (const k in FALLBACK) if (!clips[k]) clips[k] = clips[FALLBACK[k]] || clips.idle;
-    return MODELS[n] = { scene: g.scene, clips, box, size: box.getSize(new THREE.Vector3()), air: !!meta.air, v2: !!meta.v2 };
+    return MODELS[n] = { scene: g.scene, clips, box, size: box.getSize(new THREE.Vector3()), air: !!meta.air, v2: !!meta.v2, users: 0, used: performance.now() / 1000 };
+}
+// Release a model's GPU and CPU memory. The next loadModel() fetches it again.
+export function unloadModel(n) {
+  const M = MODELS[n]; if (!M || M.users > 0) return false;
+  M.scene.traverse(o => { if (!o.isMesh) return; o.geometry.dispose(); for (const m of [].concat(o.material)) { for (const k in m) if (m[k]?.isTexture) { m[k].dispose(); m[k].image?.close?.(); } m.dispose(); } o.skeleton?.dispose(); });
+  delete MODELS[n]; delete pending[n]; return true;
 }
 const FALLBACK = { battle: 'idle', run: 'walk', attack2: 'attack', ranged: 'attack', hit2: 'hit', roar: 'ranged', notice: 'roar', cheer: 'roar', fidget: 'notice', sleep: 'idle', wake: 'notice', eat: 'idle', beamStart: 'ranged', beam: 'battle' };
 // Per-species flame colours [outer, inner].
@@ -88,7 +95,7 @@ function charMaterial(src, u, M, name) {
 
 export class Actor {
   constructor(name, scale = 1) {
-    const M = MODELS[name]; this.name = name; this.M = M;
+    const M = MODELS[name]; this.name = name; this.M = M; M.users++; M.used = performance.now() / 1000;
     this.root = new THREE.Group(); this.body = new THREE.Group(); this.root.add(this.body);
     this.model = SkeletonUtils.clone(M.scene); this.model.scale.setScalar(scale); this.body.add(this.model);
     this.scale = scale; this.height = M.size.y * scale; this.size = M.size.clone().multiplyScalar(scale);
@@ -150,7 +157,7 @@ export class Actor {
     else if (!this.holdFlash) this.u.uFlashA.value = 0;
   }
   setShadow(on) { for (const m of this.meshes) m.castShadow = on; }
-  dispose() { this.dead = true; this.root.removeFromParent(); this.mixer.stopAllAction(); this.mixer.uncacheRoot(this.model); for (const m of this.meshes) { m.material.dispose(); m.skeleton?.dispose(); } }
+  dispose() { if (!this.dead) { this.M.users--; this.M.used = performance.now() / 1000; } this.dead = true; this.root.removeFromParent(); this.mixer.stopAllAction(); this.mixer.uncacheRoot(this.model); for (const m of this.meshes) { m.material.dispose(); m.skeleton?.dispose(); } }
 }
 
 // Rotate a bone by a world-space axis angle, applied after the mixer.

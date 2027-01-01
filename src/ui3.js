@@ -1,6 +1,6 @@
 // Adventure interface: dialogue, shops, move learning, evolution captions, credits and extra HUD.
 import { SPECIES, MOVES, TYPE_COLORS } from './data.js';
-import { INPUT, glyph, padFor, fill } from './input.js';
+import { INPUT, keyName, glyph, padFor, fill } from './input.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const cap = s => (s ? s[0].toUpperCase() + s.slice(1) : '');
@@ -11,7 +11,7 @@ const setH = (e, v) => { if (e._h !== v) { e._h = v; e.innerHTML = v; } };
 const vis = (e, on) => { on = !!on; if (e._v !== on) { e._v = on; e.hidden = !on; } };
 const tog = (e, c, on) => { on = !!on; if (e['_' + c] !== on) { e['_' + c] = on; e.classList.toggle(c, on); } };
 export const money = n => '₽' + Math.round(n).toLocaleString('en-US');
-const K = (k, ctx = 'menu') => INPUT.pad && padFor(k, ctx) ? glyph(padFor(k, ctx)) : `<kbd class="pk-key">${esc(k)}</kbd>`;
+const K = (k, ctx = 'menu') => INPUT.pad && padFor(k, ctx) ? glyph(padFor(k, ctx)) : `<kbd class="pk-key">${esc(ctx === 'menu' ? k : keyName(k))}</kbd>`;
 const KIND = { dash: 'Melee', shot: 'Shot', beam: 'Beam', strike: 'Strike', nova: 'Area', volley: 'Volley' };
 const KEYMAP = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', Enter: 'ok', NumpadEnter: 'ok', KeyE: 'ok', Space: 'ok', Escape: 'back', Backspace: 'back', KeyB: 'back', KeyQ: 'prev', KeyR: 'next', Tab: 'next' };
 
@@ -34,11 +34,14 @@ export class UI3 {
     this.layer = el('pk-layer pk-modal', '', root); vis(this.layer, false);
     this.layer.addEventListener('click', e => this.click(e));
     this.layer.addEventListener('mousemove', e => { const n = e.target.closest?.('[data-i]'); if (n && this.modal && (e.movementX || e.movementY) && +n.dataset.i !== this.modal.i) { this.modal.i = +n.dataset.i; this.paint(); } });
-    addEventListener('keydown', e => {
+    const onKey = e => {
       if (this.onAnyKey && !e.repeat && this.onAnyKey(e.code)) { e.preventDefault(); e.stopImmediatePropagation(); return; }
-      if (!this.modal) return; e.preventDefault(); e.stopImmediatePropagation();
+      if (!this.modal) return; if (this.modal.type && e.timeStamp > this.guard && this.modal.type(e)) { e.preventDefault(); e.stopImmediatePropagation(); return; } e.preventDefault(); e.stopImmediatePropagation();
       if (e.timeStamp <= this.guard) return; const k = KEYMAP[e.code]; if (!k) return; if (e.repeat && (k === 'ok' || k === 'back')) return; this.nav(k);
-    }, true);
+    };
+    addEventListener('keydown', onKey, true);
+    // The menu listens first, so it hands keys over while a modal sits on top of it.
+    ui.keyHook = e => { if (!this.modal || !ui.isOpen || !e.isTrusted) return false; onKey(e); return true; };
   }
   sfx(n) { this.ui._sfx(n); }
   get open() { return !!this.modal; }
@@ -54,17 +57,17 @@ export class UI3 {
     this.markEls.forEach((e, i) => { const m = list[i]; vis(e, m); if (!m) return; e.style.transform = `translate3d(${Math.round(m.x)}px,${Math.round(m.y)}px,0)`; if (e._k !== m.k) { e._k = m.k; e.dataset.k = m.k; } setT(e.firstChild, m.g || ''); setT(e.lastChild, m.t || ''); });
   }
   setFight(f) {
-    vis(this.bond, f && f.bond != null); vis(this.foe, f && (f.style || f.team)); vis(this.mech, f?.mech); vis(this.counter, f?.counter);
+    vis(this.bond, f && f.bond != null); vis(this.foe, f && (f.style || f.team || f.extra)); vis(this.mech, f?.mech); vis(this.counter, f?.counter);
     tog(this.ui.el, 'trainer-fight', f?.team);
     if (!f) return;
     if (f.bond != null) { const v = Math.round(f.bond * 100); if (v !== this._b) { this._b = v; $(this.bond, '.bm i').style.transform = `scaleX(${v / 100})`; }
       tog(this.bond, 'ready', v >= 100); setT($(this.bond, '.bt span'), v >= 100 ? f.combo : v + '%'); setH($(this.bond, '.bi'), `<img src="${SPECIES[f.mate].icon}" alt="">`); setH($(this.bond, '.bk'), K('K', 'battle')); }
-    setH(this.foe, (f.team ? `<div class="tm"><b>${esc(f.trainer)}</b>${f.team.map(a => `<i class="${a ? '' : 'out'}"></i>`).join('')}</div>` : '') + (f.style ? `<span class="sty">${esc(f.style)}</span>` : ''));
+    setH(this.foe, (f.team ? `<div class="tm"><b>${esc(f.trainer)}</b>${f.team.map(a => `<i class="${a ? '' : 'out'}"></i>`).join('')}</div>` : '') + (f.style ? `<span class="sty">${esc(f.style)}</span>` : '') + (f.extra ? `<span class="sty x4">${esc(f.extra)}</span>` : ''));
     if (f.mech) setT(this.mech, f.mech);
     if (f.counter) setH(this.counter, `<b>Counter!</b><span>${K('1–4', 'battle')} Attack now</span>`);
   }
   comboBanner(name, sub, t1, t2) { const c = this.combo; c.style.setProperty('--c1', TYPE_COLORS[t1]); c.style.setProperty('--c2', TYPE_COLORS[t2]); c.innerHTML = `<small>Team-Up · ${esc(sub)}</small><b>${esc(name)}</b>`; this.flash(c, 2400); }
-  chapterCard(k, t, s) { this.chapter.innerHTML = `<small>${esc(k)}</small><h1>${esc(t)}</h1><p>${esc(s || '')}</p>`; this.flash(this.chapter, 4200); }
+  chapterCard(k, t, s) { this.chapter.innerHTML = `<small>${esc(k)}</small><h1>${esc(t)}</h1><p>${esc(s || '')}</p>`; this.flash(this.chapter, 4200); this.setTip(null); if (this.ui.banner) this.ui.banner.classList.add('under'); clearTimeout(this._bt); this._bt = setTimeout(() => this.ui.banner?.classList.remove('under'), 3600); }
   flash(e, ms) { clearTimeout(e._to); vis(e, false); void e.offsetWidth; vis(e, true); e._to = setTimeout(() => vis(e, false), ms); }
   evoShow(on, msg, cancel) { vis(this.evo, on); if (!on) return; setT($(this.evo, '.msg'), msg || ''); vis($(this.evo, '.msg'), msg); setH($(this.evo, '.cancel'), cancel ? `${K('B')} Stop evolution` : ''); }
   skipHint(on) { this.skipEl ||= el('pk-skipc', '', this.root); vis(this.skipEl, on); if (on) setH(this.skipEl, `${K('Esc')} Skip`); }
@@ -72,7 +75,7 @@ export class UI3 {
 
   // ------------------------------------------------------------ modal plumbing
   show(m) { if (this.modal) this.close(true); this.modal = m; m.i = m.i || 0; this.guard = performance.now(); this.layer.className = 'pk-layer pk-modal m-' + m.kind; vis(this.layer, true); this.ui.el.classList.add('x3-open'); vis(this.chapter, false); this.onOpen?.(m); this.render(); }
-  close(silent) { const m = this.modal; if (!m) return; clearInterval(m.iv); this.modal = null; vis(this.layer, false); this.layer.innerHTML = ''; this.ui.el.classList.remove('x3-open'); this.onClose?.(m, silent); }
+  close(silent) { const m = this.modal; if (!m) return; this.closedAt = performance.now(); clearInterval(m.iv); this.modal = null; vis(this.layer, false); this.layer.innerHTML = ''; this.ui.el.classList.remove('x3-open'); this.onClose?.(m, silent); }
   paint() { this.layer.querySelectorAll('[data-i]').forEach(n => { const on = +n.dataset.i === this.modal.i; n.classList.toggle('focus', on); if (on && n.scrollIntoView && this.modal.kind !== 'talk') { const sc = n.closest('.sc'); if (sc) { const a = n.getBoundingClientRect(), b = sc.getBoundingClientRect(); if (a.top < b.top) sc.scrollTop -= b.top - a.top + 6; else if (a.bottom > b.bottom) sc.scrollTop += a.bottom - b.bottom + 6; } } }); this.modal.detail?.(); }
   click(e) { const m = this.modal; if (!m) return; const t = e.target.closest('[data-tab]'); if (t) return m.tab?.(+t.dataset.tab); if (e.target.closest('[data-x]')) return this.nav('back'); const n = e.target.closest('[data-i]'); if (n) { m.i = +n.dataset.i; return this.nav('ok'); } if (m.kind === 'talk' && !m.choices) this.nav('ok'); }
   nav(k) {

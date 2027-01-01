@@ -154,3 +154,11 @@ DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 ```
+
+## Lugia model
+
+`assets/models/lugia.glb` is adapted from "Lugia (Official)" by Mariokart07 (https://sketchfab.com/Mariokart07), https://sketchfab.com/3d-models/lugia-official-95fcd59551404286925dd9d05fd3b9d5, obtained through https://github.com/Pokemon-3D-api/assets. It is licensed under Creative Commons Attribution 4.0 International (https://creativecommons.org/licenses/by/4.0/). Changes: the mesh was simplified, textures and geometry were compressed, and animations were trimmed and renamed.
+
+## Ground textures
+
+The textures in `assets/tex5/` come from ambientCG and Poly Haven under CC0 1.0. Each source is listed in `assets/tex5/SOURCES.md`.

@@ -4,6 +4,9 @@ import { expUnit, SPECIES, BALLS, GOODS, RULES, makeMon, formAt, itemName, itemI
 import { CAST, TRAINERS, RIVAL_FIGHTS, COUNTER, SIDES, STOCK, FORAGE, CHAPTERS, PLACES, REGION_ORDER, BOSS_LV, CREDITS, PROF, RIVAL } from './story.js';
 import SPOTS from './spots.json';
 import NPCS from './npcs.json';
+import NPCS4 from './npcs4.json';
+import { Saga, JUMPS4, TUNE4 } from './saga.js';
+Object.assign(NPCS, NPCS4);
 import { Actor, loadModel, modelReady, MODELS } from './models.js';
 import { Creature, groundY } from './creature.js';
 import { MAP_SIZE, MAP_C, L, getHeight, biomeAt, SITES, trails, PATHS, ascentPath, nearSite, BIOMES, BOUNDS } from './terrain.js';
@@ -13,6 +16,8 @@ import { MOUNTS } from './player.js';
 import { SPR, pal } from './vfx.js';
 import { healFx, sendOutFx } from './movefx.js';
 import { money } from './ui3.js';
+import { Nuzlocke, NUZ_ROWS, nuzStep, NUZ_SIDES, nuzItems, areaAt } from './nuzlocke.js';
+import { DIFFS, diffOf, RESERVES } from './difficulty.js';
 import { U, clamp, lerp, dampAngle, rr, rand, rng, easeOut, easeInOut, wrapAngle } from './util.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -54,7 +59,7 @@ export const TUNE = { wildOut: 0.78, trainerOut: 1.1, trainerHp: 1.35, rivalHp: 
 // Per-boss [toughness, strength] so each guardian fight lasts about as long as the others.
 const BOSS_K = { zygarde: [0.8, 0.85], mewtwo: [1.1, 1], giratina: [1, 1], articuno: [1.35, 1.05], groudon: [1.15, 1] };
 export const FINAL = { id: 'eternatus', title: 'The Darkest Night', pal: 'red', glow: 0xff2050, size: 13, hover: 2, haz: 'dragonPulse', style: 'orb', p2: 'Eternatus draws power from the broken sky!', p3: 'Eternatus is going berserk! The Darkest Night deepens!', final: true, music: 'final' };
-function fresh() { return { v: 1, ch: 0, st: 0, n: 0, cash: 500, beaten: {}, open: {}, mounts: {}, q: {}, ev: {}, cores: {}, starter: null, done: false, forage: {}, bosses: {}, losses: 0, seen: {} }; }
+function fresh() { return { v: 1, diff: 'medium', nuz: null, ch: 0, st: 0, n: 0, cash: 500, beaten: {}, open: {}, mounts: {}, q: {}, ev: {}, cores: {}, starter: null, done: false, forage: {}, bosses: {}, losses: 0, seen: {} }; }
 
 // ---------------------------------------------------------------- props
 let ringGeo, riftGeo, riftMat;
@@ -126,16 +131,29 @@ class Npc {
 }
 
 export class Adventure {
-  constructor(g) { this.g = g; this.on = false; this.npcs = []; this.byId = {}; this.items = []; this.cores = []; this.walls = []; this.busy = false; this.gen = 0; }
+  constructor(g) { this.g = g; this.on = false; this.npcs = []; this.byId = {}; this.items = []; this.cores = []; this.walls = []; this.busy = false; this.gen = 0; this.nuz = new Nuzlocke(this); this.saga = new Saga(this); this.Npc = Npc; this.TUNE = TUNE; }
   get s() { return this.g.flags.adv; }
-  get ch() { return CHAPTERS[this.s.ch]; }
-  get step() { return !this.s || this.s.done ? null : this.ch?.steps[this.s.st]; }
+  get ch() { return this.saga.postCh || CHAPTERS[this.s.ch]; }
+  get x4() { return this.saga.on; }
+  legendOpen(id) { return this.x4 ? this.saga.legendOpen(id) : !!this.s?.done; }
+  get classic() { const t = !this.s || this.s.done ? null : this.ch?.steps[this.s.st]; return this.s?.nuz ? nuzStep(t) : t; }
+  get step() { if (this.x4) { const m = this.saga.main(); if (m) return m; } const t = !this.s || this.s.done ? null : this.ch?.steps[this.s.st]; return this.s?.nuz ? nuzStep(t) : t; }
   get tier() { return this.s.done ? CHAPTERS.length : this.s.ch; }
 
   // ------------------------------------------------------------ lifecycle
   enable(on) { this.on = on; this.g.ui.el.classList.toggle('story', on); RULES.story = on; this.g.deep = on || !!this.g.deepSandbox; }
-  newGame() {
-    const g = this.g; g.flags.adv = fresh();
+  get diff() { return diffOf(this.on && this.s?.diff); }
+  setupRows() { return NUZ_ROWS; }
+  urlOpts() { const q = this.g.params, o = { diff: q.get('diff') }; if (q.get('nuz')) { o.nuz = true; for (const r of NUZ_ROWS.slice(1)) o[r.k] = q.has(r.k) ? q.get(r.k) === '1' : r.def; } return o; }
+  setDiff(id) { if (!DIFFS[id] || !this.s) return; this.s.diff = id; this.g.ui.toast(`Difficulty: ${DIFFS[id].name}${this.g.battle ? ' (applies from the next fight)' : ''}`, { kind: 'info' }); if (this.g.boss && !this.g.battle && this.g.boss.state === 'perch') this.g.boss.mon.level = this.bossLevel('rayquaza'); for (const A of this.g.x.alphas) if (A.c?.state === 'perch') this.g.x.drop(A); this.g.save(); }
+  // Highest level a Pokémon may reach right now.
+  levelCap() { if (!this.diff.cap || this.s.done) return 80; const b = this.ch.steps.find(t => t.k === 'boss'); return (b ? BOSS_LV[b.id] : this.ch.lv + 6) + (this.diff.capBy ?? 2); }
+  capNote(m, cap) { const g = this.g; if (this.capTold === cap) return; this.capTold = cap; g.ui.toast(`${m.name} reached the level cap for this chapter (Lv. ${cap})`, { kind: 'info', icon: SPECIES[m.id].icon }); }
+  fightKey(b) { const e = b.enemy; return e.trainer ? 't:' + (e.trainer.key || e.trainer.step?.id || e.trainer.npc.id) + this.s.ch : b.big ? e.id : null; }
+  relief(b) { const k = this.fightKey(b), n = k && this.s.tries?.[k] || 0; return Math.max(0.6, 1 - n * this.diff.relief); }
+  onFight(b) { this.subT = 0; this.lastKey = this.fightKey(b); if (this.nuz.on) this.nuz.meet(b.enemy); }
+  newGame(o = {}) {
+    const g = this.g; g.flags.adv = fresh(); if (DIFFS[o.diff]) g.flags.adv.diff = o.diff; if (o.nuz) g.flags.adv.nuz = Nuzlocke.make(o);
     const p = makeMon('pikachu', 10); p.starter = true; p.maxHp = p.hp = Math.round(p.maxHp * 1.2); g.party = [p];
     g.inv = { poke: 10, great: 0, ultra: 0, potion: 3, revive: 1, fullheal: 1 };
   }
@@ -159,7 +177,7 @@ export class Adventure {
   skipChapter() { const s = this.s; for (const t of CHAPTERS[s.ch].steps) { if (t.give?.open) s.open[t.give.open] = 1; if (t.give?.mount) s.mounts[t.give.mount] = 1; if (t.k === 'boss') s.bosses[t.id] = 1; } s.ch++; s.st = 0; s.n = 0; }
 
   clear() {
-    const g = this.g; this.gen++; for (const n of this.npcs) n.hide(); this.npcs = []; this.byId = {};
+    const g = this.g; this.gen++; this.saga.clear(); for (const n of this.npcs) n.hide(); this.npcs = []; this.byId = {};
     for (const o of [...this.items, ...this.cores]) o.mesh?.removeFromParent(); this.items = []; this.cores = [];
     this.dropWalls(); this.dropCut(); if (this.rest) this.rest.visible = false;
     this.busy = false; this.fight = null; this.talking = null; this.hold = null; this.creditsOn = false; this.music = null; this.curMusic = null; this.finalA = null; g.talkFace = null;
@@ -173,13 +191,14 @@ export class Adventure {
     for (const c of CAST) if (SPOTS[c.id]) this.addNpc(new Npc(this, c, SPOTS[c.id]));
     for (const t of TRAINERS) if (SPOTS[t.id]) this.addNpc(new Npc(this, { ...t, role: 'trainer' }, SPOTS[t.id]));
     this.rival = this.addNpc(new Npc(this, { id: 'rival', name: RIVAL, model: 'rival', role: 'rival' }, { p: [0, 0, 0] })); this.rival.off = true;
-    this.buildForage();
+    this.buildForage(); this.nuz.setup(); this.saga.setup();
     if (!this.rest) { const av = []; for (const c of CAST) if (c.at === 'hollow') { const s = SPOTS[c.id]; for (const q of [s.n, ...(s.w || [])].filter(Boolean)) for (let t = 0; t <= 1; t += 0.2) av.push([lerp(s.p[0], q[0], t), lerp(s.p[1], q[1], t), 1.5]); av.push([s.p[0], s.p[1], 3]); } av.push([...SPOTS.r3.p.slice(0, 2), 8]); this.rest = makeRest(g, PLACES.hollow.x, PLACES.hollow.z, av); }
     this.rest.visible = true;
     const P = g.player.pos; const r = this.locked(P.x, P.z);
     if (r) { if (s.legacy) s.open[r] = 1; else g.player.place(L.camp.x + 2, L.camp.z - 8, Math.PI); }
-    if (s.won && (this.step?.id === s.won || (s.won === 'duel' && this.step?.k === 'duel'))) { s.won = null; this.give(this.step.give); this.advance(); } else this.enterStep(true);
+    if (s.won && (this.classic?.id === s.won || (s.won === 'duel' && this.classic?.k === 'duel'))) { s.won = null; this.give(this.step.give); this.advance(); } else this.enterStep(true);
     if (s.done) this.spawnRematches();
+    this.saga.sync();
     this.safe = [P.x, P.z];
     if (s.legacy && !s.welcomed) { s.welcomed = 1; g.after(2.5, () => g.ui.toast('Welcome back! A new story has begun. Your Pokémon, mounts and victories are all kept.', { kind: 'level', label: 'New Story' })); }
   }
@@ -204,8 +223,8 @@ export class Adventure {
       if (wx < BOUNDS.x0 || wx > BOUNDS.x1 || wz < BOUNDS.z0 || wz > BOUNDS.z1 || !this.locked(wx, wz)) continue; const o = (j * N + i) * 4; im.data[o] = 200; im.data[o + 1] = 20; im.data[o + 2] = 50; im.data[o + 3] = (i + j) % 8 < 2 ? 150 : 95; }
     x.putImageData(im, 0, 0); this.ovSig = sig; return c;
   }
-  isJump(name) { return !!JUMPS3[name] || name === 'eternatus'; }
-  leaveJump() { const g = this.g; g.clearWorld(); this.enable(false); g.resetState(); g.populate(); g.mode = 'play'; g.ui.setLetterbox(false); g.ui.showHud(true); }
+  isJump(name) { return !!JUMPS3[name] || !!JUMPS4[name] || name === 'eternatus'; }
+  leaveJump() { const g = this.g; g.clearWorld(); this.enable(false); g.setX4(false); g.resetState(); g.populate(); g.mode = 'play'; g.ui.setLetterbox(false); g.ui.showHud(true); }
   // Put the campaign at a given chapter and step, granting everything earned before it.
   setStage(ch, st = 0, done = false) {
     const g = this.g, s = g.flags.adv = fresh(); s.starter = 'charmander'; s.cash = 20000;
@@ -217,14 +236,14 @@ export class Adventure {
     return s;
   }
   async jump(name) {
-    const g = this.g, X = g.x, J = JUMPS3[name];
-    g.clearWorld(); g.resetState(); this.enable(true); g.timers = []; g.flags.fought = g.flags.noticed = g.flags.rode = g.flags.flew = 1; g.ui.showHud(true); g.ui.setLetterbox(false);
+    const g = this.g, X = g.x, J4 = !JUMPS3[name] && JUMPS4[name], J = J4 || JUMPS3[name];
+    g.clearWorld(); g.resetState(); g.resetHud(); this.enable(true); g.setX4(!!J4 || g.params.get('x4') === '1'); g.timers = []; g.flags.fought = g.flags.noticed = g.flags.rode = g.flags.flew = 1; g.ui.showHud(true); g.ui.setLetterbox(false);
     const sky = g.world.sky; sky.time = J.t; sky.envT = -99; sky.setWeather('clear', true);
     let s;
     if (J.fresh) { this.newGame(); s = this.s; g.flags.rode = g.flags.flew = g.flags.fought = 0; }
     else {
       s = this.setStage(J.ch || 0, J.st || 0, !!J.done); s.free = 1; X.s.allMounts = true; for (const c of CHAPTERS) s.seen[c.id] = 1;
-      const lv = J.done ? 55 : Math.max(16, CHAPTERS[s.ch].lv + 4);
+      const lv = J.lv || (J.done ? 55 : Math.max(16, CHAPTERS[s.ch].lv + 4)); if (J4) { this.saga.stage(J); this.saga.noEvents = true; this.saga.forceRaid = J.raid; this.noAggro = true; }
       g.party = (J.team || ['charizard', 'greninja', 'gardevoir', 'tyranitar', 'garchomp', 'lucario'].map(id => [formAt(id, lv), lv])).map(([id, l]) => makeMon(id, l));
       Object.assign(g.inv, { poke: 30, great: 20, ultra: 20, potion: 10, hyper: 8, revive: 5, fullheal: 5, candy: 5, master: 1 });
       for (const k of ['fire', 'water', 'thunder', 'leaf', 'ice', 'shiny']) g.inv['st_' + k] = 2;
@@ -235,13 +254,16 @@ export class Adventure {
     g.populate();
     let x = L.camp.x + 2, z = L.camp.z - 8, yaw = 0; const face = (tx, tz) => yaw = Math.atan2(x - tx, z - tz);
     if (J.at) [x, z, yaw] = J.at;
+    if (J4 && !J.summit) { const q = this.saga.jumpSpot(J); if (q) { [x, z] = this.freeNear(q[2], q[3]); face(q[0], q[1]); } }
     if (J.near) { const n = this.byId[J.near], r = J.r || 7; let a = n.yaw; if (J.along !== undefined) { const i = ascentPath.findIndex(p => Math.hypot(p[0] - n.pos.x, p[1] - n.pos.z) < 1); const q = ascentPath[Math.max(0, i - 4)]; if (i > 0) a = Math.atan2(q[0] - n.pos.x, q[1] - n.pos.z); } [x, z] = this.freeNear(n.pos.x + Math.sin(a) * r, n.pos.z + Math.cos(a) * r); face(n.pos.x, n.pos.z); }
     if (J.core) { const o = this.cores[0]; [x, z] = this.freeNear(o.x + 18, o.z + 10); face(o.x, o.z); }
     if (J.summit || J.boss === 'rayquaza') { const a = Math.atan2(ascentPath[ascentPath.length - 1][0] - L.summit.x, ascentPath[ascentPath.length - 1][1] - L.summit.z); const r = J.boss ? 36 : 34; x = L.summit.x + Math.sin(a) * r; z = L.summit.z + Math.cos(a) * r; face(L.summit.x, L.summit.z); }
     else if (J.boss) { const A = X.alphas.find(a => a.id === J.boss); x = A.x + Math.sin(A.entry) * 18; z = A.z + Math.cos(A.entry) * 18; face(A.x, A.z); }
     if (!J.fresh) for (const q of QUESTS) X.s.quests[q.id] = 1;
     await X.warp(x, z, yaw); g.ui.clearTransient();
-    if (J.fresh) { g.timers = []; this.intro(); }
+    if (J.go === 'starter') { g.timers = []; const n = this.byId.prof; await loadModel(n.key); n.show(); g.player.place(n.pos.x + 1, n.pos.z - 2.5); this.run(async () => { this.beginTalk(n); await this.saga.pickStarter(); this.give(this.step.give); this.advance(); }); }
+    else if (J.fresh) { g.timers = []; this.intro(); }
+    if (J.go === 'invasion') g.after(1, () => { const I = this.saga.startInvasion('snorlax'); if (I) g.cam.yaw = Math.atan2(g.player.pos.x - I.x, g.player.pos.z - I.z); });
     if (J.go === 'evolve') g.after(1.2, () => g.growth.request(g.party[0]));
     if (J.go === 'eevee') g.after(1, () => g.openMenu('bag'));
     if (J.go === 'shop') g.after(0.8, () => this.talkTo(this.byId[J.near]));
@@ -297,7 +319,7 @@ export class Adventure {
   mountHint(k) { for (const c of CHAPTERS) for (const t of c.steps) if (t.give?.mount === k) return `Story · Ch. ${CHAPTERS.indexOf(c) + 1}`; return 'Catch to ride'; }
   earn(n, quiet) { this.s.cash = Math.max(0, Math.round(this.s.cash + n)); if (!quiet && n > 0) this.g.ui.toast(`Earned ${money(n)}`, { kind: 'info' }); }
   give(G) {
-    if (!G) return; const g = this.g, s = this.s, got = [];
+    if (!G) return; const g = this.g, s = this.s, got = []; if (s.nuz && G.items) G = { ...G, items: nuzItems(G.items) };
     if (G.take) g.inv[G.take] = 0;
     if (G.heal) g.healAll();
     if (G.cash) { this.earn(G.cash, true); got.push(money(G.cash)); }
@@ -307,9 +329,9 @@ export class Adventure {
       g.ui.toast(`New mount: ${SPECIES[G.mount].name}! ${g.fmt(kind === 'fly' ? 'Press {V} to fly.' : kind === 'water' ? 'Walk into deep water to ride.' : 'Press {E} to ride.')}`, { icon: SPECIES[G.mount].icon, kind: 'level', label: 'New Mount' }); }
     if (G.open) { s.open[G.open] = 1; this.buildWalls(); g.after(1.5, () => { g.ui.zoneBanner('The Storm Lifts', `The way to ${REG_NAME(G.open)} is open`); g.audio.sfx('caught'); }); }
   }
-  stock() { const t = this.tier; return STOCK.filter(([, , c]) => c <= t + 1).map(([k, price, c]) => ({ k, price, name: itemName(k), have: this.g.inv[k] || 0, desc: descOf(k), lock: c > t ? `Arrives in Chapter ${c + 1}` : null })).sort((a, b) => !!a.lock - !!b.lock); }
+  stock() { const t = this.tier; return STOCK.filter(([k, , c, x]) => c <= t + 1 && (!x || (this.g.x4on && GOODS[k])) && !(k === 'revive' && this.s.nuz)).map(([k, price, c]) => ({ k, price, name: itemName(k), have: this.g.inv[k] || 0, desc: descOf(k), lock: c > t ? `Arrives in Chapter ${c + 1}` : null })).sort((a, b) => !!a.lock - !!b.lock); }
   goods() { return Object.keys(this.g.inv).filter(k => this.g.inv[k] > 0 && sellOf(k) > 0).sort((a, b) => !!GOODS[b]?.sell - !!GOODS[a]?.sell).map(k => ({ k, price: sellOf(k), name: itemName(k), have: this.g.inv[k], desc: descOf(k) })); }
-  buy(k) { const r = STOCK.find(s => s[0] === k); if (!r || r[2] > this.tier) return { ok: false, msg: 'That isn’t in stock yet.' }; if (this.s.cash < r[1]) return { ok: false, msg: 'You don’t have enough money.' }; this.s.cash -= r[1]; this.g.x.give(k, 1); this.event('buy'); return { ok: true, msg: `Bought ${itemName(k)}.` }; }
+  buy(k) { if (k === 'revive' && this.s.nuz) return { ok: false, msg: 'Revives are disabled in Nuzlocke mode.' }; const r = STOCK.find(s => s[0] === k); if (!r || r[2] > this.tier) return { ok: false, msg: 'That isn’t in stock yet.' }; if (this.s.cash < r[1]) return { ok: false, msg: 'You don’t have enough money.' }; this.s.cash -= r[1]; this.g.x.give(k, 1); this.event('buy'); return { ok: true, msg: `Bought ${itemName(k)}.` }; }
   sell(k) { const p = sellOf(k); if (!(this.g.inv[k] > 0) || !p) return { ok: false, msg: 'You can’t sell that.' }; this.g.inv[k]--; this.s.cash += p; this.event('sell'); return { ok: true, msg: `Sold ${itemName(k)} for ${money(p)}.` }; }
 
   // ------------------------------------------------------------ foraging
@@ -338,13 +360,14 @@ export class Adventure {
 
   // ------------------------------------------------------------ events & quests
   event(k, n = 1) { if (!this.on || !this.s) return; this.s.ev[k] = (this.s.ev[k] || 0) + n; }
-  sideVal(id) { const Q = SIDES[id], st = this.s.q[id]; if (Q.kind === 'dex') return this.g.caughtCount; if (Q.kind === 'item') return this.g.inv[Q.item] || 0; if (Q.kind === 'trainers') return Object.keys(this.s.beaten).length; return (this.s.ev[Q.ev] || 0) - (st?.base || 0); }
+  side(id) { const Q = SIDES[id]; return this.s.nuz ? { ...Q, ...NUZ_SIDES[id], items: nuzItems(Q.items) } : Q; }
+  sideVal(id) { const Q = this.side(id), st = this.s.q[id]; if (Q.kind === 'seen') return Object.keys(this.g.dex).filter(k => SPECIES[k] && this.g.dex[k].seen).length; if (Q.kind === 'dex') return this.g.caughtCount; if (Q.kind === 'item') return this.g.inv[Q.item] || 0; if (Q.kind === 'trainers') return Object.keys(this.s.beaten).length; return (this.s.ev[Q.ev] || 0) - (st?.base || 0); }
   sideState(id) { const st = this.s.q[id]; if (!st) return 'new'; if (st.done) return 'done'; return this.sideVal(id) >= SIDES[id].goal ? 'ready' : 'active'; }
   count(kind, reg) { const t = this.step; if (!t || t.k !== kind) return; if (this.ch.reg !== 'valley' && reg !== this.ch.reg) return; this.s.n++; if (this.s.n >= t.n) this.advance(); else this.g.ui.toast(`${t.text} (${this.s.n}/${t.n})`, { kind: 'info' }); }
-  onCaught(c) { if (!this.on || !this.s) return; this.event('catch'); if (c.guard) this.guardDown(c); this.count('catch', regAt(c.home.x, c.home.z)); }
-  onWin(c) { if (!this.on || !this.s) return; const reg = regAt(c.home.x, c.home.z); this.event('win'); this.event('win_' + reg); this.earn(10 + c.mon.level * 3, true); if (c.guard) this.guardDown(c); this.count('wins', reg); }
-  trainerKO(c) { this.g.giveExp(this.expFor(c.mon.level), this.g.ally?.mon, 1.2, c.mon.level); }
-  expFor(lv) { return expUnit(lv) * TUNE.exp; }
+  onCaught(c) { if (!this.on || !this.s) return; this.event('catch'); if (c.x4down) c.x4down(c); else if (c.guard) this.guardDown(c); this.count(this.step?.alt ? 'wins' : 'catch', regAt(c.home.x, c.home.z)); }
+  onWin(c) { if (!this.on || !this.s) return; const reg = regAt(c.home.x, c.home.z); this.event('win'); this.event('win_' + reg); if (this.s.nuz) { const sky = this.g.world.sky; if (sky.isNight) this.event('win_night'); if (sky.weather === 'rain' || sky.weather === 'storm') this.event('win_wet'); } this.earn(10 + c.mon.level * 3, true); if (c.x4down) c.x4down(c); else if (c.guard) this.guardDown(c); this.count('wins', reg); }
+  trainerKO(c) { this.g.giveExp(this.expFor(c.mon.level) * (c.trainer?.x4 && !this.s.done ? TUNE4.exp : 1), this.g.ally?.mon, 1.2, c.mon.level); }
+  expFor(lv) { return expUnit(lv) * TUNE.exp * (this.x4 && !this.s.done ? TUNE4.curve : 1); }
 
   // ------------------------------------------------------------ world scaling
   topLevel() { return Math.max(1, ...this.g.party.map(p => p.level)); }
@@ -354,18 +377,20 @@ export class Adventure {
     const base = reg === 'valley' ? clamp(8 + Math.max(0, 230 - z) * 0.02 + Math.max(0, -x - 150) * 0.02, 8, 20) : CHAPTERS.find(c => c.reg === reg).lv - 1;
     let lv = base + rr(0, 4) + ({ c: 0, u: 1, r: 2, e: 3 })[spc.rarity || 'c'];
     if (this.s.done) lv = Math.max(lv, top - rr(4, 8)); else if (reg === 'valley' && z < -150) lv = Math.max(lv, Math.min(top - 3, 44));
+    if (this.x4 && !this.s.done && !this.s.free && reg === 'valley') lv = Math.min(lv, this.ch.lv + 4 + rr(0, 2) + (this.s.ch ? 6 : 0));
     return Math.round(lv);
   }
   wildForm(id, lv) { return SPECIES[id].rarity !== 'l' && !SPECIES[id].water ? formAt(id, lv + 6) : id; }
 
   // ------------------------------------------------------------ story flow
   enterStep(resumed) {
-    const s = this.s, t = this.step, g = this.g;
+    const s = this.s, t = this.x4 ? this.classic : this.step, g = this.g;
     for (const o of this.cores) { o.mesh.removeFromParent(); if (o.c?.alive && o.c.state !== 'battle' && o.c.mon.hp > 0) g.removeCreature(o.c); } this.cores = [];
     this.rival.off = true; this.rival.hide(); this.rival.state = 'idle';
     this.buildWalls(); this.tickT = 0;
-    if (!t) { const p = SPOTS.prof.p; const q = this.freeNear(p[0] + 4, p[1] - 2); this.rival.off = false; this.rival.home.set(q[0], 0, q[1]); this.rival.place(q[0], q[1], Math.PI); return; }
+    if (!t) { const p = SPOTS.prof.p; const q = this.freeNear(p[0] + 4, p[1] - 2); this.rival.off = false; this.rival.home.set(q[0], 0, q[1]); this.rival.place(q[0], q[1], Math.PI); this.saga.sync(); return; }
     if (!resumed) s.n = 0;
+    if (this.x4 && this.saga.main()) { if (!s.seen[this.ch.id]) { s.seen[this.ch.id] = 1; const c = this.ch, i = s.ch; g.after(0.6, () => g.ui3.chapterCard(`Chapter ${i + 1}`, c.title, c.sub)); } this.saga.sync(); return; }
     if (!s.seen[this.ch.id]) { s.seen[this.ch.id] = 1; const c = this.ch, i = s.ch; g.after(resumed ? 1.0 : 0.6, () => g.ui3.chapterCard(`Chapter ${i + 1}`, c.title, c.sub)); }
     if (t.k === 'cores') { for (const id of t.guards) if (id) loadModel(this.guardForm(t, id)).catch(() => {}); for (const w of t.waves || []) for (const id of w) loadModel(this.guardForm(t, id)).catch(() => {}); t.spots.forEach((_, i) => { const id = this.ch.id + (t.tag || '') + '_' + i; if (s.cores[id] === 2) return; const [x, z] = SPOTS[id].p; const m = glowThing(t.mode === 'scout' ? 0x40c0ff : t.mode === 'rift' ? 0xc040ff : t.mode === 'rampage' ? 0xff8020 : 0xff2040, true); m.position.set(x, groundY(x, z) + 1.6, z); g.world.fxScene.add(m);
       if (!t.guards[i]) s.cores[id] = 1; if (t.mode === 'rampage') m.userData.core.visible = false;
@@ -392,13 +417,13 @@ export class Adventure {
   }
   progress() { const t = this.step; if (!t?.n || t.n === 1) return ''; return ` (${Math.min(t.n, t.k === 'trainers' ? this.trainerCount(t) : this.s.n)}/${t.n})`; }
   objective() {
-    const t = this.step;
+    const t = this.step; if (t?.x4) return this.saga.text(t);
     if (!t) return this.g.x.tracked() || 'Free roam: rematch guardians, fill the Pokédex, explore';
     let extra = ''; if (t.k === 'boss' && this.topLevel() < BOSS_LV[t.id] - 4) extra = ` (Lv. ${BOSS_LV[t.id] - 4}+ advised)`;
     return t.text + this.progress() + extra;
   }
   target() {
-    const t = this.step, P = this.g.player.pos; if (!t) return null;
+    const t = this.step, P = this.g.player.pos; if (!t) return null; if (t.x4) return this.saga.target(t);
     const near = l => l.reduce((b, o) => !b || dist(P, o.x, o.z) < dist(P, b.x, b.z) ? o : b, null);
     switch (t.k) {
       case 'talk': case 'duel': return this.byId[t.who].pos;
@@ -415,8 +440,8 @@ export class Adventure {
   roaming() { const t = this.step; return t && (t.k === 'wins' || t.k === 'catch'); }
 
   // ------------------------------------------------------------ conversation
-  lines(list) { return list.map(l => { const o = typeof l === 'string' ? { text: l } : { ...l }; if (o.face) o.face = faceOf(o.face); else if (o.who) o.face = ''; if (o.act) o.choices = o.choices.map(c => ({ ...c, fn: () => this.act(o.act, c.v) })); return o; }); }
-  act(a, v) { if (a === 'starter' && !this.s.starter) { const g = this.g; this.s.starter = v; const m = makeMon(v, 10); m.starter = true; m.maxHp = m.hp = Math.round(m.maxHp * 1.2); g.addMon(m); loadModel(v); g.audio.cry(v); g.audio.jingle('item'); g.after(1, () => g.ui.toast(`${m.name} joined your team!`, { icon: SPECIES[v].icon, kind: 'catch' })); } }
+  lines(list) { if (this.x4) { list = this.saga.starterLines(list); } if (this.s?.nuz) list = list.map(l => typeof l === 'string' && l.includes('catch three wild Pokémon') ? 'Now, some practice. Head down into Sunmeadow Plains and train against wild Pokémon. Remember, only the first Pokémon you meet in each area can join you.' : l); return list.map(l => { const o = typeof l === 'string' ? { text: l } : { ...l }; if (o.face) o.face = faceOf(o.face); else if (o.who) o.face = ''; if (o.act) o.choices = o.choices.map(c => ({ ...c, fn: () => this.act(o.act, c.v) })); return o; }); }
+  act(a, v) { if (a === 'starter' && v === 'more') { this.moreStarters = true; return; } if (a === 'starter' && !this.s.starter) { const g = this.g; this.s.starter = v; const m = makeMon(v, 10); m.starter = true; m.maxHp = m.hp = Math.round(m.maxHp * 1.2); g.addMon(m); loadModel(v); g.audio.cry(v); g.audio.jingle('item'); g.after(1, () => g.ui.toast(`${m.name} joined your team!`, { icon: SPECIES[v].icon, kind: 'catch' })); } }
   async run(fn) { if (this.busy) return; this.busy = true; const gen = this.gen; try { await fn(); } catch (e) { console.error(e); } finally { if (gen === this.gen) { this.busy = false; this.endTalk(); } } }
   say(list, n) { return this.g.ui3.talk(this.lines(list), n ? { name: n.name, face: faceOf(n.def.model) } : {}); }
   ask(text, yes, no, n, pre = []) { return this.say([...pre, { text, choices: [{ t: yes, v: 1 }, { t: no, v: 0, cancel: 1 }] }], n); }
@@ -437,7 +462,8 @@ export class Adventure {
   talkTo(n) {
     return this.run(async () => {
       const g = this.g, s = this.s, d = n.def, t = this.step; this.beginTalk(n); g.audio.sfx('uiSelect'); this.event('talk');
-      if (t?.k === 'talk' && t.who === n.id) { await this.say(t.say, n); this.give(t.give); this.advance(); return; }
+      if (d.role === 'x4') return this.saga.talk(n);
+      if (t?.k === 'talk' && t.who === n.id) { if (this.x4 && t.say.some(l => l.act === 'starter')) { const i = t.say.findIndex(l => l.act === 'starter'); await this.say(t.say.slice(0, i + 1), n); if (this.moreStarters) { this.moreStarters = false; await this.saga.pickStarter(); } await this.say(t.say.slice(i + 1), n); } else await this.say(t.say, n); this.give(t.give); this.advance(); return; }
       if (t?.k === 'duel' && t.who === n.id) { if (await this.ask('Are you ready?', 'I’m ready!', 'Not yet', n, t.say)) await this.startTrainer(n, this.team(t.team, t.lv), { step: t }); return; }
       switch (d.role) {
         case 'trainer': return this.talkTrainer(n);
@@ -448,14 +474,14 @@ export class Adventure {
       }
       if (d.role === 'prof') { if (await this.ask(this.stageLine(d), 'What should I do next?', 'Goodbye', n)) await this.say([s.done ? `You’ve caught ${g.caughtCount} species and beaten ${Object.keys(s.beaten).length} trainers. The guardians welcome rematches at their lairs.` : `Your next step: ${this.objective()}. Check the map any time with {M}.`], n); return; }
       if (d.quest && this.sideState(d.quest) !== 'done') return this.talkQuest(n);
-      const line = this.stageLine(d);
-      await this.say(g.world.sky.isNight ? [d.night || 'Bit late to be wandering about, isn’t it?', line] : [line], n);
+      const line = this.stageLine(d), re = this.x4 && this.saga.react(n);
+      await this.say([...(g.world.sky.isNight ? [d.night || 'Bit late to be wandering about, isn’t it?', line] : [line]), ...(re ? [re] : [])], n);
     });
   }
   heal(n) { const g = this.g; g.healAll(); g.inv.poke = Math.max(g.inv.poke || 0, 5); g.audio.sfx('heal'); healFx(g.vfx, g.player.pos); if (n?.def.at) this.s.rest = n.def.at; this.event('heal'); g.save(); }
-  openShop(n) { const nx = STOCK.filter(s => s[2] > this.tier).sort((a, b) => a[2] - b[2])[0]; return this.g.ui3.shop({ title: n ? n.name + '’s Shop' : 'Shop', note: nx ? `New stock arrives in Chapter ${nx[2] + 1}.` : 'Every item is in stock!', cash: () => this.s.cash, stock: () => this.stock(), goods: () => this.goods(), buy: k => this.buy(k), sell: k => this.sell(k) }); }
+  openShop(n) { const nx = STOCK.filter(s => s[2] > this.tier && (!s[3] || this.g.x4on)).sort((a, b) => a[2] - b[2])[0]; return this.g.ui3.shop({ title: n ? n.name + '’s Shop' : 'Shop', note: nx ? `New stock arrives in Chapter ${nx[2] + 1}.` : 'Every item is in stock!', cash: () => this.s.cash, stock: () => this.stock(), goods: () => this.goods(), buy: k => this.buy(k), sell: k => this.sell(k) }); }
   async talkQuest(n) {
-    const id = n.def.quest, Q = SIDES[id], st = this.sideState(id), g = this.g;
+    const id = n.def.quest, Q = this.side(id), st = this.sideState(id), g = this.g;
     if (st === 'new') { if (await this.ask(`${Q.name}: ${Q.desc}. Reward ${money(Q.cash)}.`, 'I’ll do it!', 'Not now', n, [this.stageLine(n.def), ...Q.ask])) { this.s.q[id] = { base: Q.kind === 'ev' ? this.s.ev[Q.ev] || 0 : 0 }; g.audio.sfx('levelUp'); g.ui.toast(Q.name, { kind: 'level', label: 'New Quest' }); g.save(); } return; }
     if (st === 'active') return this.say([`${Q.desc}. You’re at ${Math.min(Q.goal, this.sideVal(id))} of ${Q.goal}. Keep it up!`], n);
     await this.say([Q.done], n); if (Q.kind === 'item') g.inv[Q.item] -= Q.goal; this.s.q[id].done = 1; g.audio.jingle('item'); this.give({ cash: Q.cash, items: Q.items }); g.giveExp(this.expFor(this.topLevel()) * 4, null); this.event('side'); g.save();
@@ -463,8 +489,14 @@ export class Adventure {
 
   // ------------------------------------------------------------ trainers
   get itemCd() { return TUNE.itemCd; }
-  team(ids, lv) { return ids.map((id, i) => { const l = lv + (i === ids.length - 1 ? 1 : 0) - (i === 0 && ids.length > 2 ? 1 : 0); return makeMon(formAt(sp(id), l), l); }); }
-  rivalTeam(id, lv) { const R = RIVAL_FIGHTS[id]; const ids = R.team.map(k => k === 'star' ? COUNTER[this.s.starter] || 'charizard' : k); ids.push(ids.shift()); return this.team(ids, lv || R.lv); }
+  team(ids, lv) {
+    const D = this.diff;
+    if (D.lv || D.team) { lv = Math.max(5, lv + D.lv); ids = ids.slice();
+      if (D.team < 0 && ids.length > 1) ids.splice(0, Math.min(ids.length - 1, -D.team));
+      if (D.team > 0) { const pool = (RESERVES[this.ch.reg] || RESERVES.valley).filter(id => SPECIES[id] && !ids.includes(id)); let h = [...ids.join('')].reduce((a, c) => a + c.charCodeAt(0), 0);
+        const n = Math.min(D.team, 6 - ids.length, this.tier === 0 ? 1 : 9); for (let i = 0; i < n && pool.length; i++) ids.unshift(pool.splice((h + i * 3) % pool.length, 1)[0]); } }
+    return ids.map((id, i) => { const l = lv + (i === ids.length - 1 ? 1 : 0) - (i === 0 && ids.length > 2 ? 1 : 0); return makeMon(formAt(sp(id), l), l); }); }
+  rivalTeam(id, lv) { if (this.x4) return this.saga.kaiTeam(id, lv); const R = RIVAL_FIGHTS[id]; const ids = R.team.map(k => k === 'star' ? COUNTER[this.s.starter] || 'charizard' : k); ids.push(ids.shift()); return this.team(ids, lv || R.lv); }
   canRematch(id) { const b = this.s.beaten[id]; return !!b && (this.s.done || this.s.free ? this.g.playTime - b.t > 300 : this.s.ch > b.ch); }
   async talkTrainer(n) {
     const d = n.def;
@@ -490,22 +522,24 @@ export class Adventure {
       if (sc > bs) { bs = sc; best = [ux, uz]; } }
     [dx, dz] = best;
     for (const c of [...g.creatures]) if (!c.sp.boss && !c.alpha && !c.guard && c.distTo(P.pos) < 45) g.removeCreature(c);
-    const T = this.fight = { name: n.name, npc: n, team, ...o, maxSwitch: o.rival ? 2 : 1, onSend: () => n.anim('throw', { dur: 0.9 }) };
-    const c = new Creature(g, team[0].id, team[0], P.pos.x + dx * 9, P.pos.z + dz * 9); c.trainer = T; c.noCatch = true; const early = this.tier === 0 ? 0.75 : this.tier === 1 && o.rival ? 0.85 : 1, tough = TUNE.trainerHp * (o.rival ? TUNE.rivalHp : o.step ? TUNE.duelHp : 1) * early;
-    c.tune = { out: TUNE.trainerOut * (o.rival ? TUNE.rivalOut : 1) * (this.tier === 0 ? 0.85 : 1), hit: TUNE.allyOut * 0.8 / tough, pace: o.rival ? 0.85 : 1 }; c.yaw = Math.atan2(-dx, -dz); c.sync(0); g.creatures.push(c);
+    const T = this.fight = { name: n.name, npc: n, team, ...o, maxSwitch: (o.rival ? 2 : 1) + this.diff.smart, pots: this.diff.pots + (this.diff.smart > 1 && (o.rival || o.boss) ? 1 : 0), onSend: () => n.anim('throw', { dur: 0.9 }) };
+    const c = new Creature(g, team[0].id, team[0], P.pos.x + dx * 9, P.pos.z + dz * 9); c.trainer = T; c.noCatch = true; const early = this.tier === 0 ? 0.75 : this.tier === 1 && o.rival ? 0.85 : 1, tough = TUNE.trainerHp * (o.rival ? TUNE.rivalHp : o.step ? TUNE.duelHp : o.hp || 1) * early * (this.diff.share || 1);
+    c.tune = { out: TUNE.trainerOut * (o.rival ? TUNE.rivalOut : o.out || 1) * (this.tier === 0 ? 0.85 : 1), hit: TUNE.allyOut * 0.8 / tough, pace: o.rival ? 0.85 : 1 }; c.yaw = Math.atan2(-dx, -dz); c.sync(0); g.creatures.push(c);
     n.state = 'fight'; n.goal = [P.pos.x + dx * 14 - dz * 2.5, P.pos.z + dz * 14 + dx * 2.5]; T.onSend(); sendOutFx(g.vfx, c.pos, 1.2);
     g.startBattle(c);
   }
   onFoeDown(b) {
     const e = b.enemy, g = this.g, T = e.trainer; if (!T) return false;
     g.battlesWon++; this.trainerKO(e); g.ally?.once('cheer');
-    const n = T.npc, lv = Math.max(...T.team.map(m => m.level)), prize = Math.round(lv * (T.rival ? 60 : 22) * (T.rematch ? 0.6 : 1) / 10) * 10;
+    const n = T.npc, lv = Math.max(...T.team.map(m => m.level)), prize = Math.round(lv * (T.rival ? 60 : 22) * (T.prize || 1) * (n.def.x4 ? 0.4 : 1) * (T.rematch ? 0.6 : 1) / 10) * 10;
     if (n.def.role === 'trainer') this.s.beaten[n.id] = { ch: this.s.ch, t: g.playTime, n: (this.s.beaten[n.id]?.n || 0) + 1 };
+    if (T.x4?.key && this.saga.runs.has(T.x4.key)) this.saga.s.pend = T.x4.key;
     if (T.step) this.s.won = T.step.id || 'duel'; // remembered in case the game is saved before the farewell ends
     this.earn(prize, true); this.event(T.rival ? 'rival' : 'trainer'); if (T.step && !T.rival) this.earn(prize, true);
     g.endBattle('win'); g.audio.jingle('trainerWin'); g.musicHold = 5; g.removeCreature(e); this.fight = null; n.state = 'idle'; n.goal = null;
     g.ui.toast(`You defeated ${T.name} and got ${money(prize)}!`, { kind: 'level', label: 'Victory' });
     this.run(async () => {
+      if (T.x4) { await this.delay(1.0); n.anim('lose', { dur: 1.5 }); await this.saga.won(T); g.save(); return; }
       await this.delay(1.0); n.anim('lose', { dur: 1.5 });
       await this.say(T.step ? T.step.win : T.rival ? ['Good battle! You never let up, do you?'] : [n.def.lose], n);
       if (T.step && this.step === T.step) { this.give(T.step.give); this.advance(); }
@@ -516,9 +550,9 @@ export class Adventure {
   }
   onBattleEnd(b, why) {
     const e = b.enemy; if (!this.on || !e.trainer || why === 'win') return;
-    const n = e.trainer.npc; this.g.removeCreature(e); n.state = 'idle'; n.cool = this.g.time + 12; n.place(n.home.x, n.home.z, n.homeYaw); this.fight = null;
+    const n = e.trainer.npc; this.g.removeCreature(e); n.state = 'idle'; n.cool = this.g.time + 12; n.place(n.home.x, n.home.z, n.homeYaw); this.fight = null; if (e.trainer.x4) this.saga.lost(e.trainer);
   }
-  onDefeat() { if (!this.on) return; this.s.losses++; const lost = Math.min(2000, Math.floor(this.s.cash * 0.05)); this.s.cash -= lost; }
+  onDefeat() { if (!this.on) return; this.s.losses++; if (this.lastKey && this.diff.relief) (this.s.tries ||= {})[this.lastKey] = (this.s.tries[this.lastKey] || 0) + 1; const lost = Math.min(2000, Math.floor(this.s.cash * 0.05)); this.s.cash -= lost; }
   restPoint() { if (!this.on || !this.s) return null; let at = this.s.rest;
     if (!at) { const P = this.g.player.pos; let bd = dist(P, L.camp.x, L.camp.z); for (const n of this.npcs) if (n.def.role === 'nurse' && n.def.at !== 'base' && (this.g.x.s.found[n.def.at] || this.s.found?.[n.def.at]) && this.isOpen(PLACES[n.def.at].reg)) { const d = dist(P, n.home.x, n.home.z); if (d < bd) { bd = d; at = n.def.at; } } }
     if (!at) return null; if (at === 'base') return [L.camp.x + 2, L.camp.z - 8]; const n = this.npcs.find(n => n.def.at === at && n.def.role === 'nurse'); return n ? this.freeNear(n.home.x + Math.sin(n.homeYaw) * 2.5, n.home.z + Math.cos(n.homeYaw) * 2.5) : null; }
@@ -542,8 +576,9 @@ export class Adventure {
   tuneFoe(c) {
     if (c.sp.boss || c.alpha) { const k = !this.on ? 1.3 : 1; c.tune = c.id === 'rayquaza' ? { in: TUNE.rayIn * k, out: TUNE.rayOut } : c.id === 'eternatus' ? { in: TUNE.finalIn * k, out: TUNE.finalOut } : { in: TUNE.bossIn * k / (BOSS_K[c.id]?.[0] || 1), out: TUNE.bossOut * (BOSS_K[c.id]?.[1] || 1) }; }
     else if (this.on && !c.tune) c.tune = c.legend ? { out: 0.85 } : { out: TUNE.wildOut, hit: TUNE.allyOut };
+    if (this.x4) this.saga.tune(c);
   }
-  bossLevel(id) { if (!this.on || !this.s) return null; const b = BOSS_LV[id]; return this.s.done ? clamp(this.topLevel() + 2, b, 80) : b; }
+  bossLevel(id) { if (!this.on || !this.s) return null; const b = BOSS_LV[id], o = this.diff.lv; return this.s.done ? clamp(this.topLevel() + 2 + o, b, 80) : b + o; }
   spawnFinal() {
     const X = this.g.x; this.finalA = X.alphas.find(a => a.id === 'eternatus'); if (this.finalA) return this.finalA;
     const e = ascentPath[ascentPath.length - 1];
@@ -551,6 +586,7 @@ export class Adventure {
   }
   // Returns the Pokémon awarded, or null for a rematch.
   onBoss(id, mon) {
+    if (this.x4 && this.saga.lastBoss) return this.saga.onBoss(id, mon);
     const g = this.g, s = this.s, again = !!s.bosses[id] && !!g.dex[id]?.caught; s.bosses[id] = 1; this.event('boss');
     g.giveExp(this.expFor(BOSS_LV[id]) * 6, null);
     if (again) { this.earn(5000, true); g.x.give('candy', 2); g.ui.toast(`Rematch won! ${money(5000)} and 2 × Rare Candy`, { kind: 'level', label: 'Reward', icon: GOODS.candy.icon }); } else this.earn(2000 + BOSS_LV[id] * 60);
@@ -561,7 +597,7 @@ export class Adventure {
   spawnRematches() {
     const g = this.g, X = g.x;
     for (const id in ALPHAS) if (!X.alphas.some(a => a.id === id)) { const S = SITES[SPECIES[id].alpha]; X.alphas.push({ id, x: S.x, z: S.z, y: getHeight(S.x, S.z), r: 16, c: null, entry: X.lm.entryAngle(S), ...ALPHAS[id] }); }
-    this.spawnFinal(); for (const a of X.alphas) { a.rematch = true; a.cool = g.time + 20; }
+    this.spawnFinal(); for (const a of X.alphas) { if (a.x4) continue; a.rematch = true; a.cool = g.time + 20; }
   }
   rematchTarget() { // postgame bosses wait to be challenged
     if (!this.s?.done) return null; const P = this.g.player.pos;
@@ -615,27 +651,31 @@ export class Adventure {
       }
       await this.delay(4.5);
       const ids = ['zygarde', 'mewtwo', 'giratina', 'articuno', 'groudon', 'rayquaza']; await Promise.all(ids.map(loadModel));
-      g.recall(true); P.clearMount(); P.place(S.x, S.z, 0); g.bossMoodTarget = 0; const sky = g.world.sky; sky.time = 17.2; sky.setWeather('clear', true); sky.envT = -99; this.music = 'credits'; g.audio.music('credits', { fade: 2 });
+      const E4 = this.x4 ? this.saga.endingDef() : null, glow = E4?.glow || 'gold';
+      g.recall(true); P.clearMount(); P.place(S.x, S.z, 0); g.bossMoodTarget = E4?.glow === 'red' ? 0.8 : 0; const sky = g.world.sky; sky.time = E4 ? E4.sky : 17.2; sky.setWeather('clear', true); sky.envT = -99; this.music = 'credits'; g.audio.music('credits', { fade: 2 });
       const ring = this.cutList = ids.map((id, i) => { const a = i / 6 * 6.283 + 0.52; const c = this.actor(id, id === 'rayquaza' ? 11 : 6.5, S.x + Math.sin(a) * 22, S.z + Math.cos(a) * 22); c.yaw = a + Math.PI; c.alt = id === 'articuno' || id === 'giratina' ? 2.5 : 0; c.sync(0); return c; });
-      const caps = [[0.3, 'The crimson storm breaks apart', ''], [5, 'The six guardians gather', 'Their long vigil is finally over'], [10.5, 'Clear skies over Skyreach', 'Thanks to one trainer and their Pokémon']];
+      if (glow === 'red') for (const c of ring) c.actor.setGlow(0xff2040, 0.9);
+      const caps = E4 ? E4.caps : [[0.3, 'The crimson storm breaks apart', ''], [5, 'The six guardians gather', 'Their long vigil is finally over'], [10.5, 'Clear skies over Skyreach', 'Thanks to one trainer and their Pokémon']];
       let shot = -1;
       await this.cutscene(16, (tt, dt, C) => {
         caps.forEach(([at, a, b], i) => { if (tt >= at && (C.i ?? -1) < i) { C.i = i; g.ui.caption(a, b); } });
-        ring.forEach((c, i) => { c.actor.update(dt); if (tt > 5.3 + i * 1.7 && !c.bowed) { c.bowed = 1; c.once('roar', { dur: 2 }); g.vfx.ringFx(V(c.pos.x, S.y + 0.2, c.pos.z), 'gold', 14, 1.2, 2); g.vfx.burst(c.center, 'gold', 40, { speed: 9, spr: SPR.star, stretch: 0, size: 0.7, life: 1.2 }); g.audio.cry(c.id, { volume: 0.4 }); } });
+        ring.forEach((c, i) => { c.actor.update(dt); if (tt > 5.3 + i * 1.7 && !c.bowed) { c.bowed = 1; c.once('roar', { dur: 2 }); g.vfx.ringFx(V(c.pos.x, S.y + 0.2, c.pos.z), glow, 14, 1.2, 2); g.vfx.burst(c.center, glow, 40, { speed: 9, spr: SPR.star, stretch: 0, size: 0.7, life: 1.2 }); g.audio.cry(c.id, { volume: 0.4 }); } });
         const k = tt < 5 ? 0 : tt < 10.5 ? 1 : 2, cut = k !== shot; shot = k; let pos, look;
         if (k === 0) { const a = 0.4 + tt * 0.08; pos = V(S.x + Math.sin(a) * 75, S.y + 45 - tt * 4, S.z + Math.cos(a) * 75); look = V(S.x, S.y + 4, S.z); }
         else if (k === 1) { const a = 0.52 + 0.25 + (tt - 5) * 0.6; pos = V(S.x + Math.sin(a) * 3, S.y + 6.5, S.z + Math.cos(a) * 3); look = V(S.x + Math.sin(a) * 22, S.y + 2.2, S.z + Math.cos(a) * 22); }
-        else { const u = tt - 10.5; if (cut) { P.gesture('cheer', 2.5); g.vfx.burst(V(S.x, S.y + 3, S.z), 'gold', 80, { speed: 14, spr: SPR.star, stretch: 0, size: 0.8, life: 1.5 }); } pos = V(S.x + 1.5, S.y + 1.6 + u * 1.6, S.z + 4.5 + u * 2.5); look = V(S.x, S.y + 1.3 + u * 0.8, S.z); }
+        else { const u = tt - 10.5; if (cut) { P.gesture('cheer', 2.5); g.vfx.burst(V(S.x, S.y + 3, S.z), glow, 80, { speed: 14, spr: SPR.star, stretch: 0, size: 0.8, life: 1.5 }); } pos = V(S.x + 1.5, S.y + 1.6 + u * 1.6, S.z + 4.5 + u * 2.5); look = V(S.x, S.y + 1.3 + u * 0.8, S.z); }
         g.cam.override = { pos, look, fov: 58, cut, k: 6 };
       }, true);
       this.creditsOn = 'hold';
-      await this.say([{ who: RIVAL, face: 'rival', text: 'You did it! You actually did it! I knew you would. Mostly.' }, { who: PROF, face: 'prof', text: '(Radio) Eternatus is calm and the guardians stand watch once more. All of Skyreach owes you its thanks.' }, { who: PROF, face: 'prof', text: 'From this day forward, you are the Champion of Skyreach!' }]);
+      if (E4) await this.saga.say(E4.say); else await this.say([{ who: RIVAL, face: 'rival', text: 'You did it! You actually did it! I knew you would. Mostly.' }, { who: PROF, face: 'prof', text: '(Radio) Eternatus is calm and the guardians stand watch once more. All of Skyreach owes you its thanks.' }, { who: PROF, face: 'prof', text: 'From this day forward, you are the Champion of Skyreach!' }]);
       this.advance(); g.inv.master = (g.inv.master || 0) + 1; g.save();
       const mins = Math.round(g.playTime / 60); g.ui.setLetterbox(false); this.creditsOn = true;
+      if (E4) await this.saga.endingCard();
       await g.ui3.credits(CREDITS, { team: g.party.map(m => ({ name: m.name, level: m.level, art: m.shiny && !SPECIES[m.id].base ? `assets/img/shiny/${m.id}.webp` : SPECIES[m.id].art })), line: `${g.caughtCount} species caught · ${Object.keys(this.s.beaten).length} trainers defeated · ${Math.floor(mins / 60)}h ${mins % 60}m played` });
-      await g.ui.fade(1, g.ui3.fast ? 0 : 500); this.creditsOn = false; this.dropCut(); this.music = null; g.cam.override = null;
+      await g.ui.fade(1, g.ui3.fast ? 0 : 500); this.creditsOn = false; g.bossMoodTarget = 0; this.dropCut(); this.music = null; g.cam.override = null;
       this.spawnRematches(); sky.time = 10; await g.x.warp(L.camp.x + 2, L.camp.z - 8, 0); this.safe = [P.pos.x, P.pos.z]; g.ui.showHud(true); g.ui.fade(0, 600); g.lockPointer(); g.save();
-      g.ui3.chapterCard('Postgame', 'Champion of Skyreach', 'Rematch the guardians and explore freely · You received a Master Ball');
+      this.saga.sync();
+      g.ui3.chapterCard('Postgame', E4 ? E4.name : 'Champion of Skyreach', E4 ? 'You received a Master Ball · A new story is about to begin' : 'Rematch the guardians and explore freely · You received a Master Ball');
     });
   }
 
@@ -647,8 +687,10 @@ export class Adventure {
   }
   interactable() {
     const g = this.g, P = g.player; if (!this.on || !this.s || g.battle || P.mountFly || P.mountWater || this.busy) return null; let best = null, bd = P.mount ? 4 : 3.3;
-    for (const n of this.npcs) { if (!n.actor || n.state !== 'idle') continue; const d = dist(P.pos, n.pos.x, n.pos.z) - (this.step?.who === n.id ? 0.8 : 0); if (d < bd && Math.abs(P.pos.y - n.pos.y) < 3) { bd = d; best = n; } }
+    for (const n of this.npcs) { if (!n.actor || n.state !== 'idle' || (n.def.role === 'x4' && !this.saga.canTalk(n))) continue; const d = dist(P.pos, n.pos.x, n.pos.z) - (this.step?.who === n.id ? 0.8 : 0); if (d < bd && Math.abs(P.pos.y - n.pos.y) < 3) { bd = d; best = n; } }
+    if (best?.def.role === 'x4') return { npc: best, label: this.saga.label(best), fn: () => this.talkTo(best) };
     if (best) return { npc: best, label: (best.def.role === 'trainer' && !this.s.beaten[best.id] ? 'Challenge ' : 'Talk to ') + best.name, fn: () => this.talkTo(best) };
+    if (this.x4) { const it = this.saga.interact(); if (it) return it; }
     if (P.mount) return null;
     const A = this.rematchTarget(); if (A) return { label: A.final ? 'Challenge a guardian' : `Rematch ${SPECIES[A.id].name}`, fn: () => this.challenge(A) };
     for (const f of this.items) if (f.mesh && Math.abs(f.x - P.pos.x) < 3 && dist(P.pos, f.x, f.z) < 3 && this.ripe(f)) return { label: 'Gather ' + itemName(f.k), fn: () => this.gather(f) };
@@ -663,7 +705,7 @@ export class Adventure {
     if (!this.on || !this.s || !this.safe) return; const g = this.g, P = g.player, cam = g.world.camera.position;
     if (this.creditsOn) { for (const c of this.cutList || []) c.actor.update(dt); if (this.creditsOn === true) { const a = g.time * 0.05; g.cam.override = { pos: V(L.summit.x + Math.sin(a) * 60, L.summit.y + 22, L.summit.z + Math.cos(a) * 60), look: V(L.summit.x, L.summit.y + 5, L.summit.z), fov: 55, k: 2 }; } return; }
     for (const w of this.walls) w.material.uniforms.uP.value.copy(P.pos);
-    const idle = g.mode === 'play' && !g.battle && !g.cine && !this.busy && !g.ui3.open && !g.ui.isOpen && !g.growth.busy && !g.captures.length && !g.throwing;
+    let idle = g.mode === 'play' && !g.battle && !g.cine && !this.busy && !g.ui3.open && !g.ui.isOpen && !g.growth.busy && !g.captures.length && !g.throwing;
     if (g.mode === 'play' && !g.cine && !g.battle) { // safety net behind the movement checks
       if (this.locked(P.pos.x, P.pos.z) || this.sealedArena(P.pos.x, P.pos.z)) { if (!this.locked(this.safe[0], this.safe[1])) { P.pos.x = this.safe[0]; P.pos.z = this.safe[1]; P.vel.x = P.vel.z = 0; if (!P.mountFly && !P.mountWater) P.pos.y = Math.max(g.groundAt(P.pos.x, P.pos.z), -1); } }
       else { this.safe[0] = P.pos.x; this.safe[1] = P.pos.z; } }
@@ -674,6 +716,8 @@ export class Adventure {
       if (slow || (n === this.rival && !n.off && !n.actor && d < range)) { if (!n.actor) { if (d < range && this.present(n)) { if (n.spot.n) { const p = g.world.sky.isNight ? n.spot.n : n.spot.p; n.place(p[0], p[1], n.homeYaw); } n.show(); } } else if (n.state === 'idle' && (d > range + 25 || (!this.present(n) && d > 25))) n.hide(); }
       if (n.actor) this.tickNpc(n, dt, d, idle);
     }
+    if (this.s.nuz) this.nuz.update(idle && !g.balls.length);
+    if (this.x4) { this.saga.update(dt, idle, slow); if (this.busy) idle = false; }
     const t = this.step;
     if (idle && t) {
       if (t.k === 'goto' && dist(P.pos, t.at[0], t.at[1]) < t.r) this.run(async () => { g.audio.jingle('item'); if (t.say) await this.say(t.say); this.give(t.give); this.advance(); });
@@ -717,10 +761,12 @@ export class Adventure {
       case 'talk': n.face(P.pos, dt); A.play('talk', 0.3); break;
       case 'fight': if (n.goal) { if (n.walk(n.goal[0], n.goal[1], 6, dt)) n.goal = null; } else { n.face(g.ally?.pos || P.pos, dt, 4); A.play('battle', 0.3); if (rand() < dt * 0.2) n.anim('order', { dur: 1 }); } break;
       default:
+        if (n.ctl) break;
+        if (def.tmp) { if (!this.busy && dist(n.pos, n.home.x, n.home.z) > 1) { n.walk(n.home.x, n.home.z, 3, dt); break; } if (d < 30) n.face(P.pos, dt, 4); A.play('idle'); break; }
         if (def.role === 'trainer') {
           if (dist(n.pos, n.home.x, n.home.z) > 0.3) { if (this.busy) { A.play('idle'); n.face(P.pos, dt); } else if (d > 60) n.place(n.home.x, n.home.z, n.homeYaw); else n.walk(n.home.x, n.home.z, 2.2, dt); break; }
           A.play('idle'); n.yaw = dampAngle(n.yaw, n.homeYaw + Math.sin(g.time * 0.4 + n.i) * 0.5, 2, dt);
-          if (idle && d < 14 && !this.s.beaten[n.id] && !this.noAggro && g.time > n.cool && !P.mountFly && !P.mountWater && Math.abs(P.pos.y - n.pos.y) < 5 && g.canFight() && this.allows(def)) {
+          if (idle && d < 14 && !this.s.beaten[n.id] && !this.noAggro && !this.saga.piece && g.time > n.cool && !P.mountFly && !P.mountWater && Math.abs(P.pos.y - n.pos.y) < 5 && g.canFight() && this.allows(def)) {
             if (d < 7 || Math.abs(wrapAngle(Math.atan2(P.pos.x - n.pos.x, P.pos.z - n.pos.z) - n.yaw)) < 1.4) this.alert(n); }
           break;
         }
@@ -743,7 +789,7 @@ export class Adventure {
   hollowSpot() { const n = this.byId.nurse5; return this.freeNear(n.home.x + Math.sin(n.homeYaw) * 3, n.home.z + Math.cos(n.homeYaw) * 3); }
   // ------------------------------------------------------------ presentation
   musicFor() {
-    if (this.music) return this.music; const g = this.g, P = g.player.pos; let want = null;
+    if (this.music) return this.music; const g = this.g, P = g.player.pos; let want = null; if (this.x4) { const m = this.saga.musicHere(); if (m) return m; }
     for (const id in PLACES) { const S = SITES[PLACES[id].site] || (id === 'hollow' ? PLACES[id] : null); if (S && dist(P, S.x, S.z) < S.r + (this.curMusic === 'village' ? 25 : 10)) { want = 'village'; break; } }
     if (!want) want = (BIOMES[this.curMusic] && biomeAt(P.x, P.z, 0.3) === this.curMusic ? this.curMusic : biomeAt(P.x, P.z, 0.6)) || (g.world.sky.isNight ? 'night' : 'explore');
     if (want === this.curMusic) { this.wantM = null; return want; }
@@ -753,37 +799,40 @@ export class Adventure {
   }
   hud() {
     const g = this.g, u = g.ui3, P = g.player, t = this.step;
-    u.setWallet(this.s.cash); u.setHead(this.s.done ? 'Postgame' : `Ch. ${this.s.ch + 1} · ${this.ch.title}`);
+    u.setWallet(this.s.cash); u.setHead((this.x4 && this.saga.head()) || (this.s.done ? 'Postgame' : `Ch. ${this.s.ch + 1} · ${this.ch.title}`));
     let tip = g.battle ? null : t?.tip; if (t?.k === 'goto' && P.mountWater) tip = null;
     if (!tip && !g.battle && !P.mount && this.s.mounts.arcanine && !g.flags.rode) tip = 'Press [E] to ride Arcanine and hold [Shift] to gallop.';
     if (!tip && !g.battle && !P.mount && this.s.mounts.corviknight && !g.flags.flew) tip = 'Press [V] to take flight on Corviknight!';
-    u.setTip(tip);
-    if ((this.subT = (this.subT || 0) - 1) <= 0) { this.subT = 20; const l = []; const tr = t && g.x.tracked(); if (tr) l.push(tr);
-      for (const id in this.s.q) { const st = this.sideState(id), Q = SIDES[id]; if (st === 'done' || l.length >= 3) continue; l.push(st === 'ready' ? `Return to ${CAST.find(c => c.quest === id).name}` : `${Q.desc} (${Math.min(Q.goal, this.sideVal(id))}/${Q.goal})`); } u.setSub(l); }
+    u.setTip(u.chapter.hidden ? tip : null);
+    if ((this.subT = (this.subT || 0) - 1) <= 0) { this.subT = 20; const l = this.x4 ? this.saga.subs() : []; const tr = t && g.x.tracked(); if (tr) l.push(tr);
+      for (const id in this.s.q) { const st = this.sideState(id), Q = this.side(id); if (st === 'done' || l.length >= 3) continue; l.push(st === 'ready' ? `Return to ${CAST.find(c => c.quest === id).name}` : `${Q.desc} (${Math.min(Q.goal, this.sideVal(id))}/${Q.goal})`); } u.setSub(l); if (this.s.nuz) u.setChip(this.nuz.chip()); }
     const marks = [];
     if (!g.battle) {
       for (const n of this.npcs) { if (!n.actor) continue; const d = dist(P.pos, n.pos.x, n.pos.z); let k = 'none', gl = '';
         if (n.alertT > 0) { k = 'alert'; gl = '!'; }
+        else if (n.def.role === 'x4') { const m = this.saga.markFor(n, d); if (m) [k, gl] = m; }
         else if (((t?.k === 'talk' || t?.k === 'duel') && t.who === n.id) || (t?.k === 'rival' && n === this.rival)) { k = 'main'; gl = '!'; }
         else if (d < 40) { const q = n.def.quest && this.sideState(n.def.quest); if (q === 'new') { k = 'side'; gl = '!'; } else if (q === 'ready') { k = 'side'; gl = '?'; } else if (n.def.role === 'nurse') { k = 'heal'; gl = '+'; } else if (n.def.role === 'shop') { k = 'shop'; gl = '₽'; } else if (n.def.role === 'trainer' && d < 20 && this.canRematch(n.id)) { k = 'foe'; gl = 'VS'; } }
         if (!gl && d > 8) continue;
         const s = g.toScreen(_a.set(n.pos.x, n.pos.y + n.h + 0.3, n.pos.z)); if (s.vis) marks.push({ x: s.x, y: s.y, k, g: gl, t: d < 10 ? n.name : k === 'main' && d > 25 ? Math.round(d) + 'm' : '' }); }
-      const tg = this.guide(); if (tg && !(t.who && this.byId[t.who].actor) && !(t.k === 'rival' && this.rival.actor)) { const d = dist(P.pos, tg.x, tg.z); if (d > 10) { const s = g.toScreen(_a.set(tg.x, groundY(tg.x, tg.z) + 4 + d * 0.04, tg.z)); if (s.vis) marks.push({ x: s.x, y: clamp(s.y, 90, innerHeight - 120), k: 'goal', g: '!', t: Math.round(d) + 'm' }); } }
+      if (this.x4) this.saga.marks(marks);
+      const tg = this.guide(); if (tg && !(t.who && this.byId[t.who]?.actor) && !(t.x4 && this.saga.runs.get(t.key)?.n?.actor) && !(t.k === 'rival' && this.rival.actor)) { const d = dist(P.pos, tg.x, tg.z); if (d > 10) { const s = g.toScreen(_a.set(tg.x, groundY(tg.x, tg.z) + 4 + d * 0.04, tg.z)); if (s.vis) marks.push({ x: s.x, y: clamp(s.y, 90, innerHeight - 120), k: 'goal', g: '!', t: Math.round(d) + 'm' }); } }
     }
     u.setMarks(marks);
   }
   guide() { const t = this.step; if (!t) return null; if (this.roaming()) { const P = this.g.player.pos; if (t.at ? dist(P, t.at[0], t.at[1]) < 70 : regAt(P.x, P.z) === this.ch.reg) return null; } return this.target(); }
   mapPois(uv) {
-    const out = [], t = this.step, tg = this.target();
+    const out = [], t = this.step, tg = this.target(); if (this.x4) out.push(...this.saga.pois(uv));
     if (t && tg) out.push({ ...uv(tg), label: (this.roaming() ? 'Hunting grounds' : 'Current objective'), kind: 'goal', found: true, desc: this.objective() });
     if (t?.k === 'cores') for (const o of this.cores) if (o !== tg) out.push({ ...uv(o), label: t.mode === 'scout' ? 'Clue' : t.mode === 'rift' ? 'Storm Rift' : 'Storm Core', kind: 'goal', found: true, desc: this.objective() });
     if (this.s.found?.hollow) out.push({ ...uv(PLACES.hollow), id: 'hollow', label: 'Lantern Rest', kind: 'camp', found: true, travel: true, desc: 'A lantern-lit refuge among the graves of Gloomhollow.' });
     for (const c of CAST) if (c.quest) { const st = this.sideState(c.quest), n = this.byId[c.id]; if ((st === 'ready' || (st === 'new' && (c.at === 'base' || this.g.x.s.found[c.at] || dist(this.g.player.pos, n.pos.x, n.pos.z) < 150))) && this.isOpen(PLACES[c.at].reg)) out.push({ ...uv(n.pos), label: c.name, kind: 'side', minor: true, found: true, desc: (st === 'ready' ? 'Quest complete: ' : 'Has a request: ') + SIDES[c.quest].name }); }
     return out;
   }
-  journal() {
+  journal() { const J = this.journal3(); return this.x4 ? this.saga.journal(J) : J; }
+  journal3() {
     const s = this.s, c = this.ch;
-    return { cash: s.cash, story: { head: s.done ? 'Postgame' : `Chapter ${s.ch + 1} of ${CHAPTERS.length}`, title: s.done ? 'Champion of Skyreach' : c.title, text: s.done ? 'Skyreach is at peace. Visit any guardian’s lair for a rematch, challenge trainers again, or finish your Pokédex.' : c.intro, now: this.objective(), n: CHAPTERS.length, at: s.done ? CHAPTERS.length : s.ch },
-      sides: Object.keys(s.q).map(id => { const Q = SIDES[id], st = this.sideState(id), who = CAST.find(c => c.quest === id); return { id: 'side_' + id, side: true, name: Q.name, desc: st === 'ready' ? `Done! Return to ${who.name} in ${PLACES[who.at].name}.` : `${Q.desc} · ${who.name}, ${PLACES[who.at].name} · ${money(Q.cash)}`, goal: Q.goal, val: st === 'done' ? Q.goal : Math.max(0, Math.min(Q.goal, this.sideVal(id))), done: st === 'done', reward: Q.items }; }) };
+    return { cash: s.cash, x4: s.nuz ? this.nuz.journal() : null, diffNote: this.diff.cap && !s.done ? `Level cap Lv. ${this.levelCap()} · ${this.diff.items} heals per fight` : this.diff.items ? `${this.diff.items} heals per fight · clever trainers` : this.diff === DIFFS.easy ? 'Gentler foes, smaller teams' : 'The standard adventure', story: { head: s.done ? 'Postgame' : `Chapter ${s.ch + 1} of ${CHAPTERS.length}`, title: s.done ? 'Champion of Skyreach' : c.title, text: s.done ? 'Skyreach is at peace. Visit any guardian’s lair for a rematch, challenge trainers again, or finish your Pokédex.' : c.intro, now: this.objective(), n: CHAPTERS.length, at: s.done ? CHAPTERS.length : s.ch },
+      sides: Object.keys(s.q).map(id => { const Q = this.side(id), st = this.sideState(id), who = CAST.find(c => c.quest === id); return { id: 'side_' + id, side: true, name: Q.name, desc: st === 'ready' ? `Done! Return to ${who.name} in ${PLACES[who.at].name}.` : `${Q.desc} · ${who.name}, ${PLACES[who.at].name} · ${money(Q.cash)}`, goal: Q.goal, val: st === 'done' ? Q.goal : Math.max(0, Math.min(Q.goal, this.sideVal(id))), done: st === 'done', reward: Q.items }; }) };
   }
 }

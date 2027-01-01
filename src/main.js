@@ -2,17 +2,29 @@ import { Game } from './game.js';
 import { Demo } from './demo.js';
 import { installDebug } from './debug.js';
 import { detectQuality, QUALITIES } from './quality.js';
+import { guardImages, guardGame } from './recover.js';
+import { useScore4 } from './audio.js';
 
 const game = new Game(document.getElementById('game'), document.getElementById('ui'));
-window.game = game;
+window.game = game; guardImages(); guardGame(game);
 {
   // Real play runs the story campaign. Bare ?play=1, the classic jump links and the demo stay in free-roam sandbox mode.
   const q = game.params, jump = q.get('jump'), legacy = q.get('autoplay') === '1' || (q.get('play') === '1' && q.get('story') !== '1') || q.get('classic') === '1';
   game.storyMode = !legacy && !jump;
   game.stream = game.storyMode;
+  useScore4(!legacy && q.get('x4') !== '0');
   if (!legacy && (!jump || game.params.get('quality') === null)) {
     let saved = null; try { saved = localStorage.getItem('skyreach-quality'); } catch {}
-    if (!q.get('quality')) { game.settings.quality = QUALITIES.includes(saved) ? saved : detectQuality(game.world.renderer); if (game.settings.quality !== 'high') game.world.setQuality(game.settings.quality); }
+    if (!q.get('quality')) {
+      game.settings.quality = QUALITIES.includes(saved) ? saved : detectQuality(game.world.renderer);
+      // On patch.gg the host may ask for lighter graphics. A preset the player picked wins.
+      const host = window.patch, lower = () => { const h = QUALITIES.indexOf(host?.quality); return h > QUALITIES.indexOf(game.settings.quality) ? host.quality : null; };
+      if (!QUALITIES.includes(saved) && host) {
+        game.settings.quality = lower() || game.settings.quality;
+        host.addEventListener?.('qualitychange', () => { let own = null; try { own = localStorage.getItem('skyreach-quality'); } catch {} const l = !own && lower(); if (l) { game.settings.quality = l; game.world.setQuality(l); } });
+      }
+      if (game.settings.quality !== 'high') game.world.setQuality(game.settings.quality);
+    }
     game.remember = !jump && q.get('play') !== '1';
   }
 }
@@ -33,4 +45,4 @@ game.init().then(() => {
   else if (q.get('play') === '1') { game.noSave = q.get('save') !== '1'; game.noLock = q.get('lock') !== '1'; game.start('new'); }
   else game.toTitle();
   window.ready = true;
-}).catch(e => { console.error(e); const el = document.getElementById('err'); el.style.display = 'block'; el.textContent = 'Failed to start: ' + e.message; window.failed = String(e.stack || e); });
+}).catch(e => { console.error(e); window.failed = String(e.stack || e); if (window.recover) window.recover('The game couldn’t start', 'Failed to start: ' + e.message, true); else { const el = document.getElementById('err'); el.style.display = 'block'; el.textContent = 'Failed to start: ' + e.message; } });

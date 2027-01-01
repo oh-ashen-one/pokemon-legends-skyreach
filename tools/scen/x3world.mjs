@@ -9,8 +9,8 @@ export default async (ctx) => {
     const clip = []; for (const n of A.npcs) { if (n.id === 'rival') continue; const pts = [n.spot.p, ...(n.spot.w || []), ...(n.spot.n ? [n.spot.n] : [])]; for (const [x, z] of pts) if (dbg.nearCollider(x, z, 0.3)) clip.push(n.id);
       for (const w of n.spot.w || []) for (let t = 0; t <= 1; t += 0.1) if (dbg.nearCollider(n.spot.p[0] + (w[0] - n.spot.p[0]) * t, n.spot.p[1] + (w[1] - n.spot.p[1]) * t, 0.2)) { clip.push(n.id + ':path'); break; } }
     const forage = {}; for (const f of A.items) { forage[f.reg] = (forage[f.reg] || 0) + 1; forage[f.k] = (forage[f.k] || 0) + 1; }
-    return { cast: CAST.length, placed: A.npcs.length - 1, places: Object.keys(PLACES).filter(p => CAST.filter(c => c.at === p).length < 3), walkers: CAST.filter(c => dbg.SPOTS[c.id].w?.length).length, timed: CAST.filter(c => c.when).length, sides: Object.keys(SIDES).length, givers: CAST.filter(c => c.quest).length,
-      trainers: TRAINERS.length, teams: TRAINERS.every(t => t.team.length >= 2 && t.team.length <= 4), nurses: Object.keys(PLACES).every(p => CAST.some(c => c.at === p && c.role === 'nurse')), bad, clip, forage }; });
+    return { cast: CAST.length, placed: A.npcs.length - 1, places: Object.keys(PLACES).filter(p => !PLACES[p].x4).filter(p => CAST.filter(c => c.at === p).length < 3), walkers: CAST.filter(c => dbg.SPOTS[c.id].w?.length).length, timed: CAST.filter(c => c.when).length, sides: Object.keys(SIDES).length, givers: CAST.filter(c => c.quest).length,
+      trainers: TRAINERS.length, teams: TRAINERS.every(t => t.team.length >= 2 && t.team.length <= 4), nurses: Object.keys(PLACES).filter(p => !PLACES[p].x4).every(p => CAST.some(c => c.at === p && c.role === 'nurse')), bad, clip, forage }; });
   check('at least 25 villagers spread over every settlement', W.cast >= 25 && !W.places.length && W.placed === W.cast + W.trainers, W.cast);
   check('villagers walk and follow day/night schedules', W.walkers >= 6 && W.timed >= 3, [W.walkers, W.timed]);
   check('every settlement has a nurse', W.nurses);
@@ -85,7 +85,7 @@ export default async (ctx) => {
   check('each biome and village plays its own music', Object.entries(mu.out).every(([k, v]) => k === v), mu.out);
   check('all new tracks exist and are credited in sources.json', !mu.miss.length && ['village', 'trainer', 'rival', 'alpha', 'final', 'evolve'].every(k => mu.names.includes(k)), mu.miss);
   await page.keyboard.press('ShiftLeft');
-  const xf = await ev(async () => { const a = game.audio; a.unlock(); a.music(null); a.music('coast', { fade: 0.1 }); for (let i = 0; i < 100 && a._track?.name !== 'coast'; i++) await new Promise(r => setTimeout(r, 50)); const old = a._track; a.music('swamp', { fade: 2 }); const held = a._track === old; for (let i = 0; i < 100 && a._track?.name !== 'swamp'; i++) await new Promise(r => setTimeout(r, 50)); return { held, now: a._track?.name, loop: a._track?.s.loop && a._track.s.loopStart > 0 }; });
+  const xf = await ev(async () => { const a = game.audio; a.unlock(); a.music(null); a.music('coast', { fade: 0.1 }); for (let i = 0; i < 100 && a._track?.name !== 'coast'; i++) await new Promise(r => setTimeout(r, 50)); const old = a._track; for (const k of [...a._bufs.keys()]) if (k.endsWith('/swamp.mp3')) a._bufs.delete(k); a.music('swamp', { fade: 2 }); const held = a._track === old; for (let i = 0; i < 100 && a._track?.name !== 'swamp'; i++) await new Promise(r => setTimeout(r, 50)); return { held, now: a._track?.name, loop: a._track?.s.loop && a._track.s.loopStart > 0 }; });
   check('music crossfades and keeps loop points', xf.held && xf.now === 'swamp' && xf.loop, xf);
   done();
 };

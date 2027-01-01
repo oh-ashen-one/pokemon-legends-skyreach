@@ -1,9 +1,16 @@
 import dex from './dexdata.json';
 import roster from './roster.json';
 import roster3 from './roster3.json';
-import EVOS from './evos.json';
-import LEARN from './learnsets.json';
-export { EVOS, LEARN };
+import EVOS3 from './evos.json';
+import LEARN3 from './learnsets.json';
+import roster4 from './roster4.json';
+import EVOS4 from './evos4.json';
+import LEARN4 from './learnsets4.json';
+// The original evolutions stay first so they keep priority.
+const EVOS_ALL = { ...EVOS3 }; for (const f in EVOS4) EVOS_ALL[f] = [...(EVOS3[f] || []), ...EVOS4[f].map(e => ({ ...e, x4: 1 }))];
+const EVOS = { ...EVOS3 };
+const LEARN = { ...LEARN4, ...LEARN3 };
+export { EVOS, LEARN, EVOS4 };
 import { MOVES2, MOVE_EXTRA } from './moves2.js';
 
 export const TYPE_COLORS = {
@@ -154,12 +161,22 @@ for (const id of EVO_IDS) {
   const when = r.time === 'd' ? 'day' : r.time === 'n' ? 'night' : '';
   SPECIES[id] = { id, ...r, also, boss: false, gen3: true, levels: r.final ? [55, 55] : [Math.max(6, G.lv[0] - 3 + R.lv), G.lv[1] - 3 + R.lv], catch: r.final ? R.catch : R.catch + 0.06, night: r.time === 'n', habitat: r.final ? 'Above Skyreach Summit' : [G.name, ...also.map(b => REGIONS[b].name)].join(', ') + (when ? ` (${when})` : ''), art: `assets/img/art/${id}.webp`, icon: `assets/img/icon/${id}.webp` };
 }
-export const PREVO = {}; for (const f in EVOS) for (const e of EVOS[f]) PREVO[e.to] = { from: f, ...e };
+// The 250 species of the second expansion.
+export const X4_IDS = Object.keys(roster4);
+const WXN = { rain: 'rain', storm: 'storms', fog: 'fog', cloudy: 'cloudy skies', clear: 'clear skies' };
+for (const id of X4_IDS) {
+  const r = roster4[id], R = RARITY[r.rarity], G = REGIONS[r.biome], also = (r.also || []).filter(b => REGIONS[b] && b !== r.biome);
+  const when = [r.time === 'd' ? 'day' : r.time === 'n' ? 'night' : '', r.wx ? 'often in ' + (WXN[r.wx] || r.wx) : ''].filter(Boolean).join(', ');
+  SPECIES[id] = { id, ...r, also, boss: false, gen4: true, levels: r.rarity === 'l' ? [55, 60] : [Math.max(6, G.lv[0] - 3 + R.lv), G.lv[1] - 3 + R.lv], catch: r.rarity === 'l' ? R.catch : R.catch + 0.04, night: r.time === 'n', habitat: [G.name, ...also.map(b => REGIONS[b].name)].join(', ') + (when ? ` (${when})` : ''), art: `assets/img/art/${id}.webp`, icon: `assets/img/icon/${id}.webp` };
+}
+export const PREVO = {}; const linkPrevo = () => { for (const k in PREVO) delete PREVO[k]; for (const f in EVOS) for (const e of EVOS[f]) PREVO[e.to] = { from: f, ...e }; }; linkPrevo();
 export const evoRoot = id => { while (PREVO[id]) id = PREVO[id].from; return id; };
 export const evoText = e => e.stone ? `${e.stone[0].toUpperCase() + e.stone.slice(1)} Stone` : `Lv. ${e.lv}${e.time ? (e.time === 'd' ? ' by day' : ' at night') : ''}`;
 export function evoLine(id) { const out = []; const walk = (k, e, d) => { out.push({ id: k, e, d }); for (const n of EVOS[k] || []) walk(n.to, n, d + 1); }; walk(evoRoot(id), null, 0); return out.length > 1 ? out : []; }
 // The form a species would have at a given level, walking back down its line.
-export function formAt(id, lv) { while (PREVO[id] && lv < (PREVO[id].lv || 24)) id = PREVO[id].from; return id; }
+export function formAt(id, lv) {
+  // Classic sessions keep the original lines; babies like Pichu never replace a grown partner.
+  while (PREVO[id] && lv < (PREVO[id].lv || 24)) { const p = PREVO[id]; if (p.x4 && !SPECIES[id].gen4 && (!RULES.x4 || p.lv <= 12)) break; id = p.from; } return id; }
 export const learnable = (id, lv) => { const out = []; for (let k = id; k; k = PREVO[k]?.from) for (const [l, m] of LEARN[k] || []) if (l <= lv && MOVES[m] && !out.includes(m)) out.push(m); return out; };
 export function movesAt(id, lv) {
   const L = (LEARN[id] || []).filter(([l, m]) => l <= lv && MOVES[m]).map(e => e[1]); if (L.length < 4) return SPECIES[id].moves.slice();
@@ -167,8 +184,19 @@ export function movesAt(id, lv) {
   for (let i = L.length - 1; i >= 0 && pick.length < 4; i--) if (!pick.includes(L[i])) pick.push(L[i]);
   return pick.sort((a, b) => MOVES[a].power - MOVES[b].power);
 }
-export const RULES = { story: false };
-export const DEX_ORDER = Object.keys(SPECIES).sort((a, b) => SPECIES[a].dex - SPECIES[b].dex);
+export const RULES = { story: false, x4: false };
+const byDex = (a, b) => SPECIES[a].dex - SPECIES[b].dex;
+export const ALL_IDS = Object.keys(SPECIES).sort(byDex);
+const DEX3 = ALL_IDS.filter(id => !SPECIES[id].gen4);
+export const DEX_ORDER = DEX3.slice();
+// Switch between the classic roster and the expanded one. Tables change in place so every holder sees it.
+export function setX4(on) {
+  on = !!on; if (RULES.x4 === on) return; RULES.x4 = on;
+  for (const k in EVOS) delete EVOS[k]; Object.assign(EVOS, on ? EVOS_ALL : EVOS3); linkPrevo();
+  DEX_ORDER.length = 0; DEX_ORDER.push(...(on ? ALL_IDS : DEX3));
+  STONES.length = 0; STONES.push(...(on ? STONES4 : STONES3));
+  for (const s of STONES4) GOODS['st_' + s].desc = stoneDesc(s);
+}
 
 export function makeMon(id, level, shiny = false) {
   const s = SPECIES[id];
@@ -202,9 +230,11 @@ export const GOODS = {
   shard: { name: 'Star Shard', icon: 'assets/img/star-piece.png', cat: 'Treasures', desc: 'A hidden fragment of a fallen star. Collect them to earn rewards.' },
 };
 // Campaign goods: evolution stones, foraged berries, and treasures to sell.
-export const STONES = ['fire', 'water', 'thunder', 'leaf', 'ice', 'shiny', 'dusk', 'dawn'];
+const STONES3 = ['fire', 'water', 'thunder', 'leaf', 'ice', 'shiny', 'dusk', 'dawn'], STONES4 = [...STONES3, ...['moon', 'sun'].filter(s => Object.values(EVOS4).flat().some(e => e.stone === s))];
+export const STONES = STONES3.slice();
+const stoneDesc = s => `A peculiar stone that makes certain Pokémon evolve: ${(l => l.length > 6 ? l.slice(0, 6).join(', ') + ` and ${l.length - 6} more` : l.join(', '))(Object.entries(EVOS).filter(([, l]) => l.some(e => e.stone === s)).map(([f]) => SPECIES[f].name))}.`;
 const cap1 = s => s[0].toUpperCase() + s.slice(1);
-for (const s of STONES) GOODS['st_' + s] = { name: cap1(s) + ' Stone', icon: `assets/img/${s}-stone.png`, cat: 'Evolution Stones', stone: s, desc: `A peculiar stone that makes certain Pokémon evolve: ${Object.entries(EVOS).filter(([, l]) => l.some(e => e.stone === s)).map(([f]) => SPECIES[f].name).join(', ')}.`, use: m => m.hp > 0 && !!EVOS[m.id]?.some(e => e.stone === s) };
+for (const s of STONES4) GOODS['st_' + s] = { name: cap1(s) + ' Stone', icon: `assets/img/${s}-stone.png`, cat: 'Evolution Stones', stone: s, desc: stoneDesc(s), use: m => m.hp > 0 && !!EVOS[m.id]?.some(e => e.stone === s) };
 const G3 = (k, name, img, cat, sell, desc, extra = {}) => GOODS[k] = { name, icon: `assets/img/${img}.png`, cat, sell, desc, ...extra };
 G3('oran', 'Oran Berry', 'oran-berry', 'Berries', 40, 'A tart blue berry. Restores 25% of one Pokémon’s HP.', { heal: 0.25, use: m => m.hp > 0 && m.hp < m.maxHp });
 G3('sitrus', 'Sitrus Berry', 'sitrus-berry', 'Berries', 120, 'A juicy berry. Restores 45% of one Pokémon’s HP.', { heal: 0.45, use: m => m.hp > 0 && m.hp < m.maxHp });

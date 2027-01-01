@@ -1,0 +1,96 @@
+{
+ "secs": 8,
+ "date": "2027-01-01T22:13:04.322Z",
+ "scenes": [
+  {
+   "name": "Town (Mirrorvale)",
+   "id": "town",
+   "avg": 60,
+   "low1": 59.5,
+   "calls": 535,
+   "res": "1920x1080",
+   "models": 76
+  },
+  {
+   "name": "Forest town (Thornwick)",
+   "id": "thornwick",
+   "avg": 60,
+   "low1": 59.5,
+   "calls": 453,
+   "res": "1920x1080",
+   "models": 98
+  },
+  {
+   "name": "Wild spawns in Whisperwood",
+   "id": "wild",
+   "avg": 60,
+   "low1": 59.5,
+   "calls": 385,
+   "res": "1920x1080",
+   "models": 108
+  },
+  {
+   "name": "Cult hideout",
+   "id": "hideout",
+   "avg": 59.9,
+   "low1": 49.7,
+   "calls": 353,
+   "res": "1920x1080",
+   "models": 108
+  },
+  {
+   "name": "Double battle with Kai",
+   "id": "doubles",
+   "avg": 59.3,
+   "low1": 27.2,
+   "calls": 250,
+   "res": "1920x1080",
+   "models": 127
+  },
+  {
+   "name": "Legendary raid",
+   "id": "raid",
+   "avg": 60,
+   "low1": 59.5,
+   "calls": 725,
+   "res": "1920x1080",
+   "models": 135
+  },
+  {
+   "name": "Avalanche",
+   "id": "avalanche",
+   "avg": 59.9,
+   "low1": 49.8,
+   "calls": 513,
+   "res": "1920x1080",
+   "models": 112
+  },
+  {
+   "name": "Lugia boss fight",
+   "id": "lugia",
+   "avg": 60,
+   "low1": 59.5,
+   "calls": 862,
+   "res": "1920x1080",
+   "models": 127
+  },
+  {
+   "name": "Zamazenta boss fight",
+   "id": "zamazenta",
+   "avg": 60,
+   "low1": 59.5,
+   "calls": 458,
+   "res": "1920x1080",
+   "models": 145
+  },
+  {
+   "name": "Arceus boss fight",
+   "id": "arceus",
+   "avg": 60,
+   "low1": 59.5,
+   "calls": 360,
+   "res": "1920x1080",
+   "models": 122
+  }
+ ]
+}

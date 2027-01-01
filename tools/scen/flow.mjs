@@ -8,6 +8,8 @@ export default async ({ page, ev, shot, adv }) => {
   check('title music playing', await ev(() => game.audio._track?.name === 'title'), await ev(() => game.audio._track?.name));
   await page.keyboard.press('ArrowDown'); await page.keyboard.press('Enter'); await shot('f3_controls', 600);
   await page.keyboard.press('Escape'); await page.keyboard.press('ArrowUp'); await page.keyboard.press('Enter');
+  // Updated for difficulty levels: confirm the default setup.
+  await page.waitForTimeout(200); await page.keyboard.press('Enter');
   await page.waitForTimeout(2500);
   // Updated for the campaign: a new game now opens with a short establishing shot, which Enter skips.
   if (await ev(() => !!game.cine)) { await page.keyboard.press('Enter'); await page.waitForTimeout(600); }

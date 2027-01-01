@@ -11,7 +11,7 @@ await withBrowser(async ({ page, url, errors, ctx }) => {
   const urls = {}; cdp.on('Network.responseReceived', e => urls[e.requestId] = e.response.url); cdp.on('Network.loadingFinished', e => { if (!urls[e.requestId]?.startsWith('http')) return; bytes += e.encodedDataLength; files.push([urls[e.requestId], e.encodedDataLength]); });
   await page.addInitScript(() => { window.prog = []; new MutationObserver(() => { const t = document.querySelector('.lp')?.textContent; if (t && prog[prog.length - 1] !== t) prog.push(t); }).observe(document, { subtree: true, childList: true, characterData: true }); });
   await page.goto(url + '/'); await waitReady(page, errors);
-  await page.keyboard.press('Enter'); await page.waitForTimeout(300); await page.keyboard.press('Enter'); await waitReady(page, errors, 'game.mode==="play"'); await page.waitForTimeout(1300); await page.keyboard.press('Enter'); await page.waitForTimeout(200);
+  await page.keyboard.press('Enter'); await page.waitForTimeout(300); await page.keyboard.press('Enter'); await page.waitForTimeout(200); await page.keyboard.press('Enter'); await waitReady(page, errors, 'game.mode==="play"'); await page.waitForTimeout(1300); await page.keyboard.press('Enter'); await page.waitForTimeout(200);
   const z = await page.evaluate(() => game.player.pos.z); await page.keyboard.down('KeyW'); await page.waitForTimeout(800); await page.keyboard.up('KeyW');
   const moved = z - await page.evaluate(() => game.player.pos.z); const mb = +(bytes / 1048576).toFixed(1);
   const early = await page.evaluate(() => Object.keys(dbg.MODELS).length);
@@ -19,8 +19,9 @@ await withBrowser(async ({ page, url, errors, ctx }) => {
   const prog = (await page.evaluate(() => prog)).map(p => parseInt(p));
   check('loading bar shows real, rising progress', prog.length >= 6 && prog.every((p, i) => !i || p >= prog[i - 1]) && prog.at(-1) === 100, prog);
   await page.waitForFunction('game.streamed', null, { timeout: 60000 }).catch(() => {});
-  const late = await page.evaluate(() => ({ n: Object.keys(dbg.MODELS).length, boss: !!game.boss, c: game.creatures.length }));
-  check('remaining models stream in afterwards', late.n > early && late.boss && late.c > 40, { early, ...late });
+  const late = await page.evaluate(() => ({ n: Object.keys(dbg.MODELS).length, boss: !!game.boss, c: game.creatures.length, x4: !!game.x4on }));
+  check('remaining models stream in afterwards', late.n > early && late.boss && late.c > (late.x4 ? 15 : 40), // the expanded world keeps only nearby Pokémon live
+    { early, ...late });
   fs.writeFileSync('artifacts/x3/load.json', JSON.stringify({ mb, files: files.length, top: files.sort((a, b) => b[1] - a[1]).slice(0, 8).map(([u, b]) => [u.replace(url, ''), b]) }, null, 1));
   const q = await page.evaluate(() => { const d = (gpu, cores, memory) => dbg.Q.detectQuality(null, { gpu, cores, memory, ua: 'Mozilla/5.0 (Windows NT 10.0)', width: 1920, height: 1080, dpr: 1, touch: 0, maxTex: 16384 });
     return { strong: d('ANGLE (NVIDIA, NVIDIA GeForce RTX 4080 Direct3D11 vs_5_0 ps_5_0, D3D11)', 16, 8), weak: d('ANGLE (Intel, Intel(R) HD Graphics 520 Direct3D11 vs_5_0 ps_5_0, D3D11)', 4, 4), soft: d('ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero)), SwiftShader driver)', 8, 8) }; });

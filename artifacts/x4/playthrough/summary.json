@@ -1,0 +1,4319 @@
+{
+ "easy": [
+  {
+   "name": "ember",
+   "finished": true,
+   "hours": 2.05,
+   "talkMins": 25,
+   "losses": 0,
+   "chapters": [
+    {
+     "ch": 1,
+     "mins": 8.4,
+     "lv": 15,
+     "losses": 0
+    },
+    {
+     "ch": 2,
+     "mins": 12.9,
+     "lv": 20,
+     "losses": 0
+    },
+    {
+     "ch": 3,
+     "mins": 11,
+     "lv": 25,
+     "losses": 0
+    },
+    {
+     "ch": 4,
+     "mins": 13.3,
+     "lv": 30,
+     "losses": 0
+    },
+    {
+     "ch": 5,
+     "mins": 13,
+     "lv": 36,
+     "losses": 0
+    },
+    {
+     "ch": 6,
+     "mins": 12.9,
+     "lv": 42,
+     "losses": 0
+    },
+    {
+     "ch": 7,
+     "mins": 11.5,
+     "lv": 47,
+     "losses": 0
+    },
+    {
+     "ch": 8,
+     "mins": 9.6,
+     "lv": 50,
+     "losses": 0
+    },
+    {
+     "ch": 9,
+     "mins": 3.2,
+     "lv": 51,
+     "losses": 0
+    },
+    {
+     "ch": 10,
+     "mins": 8.4,
+     "lv": 55,
+     "losses": 0
+    },
+    {
+     "ch": 11,
+     "mins": 7.1,
+     "lv": 60,
+     "losses": 0
+    },
+    {
+     "ch": 12,
+     "mins": 11.8,
+     "lv": 65,
+     "losses": 0
+    }
+   ],
+   "bosses": {
+    "rival@ch1": {
+     "lv": 12,
+     "tries": 1,
+     "losses": 0,
+     "secs": 20,
+     "my": 15,
+     "mech": 0
+    },
+    "rival@ch2": {
+     "lv": 15,
+     "tries": 1,
+     "losses": 0,
+     "secs": 63,
+     "my": 20,
+     "mech": 0
+    },
+    "zygarde": {
+     "lv": 23,
+     "tries": 1,
+     "losses": 0,
+     "secs": 67,
+     "my": 24,
+     "mech": 4
+    },
+    "mewtwo": {
+     "lv": 28,
+     "tries": 1,
+     "losses": 0,
+     "secs": 75,
+     "my": 30,
+     "mech": 5
+    },
+    "rival@ch5": {
+     "lv": 31,
+     "tries": 1,
+     "losses": 0,
+     "secs": 47,
+     "my": 35,
+     "mech": 0
+    },
+    "giratina": {
+     "lv": 34,
+     "tries": 1,
+     "losses": 0,
+     "secs": 101,
+     "my": 35,
+     "mech": 6
+    },
+    "articuno": {
+     "lv": 39,
+     "tries": 1,
+     "losses": 0,
+     "secs": 66,
+     "my": 41,
+     "mech": 3
+    },
+    "groudon": {
+     "lv": 44,
+     "tries": 1,
+     "losses": 0,
+     "secs": 81,
+     "my": 46,
+     "mech": 4
+    },
+    "rival@ch8": {
+     "lv": 45,
+     "tries": 1,
+     "losses": 0,
+     "secs": 56,
+     "my": 49,
+     "mech": 0
+    },
+    "rayquaza": {
+     "lv": 48,
+     "tries": 1,
+     "losses": 0,
+     "secs": 100,
+     "my": 49,
+     "mech": 4
+    },
+    "eternatus": {
+     "lv": 50,
+     "tries": 1,
+     "losses": 0,
+     "secs": 158,
+     "my": 50,
+     "mech": 9
+    },
+    "thundurus": {
+     "lv": 54,
+     "tries": 1,
+     "losses": 0,
+     "secs": 45,
+     "my": 53,
+     "mech": 2
+    },
+    "lugia": {
+     "lv": 57,
+     "tries": 1,
+     "losses": 0,
+     "secs": 74,
+     "my": 54,
+     "mech": 3
+    },
+    "heatran": {
+     "lv": 58,
+     "tries": 1,
+     "losses": 0,
+     "secs": 75,
+     "my": 58,
+     "mech": 3
+    },
+    "zamazenta": {
+     "lv": 60,
+     "tries": 1,
+     "losses": 0,
+     "secs": 118,
+     "my": 59,
+     "mech": 7
+    },
+    "cresselia": {
+     "lv": 61,
+     "tries": 1,
+     "losses": 0,
+     "secs": 91,
+     "my": 61,
+     "mech": 6
+    },
+    "arceus": {
+     "lv": 65,
+     "tries": 1,
+     "losses": 0,
+     "secs": 98,
+     "my": 64,
+     "mech": 6
+    }
+   },
+   "team": [
+    {
+     "id": "raichu",
+     "lv": 64,
+     "moves": [
+      "thunder",
+      "thunderbolt",
+      "playRough",
+      "wildCharge"
+     ]
+    },
+    {
+     "id": "charizard",
+     "lv": 64,
+     "moves": [
+      "flareBlitz",
+      "hurricane",
+      "flamethrower",
+      "fireBlast"
+     ]
+    },
+    {
+     "id": "omastar",
+     "lv": 65,
+     "moves": [
+      "rockBlast",
+      "blizzard",
+      "hydroPump",
+      "surf"
+     ]
+    },
+    {
+     "id": "greninja",
+     "lv": 65,
+     "moves": [
+      "surf",
+      "hydroPump",
+      "iceBeam",
+      "nightSlash"
+     ]
+    },
+    {
+     "id": "palafin",
+     "lv": 64,
+     "moves": [
+      "waveCrash",
+      "aquaTail",
+      "liquidation",
+      "hydroPump"
+     ]
+    },
+    {
+     "id": "baxcalibur",
+     "lv": 64,
+     "moves": [
+      "outrage",
+      "glaiveRush",
+      "icicleCrash",
+      "iceBeam"
+     ]
+    }
+   ],
+   "dex": 60,
+   "fails": [
+    "escape"
+   ],
+   "errors": [],
+   "ending": "dawn",
+   "fallen": null,
+   "stuck": 0
+  },
+  {
+   "name": "tide",
+   "finished": true,
+   "hours": 2.23,
+   "talkMins": 25,
+   "losses": 0,
+   "chapters": [
+    {
+     "ch": 1,
+     "mins": 9,
+     "lv": 14,
+     "losses": 0
+    },
+    {
+     "ch": 2,
+     "mins": 11.7,
+     "lv": 19,
+     "losses": 0
+    },
+    {
+     "ch": 3,
+     "mins": 13.4,
+     "lv": 25,
+     "losses": 0
+    },
+    {
+     "ch": 4,
+     "mins": 13.2,
+     "lv": 30,
+     "losses": 0
+    },
+    {
+     "ch": 5,
+     "mins": 13.8,
+     "lv": 36,
+     "losses": 0
+    },
+    {
+     "ch": 6,
+     "mins": 13.2,
+     "lv": 42,
+     "losses": 0
+    },
+    {
+     "ch": 7,
+     "mins": 11.2,
+     "lv": 47,
+     "losses": 0
+    },
+    {
+     "ch": 8,
+     "mins": 8.8,
+     "lv": 50,
+     "losses": 0
+    },
+    {
+     "ch": 9,
+     "mins": 2.8,
+     "lv": 51,
+     "losses": 0
+    },
+    {
+     "ch": 10,
+     "mins": 22.9,
+     "lv": 56,
+     "losses": 0
+    },
+    {
+     "ch": 11,
+     "mins": 5.7,
+     "lv": 61,
+     "losses": 0
+    },
+    {
+     "ch": 12,
+     "mins": 8,
+     "lv": 64,
+     "losses": 0
+    }
+   ],
+   "bosses": {
+    "rival@ch1": {
+     "lv": 10,
+     "tries": 1,
+     "losses": 0,
+     "secs": 25,
+     "my": 14,
+     "mech": 0
+    },
+    "rival@ch2": {
+     "lv": 15,
+     "tries": 1,
+     "losses": 0,
+     "secs": 40,
+     "my": 19,
+     "mech": 0
+    },
+    "zygarde": {
+     "lv": 23,
+     "tries": 1,
+     "losses": 0,
+     "secs": 66,
+     "my": 25,
+     "mech": 3
+    },
+    "mewtwo": {
+     "lv": 28,
+     "tries": 1,
+     "losses": 0,
+     "secs": 78,
+     "my": 30,
+     "mech": 5
+    },
+    "rival@ch5": {
+     "lv": 32,
+     "tries": 1,
+     "losses": 0,
+     "secs": 47,
+     "my": 35,
+     "mech": 0
+    },
+    "giratina": {
+     "lv": 34,
+     "tries": 1,
+     "losses": 0,
+     "secs": 115,
+     "my": 35,
+     "mech": 7
+    },
+    "articuno": {
+     "lv": 39,
+     "tries": 1,
+     "losses": 0,
+     "secs": 71,
+     "my": 42,
+     "mech": 3
+    },
+    "groudon": {
+     "lv": 44,
+     "tries": 1,
+     "losses": 0,
+     "secs": 64,
+     "my": 46,
+     "mech": 3
+    },
+    "rival@ch8": {
+     "lv": 46,
+     "tries": 1,
+     "losses": 0,
+     "secs": 55,
+     "my": 49,
+     "mech": 0
+    },
+    "rayquaza": {
+     "lv": 48,
+     "tries": 1,
+     "losses": 0,
+     "secs": 81,
+     "my": 49,
+     "mech": 3
+    },
+    "eternatus": {
+     "lv": 50,
+     "tries": 1,
+     "losses": 0,
+     "secs": 137,
+     "my": 51,
+     "mech": 8
+    },
+    "thundurus": {
+     "lv": 54,
+     "tries": 1,
+     "losses": 0,
+     "secs": 90,
+     "my": 53,
+     "mech": 4
+    },
+    "lugia": {
+     "lv": 57,
+     "tries": 1,
+     "losses": 0,
+     "secs": 97,
+     "my": 55,
+     "mech": 4
+    },
+    "heatran": {
+     "lv": 58,
+     "tries": 1,
+     "losses": 0,
+     "secs": 46,
+     "my": 58,
+     "mech": 2
+    },
+    "zamazenta": {
+     "lv": 60,
+     "tries": 1,
+     "losses": 0,
+     "secs": 109,
+     "my": 59,
+     "mech": 6
+    },
+    "cresselia": {
+     "lv": 61,
+     "tries": 1,
+     "losses": 0,
+     "secs": 82,
+     "my": 61,
+     "mech": 5
+    },
+    "arceus": {
+     "lv": 65,
+     "tries": 1,
+     "losses": 0,
+     "secs": 107,
+     "my": 64,
+     "mech": 7
+    }
+   },
+   "team": [
+    {
+     "id": "heatran",
+     "lv": 64,
+     "moves": [
+      "flashCannon",
+      "earthPower",
+      "heatWave",
+      "fireBlast"
+     ]
+    },
+    {
+     "id": "eternatus",
+     "lv": 64,
+     "moves": [
+      "sludgeBomb",
+      "dragonPulse",
+      "flamethrower",
+      "dracoMeteor"
+     ]
+    },
+    {
+     "id": "giratina",
+     "lv": 64,
+     "moves": [
+      "dragonClaw",
+      "auraSphere",
+      "earthPower",
+      "shadowForce"
+     ]
+    },
+    {
+     "id": "zygarde",
+     "lv": 64,
+     "moves": [
+      "extremeSpeed",
+      "highHorsepower",
+      "stoneEdge",
+      "outrage"
+     ]
+    },
+    {
+     "id": "zamazenta",
+     "lv": 64,
+     "moves": [
+      "ironHead",
+      "stoneEdge",
+      "heavySlam",
+      "closeCombat"
+     ]
+    },
+    {
+     "id": "mewtwo",
+     "lv": 64,
+     "moves": [
+      "auraSphere",
+      "shadowBall",
+      "iceBeam",
+      "psystrike"
+     ]
+    }
+   ],
+   "dex": 50,
+   "fails": [],
+   "errors": [],
+   "ending": "crown",
+   "fallen": null,
+   "stuck": 0
+  },
+  {
+   "name": "leaf",
+   "finished": true,
+   "hours": 1.98,
+   "talkMins": 25,
+   "losses": 0,
+   "chapters": [
+    {
+     "ch": 1,
+     "mins": 9.2,
+     "lv": 13,
+     "losses": 0
+    },
+    {
+     "ch": 2,
+     "mins": 11.4,
+     "lv": 19,
+     "losses": 0
+    },
+    {
+     "ch": 3,
+     "mins": 12,
+     "lv": 25,
+     "losses": 0
+    },
+    {
+     "ch": 4,
+     "mins": 13.9,
+     "lv": 30,
+     "losses": 0
+    },
+    {
+     "ch": 5,
+     "mins": 13.6,
+     "lv": 37,
+     "losses": 0
+    },
+    {
+     "ch": 6,
+     "mins": 12.3,
+     "lv": 42,
+     "losses": 0
+    },
+    {
+     "ch": 7,
+     "mins": 11.9,
+     "lv": 47,
+     "losses": 0
+    },
+    {
+     "ch": 8,
+     "mins": 8.6,
+     "lv": 50,
+     "losses": 0
+    },
+    {
+     "ch": 9,
+     "mins": 2.3,
+     "lv": 51,
+     "losses": 0
+    },
+    {
+     "ch": 10,
+     "mins": 11.6,
+     "lv": 56,
+     "losses": 0
+    },
+    {
+     "ch": 11,
+     "mins": 6.4,
+     "lv": 61,
+     "losses": 0
+    },
+    {
+     "ch": 12,
+     "mins": 5.8,
+     "lv": 65,
+     "losses": 0
+    }
+   ],
+   "bosses": {
+    "rival@ch1": {
+     "lv": 10,
+     "tries": 1,
+     "losses": 0,
+     "secs": 18,
+     "my": 13,
+     "mech": 0
+    },
+    "rival@ch2": {
+     "lv": 15,
+     "tries": 1,
+     "losses": 0,
+     "secs": 37,
+     "my": 18,
+     "mech": 0
+    },
+    "zygarde": {
+     "lv": 23,
+     "tries": 1,
+     "losses": 0,
+     "secs": 64,
+     "my": 24,
+     "mech": 3
+    },
+    "mewtwo": {
+     "lv": 28,
+     "tries": 1,
+     "losses": 0,
+     "secs": 82,
+     "my": 30,
+     "mech": 5
+    },
+    "rival@ch5": {
+     "lv": 32,
+     "tries": 1,
+     "losses": 0,
+     "secs": 63,
+     "my": 35,
+     "mech": 0
+    },
+    "giratina": {
+     "lv": 34,
+     "tries": 1,
+     "losses": 0,
+     "secs": 84,
+     "my": 35,
+     "mech": 5
+    },
+    "articuno": {
+     "lv": 39,
+     "tries": 1,
+     "losses": 0,
+     "secs": 71,
+     "my": 41,
+     "mech": 3
+    },
+    "groudon": {
+     "lv": 44,
+     "tries": 1,
+     "losses": 0,
+     "secs": 70,
+     "my": 46,
+     "mech": 3
+    },
+    "rival@ch8": {
+     "lv": 46,
+     "tries": 1,
+     "losses": 0,
+     "secs": 50,
+     "my": 49,
+     "mech": 0
+    },
+    "rayquaza": {
+     "lv": 48,
+     "tries": 1,
+     "losses": 0,
+     "secs": 78,
+     "my": 49,
+     "mech": 3
+    },
+    "eternatus": {
+     "lv": 50,
+     "tries": 1,
+     "losses": 0,
+     "secs": 103,
+     "my": 51,
+     "mech": 6
+    },
+    "thundurus": {
+     "lv": 54,
+     "tries": 1,
+     "losses": 0,
+     "secs": 108,
+     "my": 53,
+     "mech": 5
+    },
+    "lugia": {
+     "lv": 57,
+     "tries": 1,
+     "losses": 0,
+     "secs": 74,
+     "my": 56,
+     "mech": 3
+    },
+    "heatran": {
+     "lv": 58,
+     "tries": 1,
+     "losses": 0,
+     "secs": 51,
+     "my": 59,
+     "mech": 2
+    },
+    "zamazenta": {
+     "lv": 60,
+     "tries": 1,
+     "losses": 0,
+     "secs": 125,
+     "my": 60,
+     "mech": 7
+    },
+    "cresselia": {
+     "lv": 61,
+     "tries": 1,
+     "losses": 0,
+     "secs": 63,
+     "my": 62,
+     "mech": 4
+    },
+    "arceus": {
+     "lv": 65,
+     "tries": 1,
+     "losses": 0,
+     "secs": 96,
+     "my": 64,
+     "mech": 6
+    }
+   },
+   "team": [
+    {
+     "id": "raichu",
+     "lv": 65,
+     "moves": [
+      "thunder",
+      "thunderbolt",
+      "playRough",
+      "wildCharge"
+     ]
+    },
+    {
+     "id": "decidueye",
+     "lv": 65,
+     "moves": [
+      "poltergeist",
+      "phantomForce",
+      "leafBlade",
+      "braveBird"
+     ]
+    },
+    {
+     "id": "steelix",
+     "lv": 65,
+     "moves": [
+      "heavySlam",
+      "stoneEdge",
+      "ironTail",
+      "highHorsepower"
+     ]
+    },
+    {
+     "id": "scrafty",
+     "lv": 65,
+     "moves": [
+      "highJumpKick",
+      "foulPlay",
+      "dynamicPunch",
+      "knockOff"
+     ]
+    },
+    {
+     "id": "excadrill",
+     "lv": 65,
+     "moves": [
+      "earthPower",
+      "highHorsepower",
+      "earthquake",
+      "megahorn"
+     ]
+    },
+    {
+     "id": "froslass",
+     "lv": 65,
+     "moves": [
+      "poltergeist",
+      "blizzard",
+      "icicleCrash",
+      "phantomForce"
+     ]
+    }
+   ],
+   "dex": 50,
+   "fails": [],
+   "errors": [],
+   "ending": "warden",
+   "fallen": null,
+   "stuck": 0
+  }
+ ],
+ "medium": [
+  {
+   "name": "ember",
+   "finished": true,
+   "hours": 2.46,
+   "talkMins": 25,
+   "losses": 0,
+   "chapters": [
+    {
+     "ch": 1,
+     "mins": 10.2,
+     "lv": 15,
+     "losses": 0
+    },
+    {
+     "ch": 2,
+     "mins": 17,
+     "lv": 21,
+     "losses": 0
+    },
+    {
+     "ch": 3,
+     "mins": 14.1,
+     "lv": 27,
+     "losses": 0
+    },
+    {
+     "ch": 4,
+     "mins": 16.9,
+     "lv": 32,
+     "losses": 0
+    },
+    {
+     "ch": 5,
+     "mins": 18.5,
+     "lv": 38,
+     "losses": 0
+    },
+    {
+     "ch": 6,
+     "mins": 14.4,
+     "lv": 42,
+     "losses": 0
+    },
+    {
+     "ch": 7,
+     "mins": 15.2,
+     "lv": 49,
+     "losses": 0
+    },
+    {
+     "ch": 8,
+     "mins": 14.4,
+     "lv": 52,
+     "losses": 0
+    },
+    {
+     "ch": 9,
+     "mins": 3.8,
+     "lv": 54,
+     "losses": 0
+    },
+    {
+     "ch": 10,
+     "mins": 7.2,
+     "lv": 58,
+     "losses": 0
+    },
+    {
+     "ch": 11,
+     "mins": 8.1,
+     "lv": 63,
+     "losses": 0
+    },
+    {
+     "ch": 12,
+     "mins": 7.4,
+     "lv": 67,
+     "losses": 0
+    }
+   ],
+   "bosses": {
+    "rival@ch1": {
+     "lv": 13,
+     "tries": 1,
+     "losses": 0,
+     "secs": 45,
+     "my": 14,
+     "mech": 0
+    },
+    "rival@ch2": {
+     "lv": 19,
+     "tries": 1,
+     "losses": 0,
+     "secs": 65,
+     "my": 21,
+     "mech": 0
+    },
+    "zygarde": {
+     "lv": 26,
+     "tries": 1,
+     "losses": 0,
+     "secs": 94,
+     "my": 25,
+     "mech": 5
+    },
+    "mewtwo": {
+     "lv": 31,
+     "tries": 1,
+     "losses": 0,
+     "secs": 106,
+     "my": 31,
+     "mech": 8
+    },
+    "rival@ch5": {
+     "lv": 35,
+     "tries": 1,
+     "losses": 0,
+     "secs": 103,
+     "my": 36,
+     "mech": 0
+    },
+    "giratina": {
+     "lv": 37,
+     "tries": 1,
+     "losses": 0,
+     "secs": 107,
+     "my": 37,
+     "mech": 7
+    },
+    "articuno": {
+     "lv": 42,
+     "tries": 1,
+     "losses": 0,
+     "secs": 85,
+     "my": 42,
+     "mech": 4
+    },
+    "groudon": {
+     "lv": 47,
+     "tries": 1,
+     "losses": 0,
+     "secs": 121,
+     "my": 47,
+     "mech": 6
+    },
+    "rival@ch8": {
+     "lv": 50,
+     "tries": 1,
+     "losses": 0,
+     "secs": 100,
+     "my": 51,
+     "mech": 0
+    },
+    "rayquaza": {
+     "lv": 51,
+     "tries": 1,
+     "losses": 0,
+     "secs": 128,
+     "my": 52,
+     "mech": 5
+    },
+    "eternatus": {
+     "lv": 53,
+     "tries": 1,
+     "losses": 0,
+     "secs": 193,
+     "my": 53,
+     "mech": 12
+    },
+    "thundurus": {
+     "lv": 57,
+     "tries": 1,
+     "losses": 0,
+     "secs": 95,
+     "my": 56,
+     "mech": 5
+    },
+    "lugia": {
+     "lv": 60,
+     "tries": 1,
+     "losses": 0,
+     "secs": 88,
+     "my": 57,
+     "mech": 4
+    },
+    "heatran": {
+     "lv": 61,
+     "tries": 1,
+     "losses": 0,
+     "secs": 99,
+     "my": 60,
+     "mech": 5
+    },
+    "zamazenta": {
+     "lv": 63,
+     "tries": 1,
+     "losses": 0,
+     "secs": 111,
+     "my": 62,
+     "mech": 7
+    },
+    "cresselia": {
+     "lv": 64,
+     "tries": 1,
+     "losses": 0,
+     "secs": 109,
+     "my": 63,
+     "mech": 7
+    },
+    "arceus": {
+     "lv": 68,
+     "tries": 1,
+     "losses": 0,
+     "secs": 117,
+     "my": 66,
+     "mech": 8
+    }
+   },
+   "team": [
+    {
+     "id": "raichu",
+     "lv": 66,
+     "moves": [
+      "thunder",
+      "thunderbolt",
+      "playRough",
+      "wildCharge"
+     ]
+    },
+    {
+     "id": "charizard",
+     "lv": 66,
+     "moves": [
+      "flareBlitz",
+      "hurricane",
+      "flamethrower",
+      "fireBlast"
+     ]
+    },
+    {
+     "id": "garganacl",
+     "lv": 67,
+     "moves": [
+      "earthquake",
+      "powerGem",
+      "heavySlam",
+      "stoneEdge"
+     ]
+    },
+    {
+     "id": "greninja",
+     "lv": 67,
+     "moves": [
+      "sludgeWave",
+      "hydroPump",
+      "iceBeam",
+      "surf"
+     ]
+    },
+    {
+     "id": "palafin",
+     "lv": 67,
+     "moves": [
+      "hydroPump",
+      "waveCrash",
+      "aquaTail",
+      "liquidation"
+     ]
+    },
+    {
+     "id": "dragonite",
+     "lv": 67,
+     "moves": [
+      "dragonPulse",
+      "outrage",
+      "hurricane",
+      "scaleShot"
+     ]
+    }
+   ],
+   "dex": 52,
+   "fails": [],
+   "errors": [],
+   "ending": "dawn",
+   "fallen": null,
+   "stuck": 0
+  },
+  {
+   "name": "tide",
+   "finished": true,
+   "hours": 2.39,
+   "talkMins": 26,
+   "losses": 0,
+   "chapters": [
+    {
+     "ch": 1,
+     "mins": 10.2,
+     "lv": 15,
+     "losses": 0
+    },
+    {
+     "ch": 2,
+     "mins": 13.9,
+     "lv": 20,
+     "losses": 0
+    },
+    {
+     "ch": 3,
+     "mins": 17.7,
+     "lv": 27,
+     "losses": 0
+    },
+    {
+     "ch": 4,
+     "mins": 16.1,
+     "lv": 32,
+     "losses": 0
+    },
+    {
+     "ch": 5,
+     "mins": 18.9,
+     "lv": 38,
+     "losses": 0
+    },
+    {
+     "ch": 6,
+     "mins": 14.7,
+     "lv": 44,
+     "losses": 0
+    },
+    {
+     "ch": 7,
+     "mins": 13.8,
+     "lv": 49,
+     "losses": 0
+    },
+    {
+     "ch": 8,
+     "mins": 12,
+     "lv": 52,
+     "losses": 0
+    },
+    {
+     "ch": 9,
+     "mins": 3.3,
+     "lv": 53,
+     "losses": 0
+    },
+    {
+     "ch": 10,
+     "mins": 6.8,
+     "lv": 57,
+     "losses": 0
+    },
+    {
+     "ch": 11,
+     "mins": 8.6,
+     "lv": 62,
+     "losses": 0
+    },
+    {
+     "ch": 12,
+     "mins": 7.3,
+     "lv": 67,
+     "losses": 0
+    }
+   ],
+   "bosses": {
+    "rival@ch1": {
+     "lv": 13,
+     "tries": 1,
+     "losses": 0,
+     "secs": 48,
+     "my": 14,
+     "mech": 0
+    },
+    "rival@ch2": {
+     "lv": 19,
+     "tries": 1,
+     "losses": 0,
+     "secs": 69,
+     "my": 20,
+     "mech": 0
+    },
+    "zygarde": {
+     "lv": 26,
+     "tries": 1,
+     "losses": 0,
+     "secs": 124,
+     "my": 26,
+     "mech": 7
+    },
+    "mewtwo": {
+     "lv": 31,
+     "tries": 1,
+     "losses": 0,
+     "secs": 123,
+     "my": 31,
+     "mech": 9
+    },
+    "rival@ch5": {
+     "lv": 36,
+     "tries": 1,
+     "losses": 0,
+     "secs": 118,
+     "my": 36,
+     "mech": 0
+    },
+    "giratina": {
+     "lv": 37,
+     "tries": 1,
+     "losses": 0,
+     "secs": 132,
+     "my": 37,
+     "mech": 9
+    },
+    "articuno": {
+     "lv": 42,
+     "tries": 1,
+     "losses": 0,
+     "secs": 109,
+     "my": 44,
+     "mech": 5
+    },
+    "groudon": {
+     "lv": 47,
+     "tries": 1,
+     "losses": 0,
+     "secs": 87,
+     "my": 48,
+     "mech": 4
+    },
+    "rival@ch8": {
+     "lv": 51,
+     "tries": 1,
+     "losses": 0,
+     "secs": 100,
+     "my": 51,
+     "mech": 0
+    },
+    "rayquaza": {
+     "lv": 51,
+     "tries": 1,
+     "losses": 0,
+     "secs": 63,
+     "my": 51,
+     "mech": 3
+    },
+    "eternatus": {
+     "lv": 53,
+     "tries": 1,
+     "losses": 0,
+     "secs": 163,
+     "my": 53,
+     "mech": 10
+    },
+    "thundurus": {
+     "lv": 57,
+     "tries": 1,
+     "losses": 0,
+     "secs": 108,
+     "my": 55,
+     "mech": 5
+    },
+    "lugia": {
+     "lv": 60,
+     "tries": 1,
+     "losses": 0,
+     "secs": 111,
+     "my": 57,
+     "mech": 5
+    },
+    "heatran": {
+     "lv": 61,
+     "tries": 1,
+     "losses": 0,
+     "secs": 84,
+     "my": 60,
+     "mech": 4
+    },
+    "zamazenta": {
+     "lv": 63,
+     "tries": 1,
+     "losses": 0,
+     "secs": 170,
+     "my": 61,
+     "mech": 10
+    },
+    "cresselia": {
+     "lv": 64,
+     "tries": 1,
+     "losses": 0,
+     "secs": 103,
+     "my": 63,
+     "mech": 7
+    },
+    "arceus": {
+     "lv": 68,
+     "tries": 1,
+     "losses": 0,
+     "secs": 117,
+     "my": 66,
+     "mech": 8
+    }
+   },
+   "team": [
+    {
+     "id": "heatran",
+     "lv": 67,
+     "moves": [
+      "flashCannon",
+      "earthPower",
+      "heatWave",
+      "fireBlast"
+     ]
+    },
+    {
+     "id": "zamazenta",
+     "lv": 67,
+     "moves": [
+      "ironHead",
+      "stoneEdge",
+      "heavySlam",
+      "closeCombat"
+     ]
+    },
+    {
+     "id": "zygarde",
+     "lv": 67,
+     "moves": [
+      "extremeSpeed",
+      "highHorsepower",
+      "stoneEdge",
+      "outrage"
+     ]
+    },
+    {
+     "id": "giratina",
+     "lv": 66,
+     "moves": [
+      "dragonClaw",
+      "auraSphere",
+      "earthPower",
+      "shadowForce"
+     ]
+    },
+    {
+     "id": "articuno",
+     "lv": 66,
+     "moves": [
+      "freezeDry",
+      "iceBeam",
+      "hurricane",
+      "blizzard"
+     ]
+    },
+    {
+     "id": "mewtwo",
+     "lv": 66,
+     "moves": [
+      "auraSphere",
+      "shadowBall",
+      "iceBeam",
+      "psystrike"
+     ]
+    }
+   ],
+   "dex": 45,
+   "fails": [],
+   "errors": [],
+   "ending": "crown",
+   "fallen": null,
+   "stuck": 0
+  },
+  {
+   "name": "leaf",
+   "finished": true,
+   "hours": 2.35,
+   "talkMins": 26,
+   "losses": 0,
+   "chapters": [
+    {
+     "ch": 1,
+     "mins": 10.6,
+     "lv": 15,
+     "losses": 0
+    },
+    {
+     "ch": 2,
+     "mins": 14.9,
+     "lv": 20,
+     "losses": 0
+    },
+    {
+     "ch": 3,
+     "mins": 16.9,
+     "lv": 27,
+     "losses": 0
+    },
+    {
+     "ch": 4,
+     "mins": 16.6,
+     "lv": 33,
+     "losses": 0
+    },
+    {
+     "ch": 5,
+     "mins": 16.8,
+     "lv": 39,
+     "losses": 0
+    },
+    {
+     "ch": 6,
+     "mins": 16.3,
+     "lv": 44,
+     "losses": 0
+    },
+    {
+     "ch": 7,
+     "mins": 13.8,
+     "lv": 49,
+     "losses": 0
+    },
+    {
+     "ch": 8,
+     "mins": 12.1,
+     "lv": 52,
+     "losses": 0
+    },
+    {
+     "ch": 9,
+     "mins": 2.5,
+     "lv": 54,
+     "losses": 0
+    },
+    {
+     "ch": 10,
+     "mins": 6.1,
+     "lv": 57,
+     "losses": 0
+    },
+    {
+     "ch": 11,
+     "mins": 6.8,
+     "lv": 62,
+     "losses": 0
+    },
+    {
+     "ch": 12,
+     "mins": 7.7,
+     "lv": 67,
+     "losses": 0
+    }
+   ],
+   "bosses": {
+    "rival@ch1": {
+     "lv": 13,
+     "tries": 1,
+     "losses": 0,
+     "secs": 53,
+     "my": 14,
+     "mech": 0
+    },
+    "rival@ch2": {
+     "lv": 19,
+     "tries": 1,
+     "losses": 0,
+     "secs": 78,
+     "my": 20,
+     "mech": 0
+    },
+    "zygarde": {
+     "lv": 26,
+     "tries": 1,
+     "losses": 0,
+     "secs": 155,
+     "my": 27,
+     "mech": 9
+    },
+    "mewtwo": {
+     "lv": 31,
+     "tries": 1,
+     "losses": 0,
+     "secs": 113,
+     "my": 33,
+     "mech": 8
+    },
+    "rival@ch5": {
+     "lv": 37,
+     "tries": 1,
+     "losses": 0,
+     "secs": 87,
+     "my": 37,
+     "mech": 0
+    },
+    "giratina": {
+     "lv": 37,
+     "tries": 1,
+     "losses": 0,
+     "secs": 92,
+     "my": 38,
+     "mech": 6
+    },
+    "articuno": {
+     "lv": 42,
+     "tries": 1,
+     "losses": 0,
+     "secs": 114,
+     "my": 43,
+     "mech": 5
+    },
+    "groudon": {
+     "lv": 47,
+     "tries": 1,
+     "losses": 0,
+     "secs": 106,
+     "my": 48,
+     "mech": 5
+    },
+    "rival@ch8": {
+     "lv": 51,
+     "tries": 1,
+     "losses": 0,
+     "secs": 105,
+     "my": 51,
+     "mech": 0
+    },
+    "rayquaza": {
+     "lv": 51,
+     "tries": 1,
+     "losses": 0,
+     "secs": 82,
+     "my": 52,
+     "mech": 3
+    },
+    "eternatus": {
+     "lv": 53,
+     "tries": 1,
+     "losses": 0,
+     "secs": 117,
+     "my": 53,
+     "mech": 7
+    },
+    "thundurus": {
+     "lv": 57,
+     "tries": 1,
+     "losses": 0,
+     "secs": 72,
+     "my": 55,
+     "mech": 3
+    },
+    "lugia": {
+     "lv": 60,
+     "tries": 1,
+     "losses": 0,
+     "secs": 98,
+     "my": 56,
+     "mech": 5
+    },
+    "heatran": {
+     "lv": 61,
+     "tries": 1,
+     "losses": 0,
+     "secs": 54,
+     "my": 60,
+     "mech": 3
+    },
+    "zamazenta": {
+     "lv": 63,
+     "tries": 1,
+     "losses": 0,
+     "secs": 116,
+     "my": 61,
+     "mech": 7
+    },
+    "cresselia": {
+     "lv": 64,
+     "tries": 1,
+     "losses": 0,
+     "secs": 82,
+     "my": 63,
+     "mech": 6
+    },
+    "arceus": {
+     "lv": 68,
+     "tries": 1,
+     "losses": 0,
+     "secs": 151,
+     "my": 66,
+     "mech": 10
+    }
+   },
+   "team": [
+    {
+     "id": "raichu",
+     "lv": 67,
+     "moves": [
+      "thunder",
+      "thunderbolt",
+      "playRough",
+      "wildCharge"
+     ]
+    },
+    {
+     "id": "decidueye",
+     "lv": 67,
+     "moves": [
+      "poltergeist",
+      "phantomForce",
+      "leafBlade",
+      "braveBird"
+     ]
+    },
+    {
+     "id": "donphan",
+     "lv": 67,
+     "moves": [
+      "stoneEdge",
+      "earthquake",
+      "earthPower",
+      "highHorsepower"
+     ]
+    },
+    {
+     "id": "hippowdon",
+     "lv": 66,
+     "moves": [
+      "stoneEdge",
+      "heavySlam",
+      "earthquake",
+      "highHorsepower"
+     ]
+    },
+    {
+     "id": "zoroark",
+     "lv": 66,
+     "moves": [
+      "foulPlay",
+      "nightDaze",
+      "knockOff",
+      "focusBlast"
+     ]
+    },
+    {
+     "id": "glaceon",
+     "lv": 66,
+     "moves": [
+      "blizzard",
+      "iceBeam",
+      "shadowBall",
+      "hyperVoice"
+     ]
+    }
+   ],
+   "dex": 49,
+   "fails": [],
+   "errors": [],
+   "ending": "warden",
+   "fallen": null,
+   "stuck": 0
+  }
+ ],
+ "hard": [
+  {
+   "name": "ember",
+   "finished": true,
+   "hours": 2.96,
+   "talkMins": 25,
+   "losses": 2,
+   "chapters": [
+    {
+     "ch": 1,
+     "mins": 12.9,
+     "lv": 15,
+     "losses": 0
+    },
+    {
+     "ch": 2,
+     "mins": 18.9,
+     "lv": 21,
+     "losses": 0
+    },
+    {
+     "ch": 3,
+     "mins": 18.6,
+     "lv": 27,
+     "losses": 0
+    },
+    {
+     "ch": 4,
+     "mins": 18.5,
+     "lv": 32,
+     "losses": 0
+    },
+    {
+     "ch": 5,
+     "mins": 22.7,
+     "lv": 38,
+     "losses": 0
+    },
+    {
+     "ch": 6,
+     "mins": 17.6,
+     "lv": 45,
+     "losses": 0
+    },
+    {
+     "ch": 7,
+     "mins": 15.7,
+     "lv": 50,
+     "losses": 0
+    },
+    {
+     "ch": 8,
+     "mins": 15.8,
+     "lv": 53,
+     "losses": 0
+    },
+    {
+     "ch": 9,
+     "mins": 4.2,
+     "lv": 55,
+     "losses": 0
+    },
+    {
+     "ch": 10,
+     "mins": 15.3,
+     "lv": 58,
+     "losses": 2
+    },
+    {
+     "ch": 11,
+     "mins": 8.9,
+     "lv": 63,
+     "losses": 0
+    },
+    {
+     "ch": 12,
+     "mins": 8.7,
+     "lv": 67,
+     "losses": 0
+    }
+   ],
+   "bosses": {
+    "rival@ch1": {
+     "lv": 14,
+     "tries": 1,
+     "losses": 0,
+     "secs": 66,
+     "my": 14,
+     "mech": 0
+    },
+    "rival@ch2": {
+     "lv": 21,
+     "tries": 1,
+     "losses": 0,
+     "secs": 81,
+     "my": 21,
+     "mech": 0
+    },
+    "zygarde": {
+     "lv": 27,
+     "tries": 1,
+     "losses": 0,
+     "secs": 134,
+     "my": 26,
+     "mech": 8
+    },
+    "mewtwo": {
+     "lv": 32,
+     "tries": 1,
+     "losses": 0,
+     "secs": 136,
+     "my": 32,
+     "mech": 11
+    },
+    "rival@ch5": {
+     "lv": 36,
+     "tries": 1,
+     "losses": 0,
+     "secs": 129,
+     "my": 38,
+     "mech": 0
+    },
+    "giratina": {
+     "lv": 38,
+     "tries": 1,
+     "losses": 0,
+     "secs": 149,
+     "my": 38,
+     "mech": 11
+    },
+    "articuno": {
+     "lv": 43,
+     "tries": 1,
+     "losses": 0,
+     "secs": 98,
+     "my": 44,
+     "mech": 5
+    },
+    "groudon": {
+     "lv": 48,
+     "tries": 1,
+     "losses": 0,
+     "secs": 105,
+     "my": 50,
+     "mech": 5
+    },
+    "rival@ch8": {
+     "lv": 51,
+     "tries": 1,
+     "losses": 0,
+     "secs": 148,
+     "my": 52,
+     "mech": 0
+    },
+    "rayquaza": {
+     "lv": 52,
+     "tries": 1,
+     "losses": 0,
+     "secs": 145,
+     "my": 52,
+     "mech": 6
+    },
+    "eternatus": {
+     "lv": 54,
+     "tries": 1,
+     "losses": 0,
+     "secs": 218,
+     "my": 54,
+     "mech": 14
+    },
+    "thundurus": {
+     "lv": 58,
+     "tries": 2,
+     "losses": 1,
+     "secs": 198,
+     "my": 56,
+     "mech": 10
+    },
+    "lugia": {
+     "lv": 61,
+     "tries": 2,
+     "losses": 1,
+     "secs": 205,
+     "my": 58,
+     "mech": 10
+    },
+    "heatran": {
+     "lv": 62,
+     "tries": 1,
+     "losses": 0,
+     "secs": 107,
+     "my": 61,
+     "mech": 5
+    },
+    "zamazenta": {
+     "lv": 64,
+     "tries": 1,
+     "losses": 0,
+     "secs": 132,
+     "my": 62,
+     "mech": 9
+    },
+    "cresselia": {
+     "lv": 65,
+     "tries": 1,
+     "losses": 0,
+     "secs": 132,
+     "my": 64,
+     "mech": 10
+    },
+    "arceus": {
+     "lv": 69,
+     "tries": 1,
+     "losses": 0,
+     "secs": 139,
+     "my": 66,
+     "mech": 10
+    }
+   },
+   "team": [
+    {
+     "id": "raichu",
+     "lv": 67,
+     "moves": [
+      "thunder",
+      "thunderbolt",
+      "playRough",
+      "wildCharge"
+     ]
+    },
+    {
+     "id": "charizard",
+     "lv": 65,
+     "moves": [
+      "flareBlitz",
+      "hurricane",
+      "flamethrower",
+      "fireBlast"
+     ]
+    },
+    {
+     "id": "omastar",
+     "lv": 67,
+     "moves": [
+      "rockBlast",
+      "blizzard",
+      "hydroPump",
+      "surf"
+     ]
+    },
+    {
+     "id": "salamence",
+     "lv": 67,
+     "moves": [
+      "dragonPulse",
+      "hurricane",
+      "outrage",
+      "dualWingbeat"
+     ]
+    },
+    {
+     "id": "palafin",
+     "lv": 67,
+     "moves": [
+      "hydroPump",
+      "waveCrash",
+      "aquaTail",
+      "liquidation"
+     ]
+    },
+    {
+     "id": "blastoise",
+     "lv": 65,
+     "moves": [
+      "hydroPump",
+      "auraSphere",
+      "aquaTail",
+      "waveCrash"
+     ]
+    }
+   ],
+   "dex": 63,
+   "fails": [],
+   "errors": [],
+   "ending": "dawn",
+   "fallen": null,
+   "stuck": 0
+  },
+  {
+   "name": "tide",
+   "finished": true,
+   "hours": 2.98,
+   "talkMins": 26,
+   "losses": 4,
+   "chapters": [
+    {
+     "ch": 1,
+     "mins": 11.8,
+     "lv": 15,
+     "losses": 0
+    },
+    {
+     "ch": 2,
+     "mins": 17.2,
+     "lv": 21,
+     "losses": 0
+    },
+    {
+     "ch": 3,
+     "mins": 27.8,
+     "lv": 27,
+     "losses": 2
+    },
+    {
+     "ch": 4,
+     "mins": 19.3,
+     "lv": 33,
+     "losses": 0
+    },
+    {
+     "ch": 5,
+     "mins": 25.2,
+     "lv": 38,
+     "losses": 1
+    },
+    {
+     "ch": 6,
+     "mins": 19,
+     "lv": 44,
+     "losses": 1
+    },
+    {
+     "ch": 7,
+     "mins": 18.1,
+     "lv": 50,
+     "losses": 0
+    },
+    {
+     "ch": 8,
+     "mins": 15,
+     "lv": 53,
+     "losses": 0
+    },
+    {
+     "ch": 9,
+     "mins": 3.5,
+     "lv": 54,
+     "losses": 0
+    },
+    {
+     "ch": 10,
+     "mins": 6.7,
+     "lv": 58,
+     "losses": 0
+    },
+    {
+     "ch": 11,
+     "mins": 6.9,
+     "lv": 63,
+     "losses": 0
+    },
+    {
+     "ch": 12,
+     "mins": 8,
+     "lv": 67,
+     "losses": 0
+    }
+   ],
+   "bosses": {
+    "rival@ch1": {
+     "lv": 14,
+     "tries": 1,
+     "losses": 0,
+     "secs": 89,
+     "my": 15,
+     "mech": 0
+    },
+    "rival@ch2": {
+     "lv": 21,
+     "tries": 1,
+     "losses": 0,
+     "secs": 102,
+     "my": 21,
+     "mech": 0
+    },
+    "zygarde": {
+     "lv": 27,
+     "tries": 3,
+     "losses": 2,
+     "secs": 343,
+     "my": 27,
+     "mech": 21
+    },
+    "mewtwo": {
+     "lv": 32,
+     "tries": 1,
+     "losses": 0,
+     "secs": 109,
+     "my": 32,
+     "mech": 9
+    },
+    "rival@ch5": {
+     "lv": 37,
+     "tries": 1,
+     "losses": 0,
+     "secs": 117,
+     "my": 37,
+     "mech": 0
+    },
+    "giratina": {
+     "lv": 38,
+     "tries": 2,
+     "losses": 1,
+     "secs": 288,
+     "my": 38,
+     "mech": 21
+    },
+    "articuno": {
+     "lv": 43,
+     "tries": 2,
+     "losses": 1,
+     "secs": 238,
+     "my": 44,
+     "mech": 12
+    },
+    "groudon": {
+     "lv": 48,
+     "tries": 1,
+     "losses": 0,
+     "secs": 104,
+     "my": 49,
+     "mech": 5
+    },
+    "rival@ch8": {
+     "lv": 52,
+     "tries": 1,
+     "losses": 0,
+     "secs": 111,
+     "my": 52,
+     "mech": 0
+    },
+    "rayquaza": {
+     "lv": 52,
+     "tries": 1,
+     "losses": 0,
+     "secs": 84,
+     "my": 53,
+     "mech": 4
+    },
+    "eternatus": {
+     "lv": 54,
+     "tries": 1,
+     "losses": 0,
+     "secs": 179,
+     "my": 53,
+     "mech": 12
+    },
+    "thundurus": {
+     "lv": 58,
+     "tries": 1,
+     "losses": 0,
+     "secs": 101,
+     "my": 56,
+     "mech": 5
+    },
+    "lugia": {
+     "lv": 61,
+     "tries": 1,
+     "losses": 0,
+     "secs": 118,
+     "my": 58,
+     "mech": 6
+    },
+    "heatran": {
+     "lv": 62,
+     "tries": 1,
+     "losses": 0,
+     "secs": 41,
+     "my": 60,
+     "mech": 2
+    },
+    "zamazenta": {
+     "lv": 64,
+     "tries": 1,
+     "losses": 0,
+     "secs": 135,
+     "my": 62,
+     "mech": 9
+    },
+    "cresselia": {
+     "lv": 65,
+     "tries": 1,
+     "losses": 0,
+     "secs": 121,
+     "my": 64,
+     "mech": 9
+    },
+    "arceus": {
+     "lv": 69,
+     "tries": 1,
+     "losses": 0,
+     "secs": 139,
+     "my": 66,
+     "mech": 10
+    }
+   },
+   "team": [
+    {
+     "id": "groudon",
+     "lv": 66,
+     "moves": [
+      "firePunch",
+      "earthquake",
+      "precipiceBlades",
+      "eruption"
+     ]
+    },
+    {
+     "id": "heatran",
+     "lv": 66,
+     "moves": [
+      "flashCannon",
+      "earthPower",
+      "heatWave",
+      "fireBlast"
+     ]
+    },
+    {
+     "id": "zygarde",
+     "lv": 66,
+     "moves": [
+      "extremeSpeed",
+      "highHorsepower",
+      "stoneEdge",
+      "outrage"
+     ]
+    },
+    {
+     "id": "giratina",
+     "lv": 66,
+     "moves": [
+      "dragonClaw",
+      "auraSphere",
+      "earthPower",
+      "shadowForce"
+     ]
+    },
+    {
+     "id": "zamazenta",
+     "lv": 67,
+     "moves": [
+      "ironHead",
+      "stoneEdge",
+      "heavySlam",
+      "closeCombat"
+     ]
+    },
+    {
+     "id": "mewtwo",
+     "lv": 67,
+     "moves": [
+      "auraSphere",
+      "shadowBall",
+      "iceBeam",
+      "psystrike"
+     ]
+    }
+   ],
+   "dex": 55,
+   "fails": [],
+   "errors": [],
+   "ending": "crown",
+   "fallen": null,
+   "stuck": 0
+  },
+  {
+   "name": "leaf",
+   "finished": true,
+   "hours": 3.24,
+   "talkMins": 27,
+   "losses": 6,
+   "chapters": [
+    {
+     "ch": 1,
+     "mins": 11.7,
+     "lv": 15,
+     "losses": 0
+    },
+    {
+     "ch": 2,
+     "mins": 15.9,
+     "lv": 21,
+     "losses": 0
+    },
+    {
+     "ch": 3,
+     "mins": 20.2,
+     "lv": 27,
+     "losses": 1
+    },
+    {
+     "ch": 4,
+     "mins": 18.9,
+     "lv": 32,
+     "losses": 0
+    },
+    {
+     "ch": 5,
+     "mins": 24.9,
+     "lv": 38,
+     "losses": 1
+    },
+    {
+     "ch": 6,
+     "mins": 23.9,
+     "lv": 44,
+     "losses": 1
+    },
+    {
+     "ch": 7,
+     "mins": 19.1,
+     "lv": 50,
+     "losses": 1
+    },
+    {
+     "ch": 8,
+     "mins": 18.6,
+     "lv": 53,
+     "losses": 1
+    },
+    {
+     "ch": 9,
+     "mins": 3.1,
+     "lv": 53,
+     "losses": 0
+    },
+    {
+     "ch": 10,
+     "mins": 21.7,
+     "lv": 58,
+     "losses": 1
+    },
+    {
+     "ch": 11,
+     "mins": 8.3,
+     "lv": 63,
+     "losses": 0
+    },
+    {
+     "ch": 12,
+     "mins": 8.1,
+     "lv": 66,
+     "losses": 0
+    }
+   ],
+   "bosses": {
+    "rival@ch1": {
+     "lv": 14,
+     "tries": 1,
+     "losses": 0,
+     "secs": 72,
+     "my": 15,
+     "mech": 0
+    },
+    "rival@ch2": {
+     "lv": 21,
+     "tries": 1,
+     "losses": 0,
+     "secs": 101,
+     "my": 21,
+     "mech": 0
+    },
+    "zygarde": {
+     "lv": 27,
+     "tries": 2,
+     "losses": 1,
+     "secs": 234,
+     "my": 26,
+     "mech": 15
+    },
+    "mewtwo": {
+     "lv": 32,
+     "tries": 1,
+     "losses": 0,
+     "secs": 111,
+     "my": 32,
+     "mech": 9
+    },
+    "rival@ch5": {
+     "lv": 37,
+     "tries": 1,
+     "losses": 0,
+     "secs": 127,
+     "my": 37,
+     "mech": 0
+    },
+    "giratina": {
+     "lv": 38,
+     "tries": 2,
+     "losses": 1,
+     "secs": 221,
+     "my": 38,
+     "mech": 16
+    },
+    "articuno": {
+     "lv": 43,
+     "tries": 2,
+     "losses": 1,
+     "secs": 294,
+     "my": 44,
+     "mech": 14
+    },
+    "groudon": {
+     "lv": 48,
+     "tries": 2,
+     "losses": 1,
+     "secs": 205,
+     "my": 49,
+     "mech": 11
+    },
+    "rival@ch8": {
+     "lv": 52,
+     "tries": 2,
+     "losses": 1,
+     "secs": 233,
+     "my": 52,
+     "mech": 0
+    },
+    "rayquaza": {
+     "lv": 52,
+     "tries": 1,
+     "losses": 0,
+     "secs": 99,
+     "my": 52,
+     "mech": 4
+    },
+    "eternatus": {
+     "lv": 54,
+     "tries": 1,
+     "losses": 0,
+     "secs": 153,
+     "my": 53,
+     "mech": 10
+    },
+    "thundurus": {
+     "lv": 58,
+     "tries": 1,
+     "losses": 0,
+     "secs": 157,
+     "my": 55,
+     "mech": 8
+    },
+    "lugia": {
+     "lv": 61,
+     "tries": 2,
+     "losses": 1,
+     "secs": 242,
+     "my": 58,
+     "mech": 13
+    },
+    "heatran": {
+     "lv": 62,
+     "tries": 1,
+     "losses": 0,
+     "secs": 85,
+     "my": 61,
+     "mech": 4
+    },
+    "zamazenta": {
+     "lv": 64,
+     "tries": 1,
+     "losses": 0,
+     "secs": 148,
+     "my": 62,
+     "mech": 10
+    },
+    "cresselia": {
+     "lv": 65,
+     "tries": 1,
+     "losses": 0,
+     "secs": 116,
+     "my": 63,
+     "mech": 9
+    },
+    "arceus": {
+     "lv": 69,
+     "tries": 1,
+     "losses": 0,
+     "secs": 150,
+     "my": 65,
+     "mech": 11
+    }
+   },
+   "team": [
+    {
+     "id": "raichu",
+     "lv": 66,
+     "moves": [
+      "thunder",
+      "thunderbolt",
+      "playRough",
+      "wildCharge"
+     ]
+    },
+    {
+     "id": "decidueye",
+     "lv": 66,
+     "moves": [
+      "poltergeist",
+      "phantomForce",
+      "leafBlade",
+      "braveBird"
+     ]
+    },
+    {
+     "id": "houndoom",
+     "lv": 66,
+     "moves": [
+      "flamethrower",
+      "heatWave",
+      "fireBlast",
+      "foulPlay"
+     ]
+    },
+    {
+     "id": "excadrill",
+     "lv": 65,
+     "moves": [
+      "earthPower",
+      "highHorsepower",
+      "earthquake",
+      "megahorn"
+     ]
+    },
+    {
+     "id": "steelix",
+     "lv": 64,
+     "moves": [
+      "heavySlam",
+      "stoneEdge",
+      "ironTail",
+      "highHorsepower"
+     ]
+    },
+    {
+     "id": "iron-bundle",
+     "lv": 66,
+     "moves": [
+      "hydroPump",
+      "drillPeck",
+      "blizzard",
+      "iceBeam"
+     ]
+    }
+   ],
+   "dex": 49,
+   "fails": [],
+   "errors": [],
+   "ending": "warden",
+   "fallen": null,
+   "stuck": 0
+  }
+ ],
+ "extreme": [
+  {
+   "name": "ember",
+   "finished": true,
+   "hours": 3.06,
+   "talkMins": 26,
+   "losses": 3,
+   "chapters": [
+    {
+     "ch": 1,
+     "mins": 11.8,
+     "lv": 15,
+     "losses": 0
+    },
+    {
+     "ch": 2,
+     "mins": 15.9,
+     "lv": 22,
+     "losses": 0
+    },
+    {
+     "ch": 3,
+     "mins": 18.2,
+     "lv": 28,
+     "losses": 0
+    },
+    {
+     "ch": 4,
+     "mins": 18.8,
+     "lv": 33,
+     "losses": 0
+    },
+    {
+     "ch": 5,
+     "mins": 25.8,
+     "lv": 39,
+     "losses": 1
+    },
+    {
+     "ch": 6,
+     "mins": 19.5,
+     "lv": 44,
+     "losses": 0
+    },
+    {
+     "ch": 7,
+     "mins": 18.7,
+     "lv": 49,
+     "losses": 0
+    },
+    {
+     "ch": 8,
+     "mins": 18.5,
+     "lv": 53,
+     "losses": 0
+    },
+    {
+     "ch": 9,
+     "mins": 4,
+     "lv": 55,
+     "losses": 0
+    },
+    {
+     "ch": 10,
+     "mins": 8.9,
+     "lv": 58,
+     "losses": 1
+    },
+    {
+     "ch": 11,
+     "mins": 10.9,
+     "lv": 63,
+     "losses": 0
+    },
+    {
+     "ch": 12,
+     "mins": 12.7,
+     "lv": 66,
+     "losses": 1
+    }
+   ],
+   "bosses": {
+    "rival@ch1": {
+     "lv": 15,
+     "tries": 1,
+     "losses": 0,
+     "secs": 76,
+     "my": 15,
+     "mech": 0
+    },
+    "rival@ch2": {
+     "lv": 22,
+     "tries": 1,
+     "losses": 0,
+     "secs": 105,
+     "my": 22,
+     "mech": 0
+    },
+    "zygarde": {
+     "lv": 28,
+     "tries": 1,
+     "losses": 0,
+     "secs": 116,
+     "my": 27,
+     "mech": 7
+    },
+    "mewtwo": {
+     "lv": 33,
+     "tries": 1,
+     "losses": 0,
+     "secs": 130,
+     "my": 33,
+     "mech": 11
+    },
+    "rival@ch5": {
+     "lv": 39,
+     "tries": 2,
+     "losses": 1,
+     "secs": 227,
+     "my": 39,
+     "mech": 0
+    },
+    "giratina": {
+     "lv": 39,
+     "tries": 1,
+     "losses": 0,
+     "secs": 129,
+     "my": 39,
+     "mech": 10
+    },
+    "articuno": {
+     "lv": 44,
+     "tries": 1,
+     "losses": 0,
+     "secs": 120,
+     "my": 44,
+     "mech": 6
+    },
+    "groudon": {
+     "lv": 49,
+     "tries": 1,
+     "losses": 0,
+     "secs": 125,
+     "my": 49,
+     "mech": 6
+    },
+    "rival@ch8": {
+     "lv": 52,
+     "tries": 1,
+     "losses": 0,
+     "secs": 115,
+     "my": 52,
+     "mech": 0
+    },
+    "rayquaza": {
+     "lv": 53,
+     "tries": 1,
+     "losses": 0,
+     "secs": 185,
+     "my": 53,
+     "mech": 8
+    },
+    "eternatus": {
+     "lv": 55,
+     "tries": 1,
+     "losses": 0,
+     "secs": 208,
+     "my": 54,
+     "mech": 14
+    },
+    "thundurus": {
+     "lv": 59,
+     "tries": 2,
+     "losses": 1,
+     "secs": 183,
+     "my": 56,
+     "mech": 10
+    },
+    "lugia": {
+     "lv": 62,
+     "tries": 1,
+     "losses": 0,
+     "secs": 118,
+     "my": 58,
+     "mech": 6
+    },
+    "heatran": {
+     "lv": 63,
+     "tries": 1,
+     "losses": 0,
+     "secs": 130,
+     "my": 60,
+     "mech": 7
+    },
+    "zamazenta": {
+     "lv": 65,
+     "tries": 1,
+     "losses": 0,
+     "secs": 164,
+     "my": 62,
+     "mech": 12
+    },
+    "cresselia": {
+     "lv": 66,
+     "tries": 1,
+     "losses": 0,
+     "secs": 126,
+     "my": 63,
+     "mech": 10
+    },
+    "arceus": {
+     "lv": 70,
+     "tries": 2,
+     "losses": 1,
+     "secs": 281,
+     "my": 66,
+     "mech": 22
+    }
+   },
+   "team": [
+    {
+     "id": "raichu",
+     "lv": 66,
+     "moves": [
+      "thunder",
+      "thunderbolt",
+      "playRough",
+      "wildCharge"
+     ]
+    },
+    {
+     "id": "charizard",
+     "lv": 66,
+     "moves": [
+      "flareBlitz",
+      "hurricane",
+      "flamethrower",
+      "fireBlast"
+     ]
+    },
+    {
+     "id": "samurott",
+     "lv": 66,
+     "moves": [
+      "blizzard",
+      "aquaTail",
+      "hydroPump",
+      "surf"
+     ]
+    },
+    {
+     "id": "ampharos",
+     "lv": 65,
+     "moves": [
+      "discharge",
+      "zapCannon",
+      "thunderbolt",
+      "thunder"
+     ]
+    },
+    {
+     "id": "palafin",
+     "lv": 66,
+     "moves": [
+      "waveCrash",
+      "aquaTail",
+      "liquidation",
+      "hydroPump"
+     ]
+    },
+    {
+     "id": "dragonite",
+     "lv": 66,
+     "moves": [
+      "outrage",
+      "dragonPulse",
+      "scaleShot",
+      "hurricane"
+     ]
+    }
+   ],
+   "dex": 51,
+   "fails": [],
+   "errors": [],
+   "ending": "dawn",
+   "fallen": null,
+   "stuck": 2
+  },
+  {
+   "name": "tide",
+   "finished": true,
+   "hours": 3.08,
+   "talkMins": 27,
+   "losses": 3,
+   "chapters": [
+    {
+     "ch": 1,
+     "mins": 13.5,
+     "lv": 15,
+     "losses": 0
+    },
+    {
+     "ch": 2,
+     "mins": 18.5,
+     "lv": 22,
+     "losses": 0
+    },
+    {
+     "ch": 3,
+     "mins": 23.1,
+     "lv": 28,
+     "losses": 0
+    },
+    {
+     "ch": 4,
+     "mins": 23.2,
+     "lv": 33,
+     "losses": 2
+    },
+    {
+     "ch": 5,
+     "mins": 23.1,
+     "lv": 39,
+     "losses": 0
+    },
+    {
+     "ch": 6,
+     "mins": 20,
+     "lv": 44,
+     "losses": 0
+    },
+    {
+     "ch": 7,
+     "mins": 19.4,
+     "lv": 49,
+     "losses": 0
+    },
+    {
+     "ch": 8,
+     "mins": 18,
+     "lv": 53,
+     "losses": 1
+    },
+    {
+     "ch": 9,
+     "mins": 2.5,
+     "lv": 55,
+     "losses": 0
+    },
+    {
+     "ch": 10,
+     "mins": 7.4,
+     "lv": 59,
+     "losses": 0
+    },
+    {
+     "ch": 11,
+     "mins": 7.2,
+     "lv": 64,
+     "losses": 0
+    },
+    {
+     "ch": 12,
+     "mins": 8.7,
+     "lv": 68,
+     "losses": 0
+    }
+   ],
+   "bosses": {
+    "rival@ch1": {
+     "lv": 15,
+     "tries": 1,
+     "losses": 0,
+     "secs": 104,
+     "my": 15,
+     "mech": 0
+    },
+    "rival@ch2": {
+     "lv": 22,
+     "tries": 1,
+     "losses": 0,
+     "secs": 115,
+     "my": 22,
+     "mech": 0
+    },
+    "zygarde": {
+     "lv": 28,
+     "tries": 1,
+     "losses": 0,
+     "secs": 142,
+     "my": 28,
+     "mech": 9
+    },
+    "mewtwo": {
+     "lv": 33,
+     "tries": 3,
+     "losses": 2,
+     "secs": 243,
+     "my": 33,
+     "mech": 20
+    },
+    "rival@ch5": {
+     "lv": 39,
+     "tries": 1,
+     "losses": 0,
+     "secs": 114,
+     "my": 38,
+     "mech": 0
+    },
+    "giratina": {
+     "lv": 39,
+     "tries": 1,
+     "losses": 0,
+     "secs": 133,
+     "my": 39,
+     "mech": 10
+    },
+    "articuno": {
+     "lv": 44,
+     "tries": 1,
+     "losses": 0,
+     "secs": 122,
+     "my": 44,
+     "mech": 6
+    },
+    "groudon": {
+     "lv": 49,
+     "tries": 1,
+     "losses": 0,
+     "secs": 107,
+     "my": 49,
+     "mech": 6
+    },
+    "rival@ch8": {
+     "lv": 54,
+     "tries": 2,
+     "losses": 1,
+     "secs": 225,
+     "my": 53,
+     "mech": 0
+    },
+    "rayquaza": {
+     "lv": 53,
+     "tries": 1,
+     "losses": 0,
+     "secs": 93,
+     "my": 53,
+     "mech": 4
+    },
+    "eternatus": {
+     "lv": 55,
+     "tries": 1,
+     "losses": 0,
+     "secs": 116,
+     "my": 54,
+     "mech": 8
+    },
+    "thundurus": {
+     "lv": 59,
+     "tries": 1,
+     "losses": 0,
+     "secs": 102,
+     "my": 56,
+     "mech": 5
+    },
+    "lugia": {
+     "lv": 62,
+     "tries": 1,
+     "losses": 0,
+     "secs": 106,
+     "my": 59,
+     "mech": 6
+    },
+    "heatran": {
+     "lv": 63,
+     "tries": 1,
+     "losses": 0,
+     "secs": 54,
+     "my": 60,
+     "mech": 3
+    },
+    "zamazenta": {
+     "lv": 65,
+     "tries": 1,
+     "losses": 0,
+     "secs": 113,
+     "my": 63,
+     "mech": 8
+    },
+    "cresselia": {
+     "lv": 66,
+     "tries": 1,
+     "losses": 0,
+     "secs": 108,
+     "my": 65,
+     "mech": 8
+    },
+    "arceus": {
+     "lv": 70,
+     "tries": 1,
+     "losses": 0,
+     "secs": 104,
+     "my": 67,
+     "mech": 8
+    }
+   },
+   "team": [
+    {
+     "id": "moltres",
+     "lv": 68,
+     "moves": [
+      "heatWave",
+      "hurricane",
+      "braveBird",
+      "fireBlast"
+     ]
+    },
+    {
+     "id": "groudon",
+     "lv": 68,
+     "moves": [
+      "firePunch",
+      "earthquake",
+      "precipiceBlades",
+      "eruption"
+     ]
+    },
+    {
+     "id": "giratina",
+     "lv": 68,
+     "moves": [
+      "dragonClaw",
+      "auraSphere",
+      "earthPower",
+      "shadowForce"
+     ]
+    },
+    {
+     "id": "zamazenta",
+     "lv": 68,
+     "moves": [
+      "ironHead",
+      "stoneEdge",
+      "heavySlam",
+      "closeCombat"
+     ]
+    },
+    {
+     "id": "heatran",
+     "lv": 68,
+     "moves": [
+      "flashCannon",
+      "earthPower",
+      "heatWave",
+      "fireBlast"
+     ]
+    },
+    {
+     "id": "mewtwo",
+     "lv": 68,
+     "moves": [
+      "auraSphere",
+      "shadowBall",
+      "iceBeam",
+      "psystrike"
+     ]
+    }
+   ],
+   "dex": 55,
+   "fails": [],
+   "errors": [],
+   "ending": "crown",
+   "fallen": null,
+   "stuck": 0
+  },
+  {
+   "name": "leaf",
+   "finished": true,
+   "hours": 3.73,
+   "talkMins": 27,
+   "losses": 13,
+   "chapters": [
+    {
+     "ch": 1,
+     "mins": 12.3,
+     "lv": 16,
+     "losses": 0
+    },
+    {
+     "ch": 2,
+     "mins": 17.1,
+     "lv": 22,
+     "losses": 0
+    },
+    {
+     "ch": 3,
+     "mins": 20,
+     "lv": 28,
+     "losses": 0
+    },
+    {
+     "ch": 4,
+     "mins": 27.6,
+     "lv": 33,
+     "losses": 2
+    },
+    {
+     "ch": 5,
+     "mins": 25.4,
+     "lv": 39,
+     "losses": 1
+    },
+    {
+     "ch": 6,
+     "mins": 26.3,
+     "lv": 44,
+     "losses": 2
+    },
+    {
+     "ch": 7,
+     "mins": 19.8,
+     "lv": 49,
+     "losses": 1
+    },
+    {
+     "ch": 8,
+     "mins": 22.8,
+     "lv": 53,
+     "losses": 2
+    },
+    {
+     "ch": 9,
+     "mins": 3.4,
+     "lv": 54,
+     "losses": 0
+    },
+    {
+     "ch": 10,
+     "mins": 28.4,
+     "lv": 60,
+     "losses": 3
+    },
+    {
+     "ch": 11,
+     "mins": 11.8,
+     "lv": 64,
+     "losses": 2
+    },
+    {
+     "ch": 12,
+     "mins": 9.1,
+     "lv": 67,
+     "losses": 0
+    }
+   ],
+   "bosses": {
+    "rival@ch1": {
+     "lv": 15,
+     "tries": 1,
+     "losses": 0,
+     "secs": 76,
+     "my": 16,
+     "mech": 0
+    },
+    "rival@ch2": {
+     "lv": 22,
+     "tries": 1,
+     "losses": 0,
+     "secs": 129,
+     "my": 22,
+     "mech": 0
+    },
+    "zygarde": {
+     "lv": 28,
+     "tries": 1,
+     "losses": 0,
+     "secs": 128,
+     "my": 28,
+     "mech": 8
+    },
+    "mewtwo": {
+     "lv": 33,
+     "tries": 3,
+     "losses": 2,
+     "secs": 279,
+     "my": 33,
+     "mech": 24
+    },
+    "rival@ch5": {
+     "lv": 40,
+     "tries": 1,
+     "losses": 0,
+     "secs": 128,
+     "my": 39,
+     "mech": 0
+    },
+    "giratina": {
+     "lv": 39,
+     "tries": 2,
+     "losses": 1,
+     "secs": 201,
+     "my": 39,
+     "mech": 15
+    },
+    "articuno": {
+     "lv": 44,
+     "tries": 3,
+     "losses": 2,
+     "secs": 330,
+     "my": 44,
+     "mech": 17
+    },
+    "groudon": {
+     "lv": 49,
+     "tries": 2,
+     "losses": 1,
+     "secs": 191,
+     "my": 49,
+     "mech": 9
+    },
+    "rival@ch8": {
+     "lv": 53,
+     "tries": 3,
+     "losses": 2,
+     "secs": 307,
+     "my": 53,
+     "mech": 0
+    },
+    "rayquaza": {
+     "lv": 53,
+     "tries": 1,
+     "losses": 0,
+     "secs": 147,
+     "my": 53,
+     "mech": 7
+    },
+    "eternatus": {
+     "lv": 55,
+     "tries": 1,
+     "losses": 0,
+     "secs": 168,
+     "my": 54,
+     "mech": 11
+    },
+    "thundurus": {
+     "lv": 59,
+     "tries": 2,
+     "losses": 1,
+     "secs": 260,
+     "my": 56,
+     "mech": 14
+    },
+    "lugia": {
+     "lv": 62,
+     "tries": 3,
+     "losses": 2,
+     "secs": 320,
+     "my": 60,
+     "mech": 18
+    },
+    "heatran": {
+     "lv": 63,
+     "tries": 3,
+     "losses": 2,
+     "secs": 226,
+     "my": 62,
+     "mech": 13
+    },
+    "zamazenta": {
+     "lv": 65,
+     "tries": 1,
+     "losses": 0,
+     "secs": 168,
+     "my": 63,
+     "mech": 12
+    },
+    "cresselia": {
+     "lv": 66,
+     "tries": 1,
+     "losses": 0,
+     "secs": 117,
+     "my": 64,
+     "mech": 9
+    },
+    "arceus": {
+     "lv": 70,
+     "tries": 1,
+     "losses": 0,
+     "secs": 159,
+     "my": 66,
+     "mech": 12
+    }
+   },
+   "team": [
+    {
+     "id": "raichu",
+     "lv": 66,
+     "moves": [
+      "thunder",
+      "thunderbolt",
+      "playRough",
+      "wildCharge"
+     ]
+    },
+    {
+     "id": "decidueye",
+     "lv": 67,
+     "moves": [
+      "poltergeist",
+      "phantomForce",
+      "leafBlade",
+      "braveBird"
+     ]
+    },
+    {
+     "id": "malamar",
+     "lv": 67,
+     "moves": [
+      "foulPlay",
+      "closeCombat",
+      "knockOff",
+      "psychic"
+     ]
+    },
+    {
+     "id": "alakazam",
+     "lv": 66,
+     "moves": [
+      "focusBlast",
+      "energyBall",
+      "futureSight",
+      "psychic"
+     ]
+    },
+    {
+     "id": "cetitan",
+     "lv": 66,
+     "moves": [
+      "playRough",
+      "iceBeam",
+      "highHorsepower",
+      "blizzard"
+     ]
+    },
+    {
+     "id": "excadrill",
+     "lv": 66,
+     "moves": [
+      "highHorsepower",
+      "ironHead",
+      "megahorn",
+      "earthPower"
+     ]
+    }
+   ],
+   "dex": 52,
+   "fails": [],
+   "errors": [],
+   "ending": "warden",
+   "fallen": null,
+   "stuck": 1
+  }
+ ],
+ "nuz": [
+  {
+   "name": "ember",
+   "finished": true,
+   "hours": 2.44,
+   "talkMins": 26,
+   "losses": 0,
+   "chapters": [
+    {
+     "ch": 1,
+     "mins": 15.4,
+     "lv": 17,
+     "losses": 0
+    },
+    {
+     "ch": 2,
+     "mins": 17,
+     "lv": 22,
+     "losses": 0
+    },
+    {
+     "ch": 3,
+     "mins": 15,
+     "lv": 27,
+     "losses": 0
+    },
+    {
+     "ch": 4,
+     "mins": 16.4,
+     "lv": 32,
+     "losses": 0
+    },
+    {
+     "ch": 5,
+     "mins": 18.9,
+     "lv": 38,
+     "losses": 0
+    },
+    {
+     "ch": 6,
+     "mins": 15.6,
+     "lv": 42,
+     "losses": 0
+    },
+    {
+     "ch": 7,
+     "mins": 14.5,
+     "lv": 49,
+     "losses": 0
+    },
+    {
+     "ch": 8,
+     "mins": 11.5,
+     "lv": 51,
+     "losses": 0
+    },
+    {
+     "ch": 9,
+     "mins": 2.6,
+     "lv": 53,
+     "losses": 0
+    },
+    {
+     "ch": 10,
+     "mins": 6.1,
+     "lv": 57,
+     "losses": 0
+    },
+    {
+     "ch": 11,
+     "mins": 6.5,
+     "lv": 63,
+     "losses": 0
+    },
+    {
+     "ch": 12,
+     "mins": 7.2,
+     "lv": 67,
+     "losses": 0
+    }
+   ],
+   "bosses": {
+    "rival@ch1": {
+     "lv": 15,
+     "tries": 1,
+     "losses": 0,
+     "secs": 50,
+     "my": 16,
+     "mech": 0
+    },
+    "rival@ch2": {
+     "lv": 20,
+     "tries": 1,
+     "losses": 0,
+     "secs": 58,
+     "my": 22,
+     "mech": 0
+    },
+    "zygarde": {
+     "lv": 26,
+     "tries": 1,
+     "losses": 0,
+     "secs": 80,
+     "my": 26,
+     "mech": 4
+    },
+    "mewtwo": {
+     "lv": 31,
+     "tries": 1,
+     "losses": 0,
+     "secs": 100,
+     "my": 31,
+     "mech": 7
+    },
+    "rival@ch5": {
+     "lv": 35,
+     "tries": 1,
+     "losses": 0,
+     "secs": 98,
+     "my": 36,
+     "mech": 0
+    },
+    "giratina": {
+     "lv": 37,
+     "tries": 1,
+     "losses": 0,
+     "secs": 109,
+     "my": 37,
+     "mech": 7
+    },
+    "articuno": {
+     "lv": 42,
+     "tries": 1,
+     "losses": 0,
+     "secs": 95,
+     "my": 42,
+     "mech": 4
+    },
+    "groudon": {
+     "lv": 47,
+     "tries": 1,
+     "losses": 0,
+     "secs": 105,
+     "my": 48,
+     "mech": 5
+    },
+    "rival@ch8": {
+     "lv": 50,
+     "tries": 1,
+     "losses": 0,
+     "secs": 86,
+     "my": 51,
+     "mech": 0
+    },
+    "rayquaza": {
+     "lv": 51,
+     "tries": 1,
+     "losses": 0,
+     "secs": 54,
+     "my": 51,
+     "mech": 2
+    },
+    "eternatus": {
+     "lv": 53,
+     "tries": 1,
+     "losses": 0,
+     "secs": 122,
+     "my": 52,
+     "mech": 8
+    },
+    "thundurus": {
+     "lv": 57,
+     "tries": 1,
+     "losses": 0,
+     "secs": 86,
+     "my": 54,
+     "mech": 4
+    },
+    "lugia": {
+     "lv": 60,
+     "tries": 1,
+     "losses": 0,
+     "secs": 73,
+     "my": 57,
+     "mech": 4
+    },
+    "heatran": {
+     "lv": 61,
+     "tries": 1,
+     "losses": 0,
+     "secs": 63,
+     "my": 61,
+     "mech": 3
+    },
+    "zamazenta": {
+     "lv": 63,
+     "tries": 1,
+     "losses": 0,
+     "secs": 73,
+     "my": 62,
+     "mech": 5
+    },
+    "cresselia": {
+     "lv": 64,
+     "tries": 1,
+     "losses": 0,
+     "secs": 88,
+     "my": 63,
+     "mech": 6
+    },
+    "arceus": {
+     "lv": 68,
+     "tries": 1,
+     "losses": 0,
+     "secs": 135,
+     "my": 66,
+     "mech": 9
+    }
+   },
+   "team": [
+    {
+     "id": "lugia",
+     "lv": 66,
+     "moves": [
+      "hydroPump",
+      "hurricane",
+      "futureSight",
+      "braveBird"
+     ]
+    },
+    {
+     "id": "zygarde",
+     "lv": 66,
+     "moves": [
+      "extremeSpeed",
+      "highHorsepower",
+      "stoneEdge",
+      "outrage"
+     ]
+    },
+    {
+     "id": "giratina",
+     "lv": 66,
+     "moves": [
+      "dragonClaw",
+      "auraSphere",
+      "earthPower",
+      "shadowForce"
+     ]
+    },
+    {
+     "id": "groudon",
+     "lv": 67,
+     "moves": [
+      "firePunch",
+      "earthquake",
+      "precipiceBlades",
+      "eruption"
+     ]
+    },
+    {
+     "id": "thundurus",
+     "lv": 67,
+     "moves": [
+      "acrobatics",
+      "discharge",
+      "thunderbolt",
+      "thunder"
+     ]
+    },
+    {
+     "id": "rayquaza",
+     "lv": 66,
+     "moves": [
+      "dragonPulse",
+      "dracoMeteor",
+      "dragonAscent",
+      "hurricane"
+     ]
+    }
+   ],
+   "dex": 61,
+   "fails": [],
+   "errors": [],
+   "ending": "dawn",
+   "fallen": 6,
+   "stuck": 1
+  },
+  {
+   "name": "tide",
+   "finished": true,
+   "hours": 2.53,
+   "talkMins": 27,
+   "losses": 0,
+   "chapters": [
+    {
+     "ch": 1,
+     "mins": 14.6,
+     "lv": 17,
+     "losses": 0
+    },
+    {
+     "ch": 2,
+     "mins": 15.2,
+     "lv": 21,
+     "losses": 0
+    },
+    {
+     "ch": 3,
+     "mins": 16.4,
+     "lv": 28,
+     "losses": 0
+    },
+    {
+     "ch": 4,
+     "mins": 20,
+     "lv": 32,
+     "losses": 0
+    },
+    {
+     "ch": 5,
+     "mins": 18.6,
+     "lv": 38,
+     "losses": 0
+    },
+    {
+     "ch": 6,
+     "mins": 16.3,
+     "lv": 43,
+     "losses": 0
+    },
+    {
+     "ch": 7,
+     "mins": 15.7,
+     "lv": 49,
+     "losses": 0
+    },
+    {
+     "ch": 8,
+     "mins": 12.8,
+     "lv": 52,
+     "losses": 0
+    },
+    {
+     "ch": 9,
+     "mins": 2.1,
+     "lv": 53,
+     "losses": 0
+    },
+    {
+     "ch": 10,
+     "mins": 5.6,
+     "lv": 56,
+     "losses": 0
+    },
+    {
+     "ch": 11,
+     "mins": 7,
+     "lv": 63,
+     "losses": 0
+    },
+    {
+     "ch": 12,
+     "mins": 7.6,
+     "lv": 67,
+     "losses": 0
+    }
+   ],
+   "bosses": {
+    "rival@ch1": {
+     "lv": 15,
+     "tries": 1,
+     "losses": 0,
+     "secs": 53,
+     "my": 17,
+     "mech": 0
+    },
+    "rival@ch2": {
+     "lv": 20,
+     "tries": 1,
+     "losses": 0,
+     "secs": 65,
+     "my": 21,
+     "mech": 0
+    },
+    "zygarde": {
+     "lv": 26,
+     "tries": 1,
+     "losses": 0,
+     "secs": 110,
+     "my": 27,
+     "mech": 6
+    },
+    "mewtwo": {
+     "lv": 31,
+     "tries": 1,
+     "losses": 0,
+     "secs": 89,
+     "my": 32,
+     "mech": 6
+    },
+    "rival@ch5": {
+     "lv": 37,
+     "tries": 1,
+     "losses": 0,
+     "secs": 82,
+     "my": 37,
+     "mech": 0
+    },
+    "giratina": {
+     "lv": 37,
+     "tries": 1,
+     "losses": 0,
+     "secs": 106,
+     "my": 37,
+     "mech": 7
+    },
+    "articuno": {
+     "lv": 42,
+     "tries": 1,
+     "losses": 0,
+     "secs": 100,
+     "my": 43,
+     "mech": 5
+    },
+    "groudon": {
+     "lv": 47,
+     "tries": 1,
+     "losses": 0,
+     "secs": 87,
+     "my": 49,
+     "mech": 4
+    },
+    "rival@ch8": {
+     "lv": 51,
+     "tries": 1,
+     "losses": 0,
+     "secs": 93,
+     "my": 51,
+     "mech": 0
+    },
+    "rayquaza": {
+     "lv": 51,
+     "tries": 1,
+     "losses": 0,
+     "secs": 91,
+     "my": 51,
+     "mech": 4
+    },
+    "eternatus": {
+     "lv": 53,
+     "tries": 1,
+     "losses": 0,
+     "secs": 94,
+     "my": 53,
+     "mech": 6
+    },
+    "thundurus": {
+     "lv": 57,
+     "tries": 1,
+     "losses": 0,
+     "secs": 75,
+     "my": 55,
+     "mech": 4
+    },
+    "lugia": {
+     "lv": 60,
+     "tries": 1,
+     "losses": 0,
+     "secs": 109,
+     "my": 57,
+     "mech": 5
+    },
+    "heatran": {
+     "lv": 61,
+     "tries": 1,
+     "losses": 0,
+     "secs": 67,
+     "my": 61,
+     "mech": 3
+    },
+    "zamazenta": {
+     "lv": 63,
+     "tries": 1,
+     "losses": 0,
+     "secs": 125,
+     "my": 62,
+     "mech": 8
+    },
+    "cresselia": {
+     "lv": 64,
+     "tries": 1,
+     "losses": 0,
+     "secs": 108,
+     "my": 64,
+     "mech": 8
+    },
+    "arceus": {
+     "lv": 68,
+     "tries": 1,
+     "losses": 0,
+     "secs": 123,
+     "my": 66,
+     "mech": 9
+    }
+   },
+   "team": [
+    {
+     "id": "heatran",
+     "lv": 66,
+     "moves": [
+      "flashCannon",
+      "earthPower",
+      "heatWave",
+      "fireBlast"
+     ]
+    },
+    {
+     "id": "zygarde",
+     "lv": 67,
+     "moves": [
+      "extremeSpeed",
+      "highHorsepower",
+      "stoneEdge",
+      "outrage"
+     ]
+    },
+    {
+     "id": "zamazenta",
+     "lv": 67,
+     "moves": [
+      "ironHead",
+      "stoneEdge",
+      "heavySlam",
+      "closeCombat"
+     ]
+    },
+    {
+     "id": "giratina",
+     "lv": 67,
+     "moves": [
+      "dragonClaw",
+      "auraSphere",
+      "earthPower",
+      "shadowForce"
+     ]
+    },
+    {
+     "id": "eternatus",
+     "lv": 67,
+     "moves": [
+      "sludgeBomb",
+      "dragonPulse",
+      "flamethrower",
+      "dracoMeteor"
+     ]
+    },
+    {
+     "id": "lugia",
+     "lv": 67,
+     "moves": [
+      "hydroPump",
+      "hurricane",
+      "futureSight",
+      "braveBird"
+     ]
+    }
+   ],
+   "dex": 57,
+   "fails": [],
+   "errors": [],
+   "ending": "crown",
+   "fallen": 5,
+   "stuck": 1
+  },
+  {
+   "name": "leaf",
+   "finished": true,
+   "hours": 2.58,
+   "talkMins": 27,
+   "losses": 0,
+   "chapters": [
+    {
+     "ch": 1,
+     "mins": 14.8,
+     "lv": 17,
+     "losses": 0
+    },
+    {
+     "ch": 2,
+     "mins": 15.1,
+     "lv": 21,
+     "losses": 0
+    },
+    {
+     "ch": 3,
+     "mins": 15.8,
+     "lv": 27,
+     "losses": 0
+    },
+    {
+     "ch": 4,
+     "mins": 19.3,
+     "lv": 32,
+     "losses": 0
+    },
+    {
+     "ch": 5,
+     "mins": 19.7,
+     "lv": 38,
+     "losses": 0
+    },
+    {
+     "ch": 6,
+     "mins": 15.8,
+     "lv": 43,
+     "losses": 0
+    },
+    {
+     "ch": 7,
+     "mins": 15.4,
+     "lv": 49,
+     "losses": 0
+    },
+    {
+     "ch": 8,
+     "mins": 13.7,
+     "lv": 52,
+     "losses": 0
+    },
+    {
+     "ch": 9,
+     "mins": 2.8,
+     "lv": 53,
+     "losses": 0
+    },
+    {
+     "ch": 10,
+     "mins": 6.6,
+     "lv": 57,
+     "losses": 0
+    },
+    {
+     "ch": 11,
+     "mins": 7.3,
+     "lv": 63,
+     "losses": 0
+    },
+    {
+     "ch": 12,
+     "mins": 8.3,
+     "lv": 68,
+     "losses": 0
+    }
+   ],
+   "bosses": {
+    "rival@ch1": {
+     "lv": 15,
+     "tries": 1,
+     "losses": 0,
+     "secs": 45,
+     "my": 17,
+     "mech": 0
+    },
+    "rival@ch2": {
+     "lv": 20,
+     "tries": 1,
+     "losses": 0,
+     "secs": 70,
+     "my": 21,
+     "mech": 0
+    },
+    "zygarde": {
+     "lv": 26,
+     "tries": 1,
+     "losses": 0,
+     "secs": 101,
+     "my": 26,
+     "mech": 6
+    },
+    "mewtwo": {
+     "lv": 31,
+     "tries": 1,
+     "losses": 0,
+     "secs": 91,
+     "my": 31,
+     "mech": 7
+    },
+    "rival@ch5": {
+     "lv": 36,
+     "tries": 1,
+     "losses": 0,
+     "secs": 76,
+     "my": 36,
+     "mech": 0
+    },
+    "giratina": {
+     "lv": 37,
+     "tries": 1,
+     "losses": 0,
+     "secs": 110,
+     "my": 37,
+     "mech": 7
+    },
+    "articuno": {
+     "lv": 42,
+     "tries": 1,
+     "losses": 0,
+     "secs": 100,
+     "my": 43,
+     "mech": 5
+    },
+    "groudon": {
+     "lv": 47,
+     "tries": 1,
+     "losses": 0,
+     "secs": 98,
+     "my": 48,
+     "mech": 5
+    },
+    "rival@ch8": {
+     "lv": 51,
+     "tries": 1,
+     "losses": 0,
+     "secs": 97,
+     "my": 51,
+     "mech": 0
+    },
+    "rayquaza": {
+     "lv": 51,
+     "tries": 1,
+     "losses": 0,
+     "secs": 55,
+     "my": 51,
+     "mech": 2
+    },
+    "eternatus": {
+     "lv": 53,
+     "tries": 1,
+     "losses": 0,
+     "secs": 135,
+     "my": 52,
+     "mech": 8
+    },
+    "thundurus": {
+     "lv": 57,
+     "tries": 1,
+     "losses": 0,
+     "secs": 105,
+     "my": 54,
+     "mech": 5
+    },
+    "lugia": {
+     "lv": 60,
+     "tries": 1,
+     "losses": 0,
+     "secs": 103,
+     "my": 57,
+     "mech": 5
+    },
+    "heatran": {
+     "lv": 61,
+     "tries": 1,
+     "losses": 0,
+     "secs": 75,
+     "my": 61,
+     "mech": 4
+    },
+    "zamazenta": {
+     "lv": 63,
+     "tries": 1,
+     "losses": 0,
+     "secs": 123,
+     "my": 62,
+     "mech": 8
+    },
+    "cresselia": {
+     "lv": 64,
+     "tries": 1,
+     "losses": 0,
+     "secs": 91,
+     "my": 64,
+     "mech": 6
+    },
+    "arceus": {
+     "lv": 68,
+     "tries": 1,
+     "losses": 0,
+     "secs": 136,
+     "my": 67,
+     "mech": 9
+    }
+   },
+   "team": [
+    {
+     "id": "zygarde",
+     "lv": 67,
+     "moves": [
+      "extremeSpeed",
+      "highHorsepower",
+      "stoneEdge",
+      "outrage"
+     ]
+    },
+    {
+     "id": "giratina",
+     "lv": 67,
+     "moves": [
+      "dragonClaw",
+      "auraSphere",
+      "earthPower",
+      "shadowForce"
+     ]
+    },
+    {
+     "id": "groudon",
+     "lv": 67,
+     "moves": [
+      "firePunch",
+      "earthquake",
+      "precipiceBlades",
+      "eruption"
+     ]
+    },
+    {
+     "id": "eternatus",
+     "lv": 67,
+     "moves": [
+      "sludgeBomb",
+      "dragonPulse",
+      "flamethrower",
+      "dracoMeteor"
+     ]
+    },
+    {
+     "id": "lugia",
+     "lv": 68,
+     "moves": [
+      "hydroPump",
+      "hurricane",
+      "futureSight",
+      "braveBird"
+     ]
+    },
+    {
+     "id": "arceus",
+     "lv": 65,
+     "moves": [
+      "extremeSpeed",
+      "hyperVoice",
+      "earthPower",
+      "hyperBeam"
+     ]
+    }
+   ],
+   "dex": 59,
+   "fails": [],
+   "errors": [],
+   "ending": "warden",
+   "fallen": 9,
+   "stuck": 0
+  }
+ ]
+}

@@ -1,0 +1,22 @@
+{
+  "lugia": { "pre": "2", "xform": { "s": 1.8 } },
+  "tynamo": { "xform": { "s": 2.5 } },
+  "skarmory": { "tint": [0.8, 0.8, 0.85] },
+  "cresselia": { "hide": "eff_", "clips": { "attack": "Physical Attack 2", "attack2": null } },
+  "meltan": { "mats": { "Env": { "lift": [3, 0.3], "metal": 0.3 } } },
+  "melmetal": { "mats": { "BodyBEnv": { "lift": [3, 0.3], "metal": 0.3 }, "BodyA": { "lift": [2.2, 0.12] } } },
+  "regidrago": { "mats": { "body": { "lift": [2, 0.025, 0.04, 0.04] } } },
+  "litwick": { "mats": { "body_b": { "mul": [0.62, 0.64, 0.95] } } },
+  "lampent": { "mats": { "body_a_01": { "color": [0.8, 0.8, 1, 0.8], "alpha": "BLEND", "glow": [0.5, 0.5, 0.8] } } },
+  "malamar": { "mats": { "body_a_02": { "color": [0.6, 0.6, 0.8, 0.3], "alpha": "BLEND" }, "body_a_00": { "alphaGlow": [[1, 0.9, 0.35], 0.6] } } },
+  "inkay": { "mats": { "body_02": { "color": [1, 1, 1, 0.3], "alpha": "BLEND" }, "body_00": { "mul": [0.85, 0.6, 0.7], "alphaGlow": [[1, 0.9, 0.35], 0.5] } } },
+  "spiritomb": { "meshes": { "body_d|eye": { "shift": [0, 0, 0.18] } }, "mats": { "body_b_0[03]": { "color": [1, 1, 1, 0.95], "mul": [1.9, 1.2, 1.7], "glow": [0.35, 0.2, 0.3] }, "body_b_0[12]": { "mul": [1.5, 1.6, 1.5], "glow": [0.5, 0.6, 0.3] } } },
+  "beedrill": { "mats": { "body_b": { "color": [1, 1, 1, 0.55], "alpha": "BLEND", "double": true } } },
+  "iron-hands": { "meshes": { "hand": { "rename": "handglow" } }, "mats": { "body_c": { "noEmit": 1 }, "handglow": { "noTex": 1, "color": [0.95, 0.65, 0.03], "glow": [0.35, 0.22, 0] } } },
+  "gimmighoul": { "mats": { "eye": { "glow": [0.6, 0.6, 0.4] } } },
+  "sliggoo": { "game": "legends-za" },
+  "hippopotas": { "game": "legends-za" },
+  "hippowdon": { "game": "legends-za" },
+  "magnemite": { "game": "lets-go-eevee" },
+  "magneton": { "game": "lets-go-eevee" }
+}

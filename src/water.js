@@ -41,10 +41,10 @@ export class Water {
           fres = clamp(fres*0.85 + 0.06, 0.0, 0.85);
           vec3 R = reflect(-V, N); R.y = abs(R.y);
           vec3 refl;
-          if (uUseRefl > 0.5) { vec2 uv = vR.xy / vR.w + N.xz * 0.035 * clamp(depth*0.5,0.2,1.0); refl = texture2D(tRefl, clamp(uv, 0.001, 0.999)).rgb; refl = refl*0.5 + texture2D(tRefl, clamp(uv+vec2(0.0,0.006),0.001,0.999)).rgb*0.25 + texture2D(tRefl, clamp(uv-vec2(0.0,0.006),0.001,0.999)).rgb*0.25; refl *= vec3(0.85,0.95,1.0); }
+          if (uUseRefl > 0.5) { vec2 uv = vR.xy / vR.w + N.xz * 0.035 * clamp(depth*0.5,0.2,1.0); refl = texture2D(tRefl, clamp(uv, 0.001, 0.999)).rgb; refl = refl*0.5 + texture2D(tRefl, clamp(uv+vec2(0.0,0.006),0.001,0.999)).rgb*0.25 + texture2D(tRefl, clamp(uv-vec2(0.0,0.006),0.001,0.999)).rgb*0.25; refl *= vec3(0.88,0.95,0.98); }
           else refl = skyFull(R, false);
           vec3 light = uAmbCol * 1.6 + uSunCol * 0.9;
-          vec3 shallow = mix(vec3(0.12, 0.5, 0.45), vec3(0.10, 0.62, 0.55), sea) * light, deep = mix(vec3(0.03, 0.2, 0.32), vec3(0.02, 0.14, 0.32), sea) * light;
+          vec3 shallow = mix(vec3(0.12, 0.42, 0.37), vec3(0.11, 0.55, 0.50), sea) * light, deep = mix(vec3(0.03, 0.17, 0.25), vec3(0.025, 0.135, 0.28), sea) * light;
           vec3 body = mix(shallow, deep, smoothstep(0.0, mix(9.0, 13.0, sea), depth));
           float scum = 0.0;
           if (swamp > 0.01) { scum = smoothstep(0.5, 0.68, texture2D(tNoise, vW.xz * 0.035).r * 0.7 + texture2D(tNoise, vW.xz * 0.3).g * 0.35) * swamp;
@@ -58,7 +58,8 @@ export class Water {
           float bands = smoothstep(0.75, 1.0, sin(depth*9.0 - uT*1.6 + fn*4.0)) * smoothstep(1.0, 0.2, depth) * 0.6;
           float surf = smoothstep(0.7, 1.0, sin(depth * 4.5 + uT * 1.4 + fn * 3.0 + texture2D(tNoise, vW.xz * 0.02).r * 6.0)) * smoothstep(3.2, 0.4, depth) * sea;
           float caps = smoothstep(0.72, 0.9, texture2D(tNoise, vW.xz * vec2(0.02, 0.05) + uT * 0.004).g) * sea * (0.05 + uRain * 0.4);
-          float foam = clamp((shore*0.8 + bands*0.5) * (1.0 - swamp * 0.85) + surf * 0.8 + caps + rip*0.5, 0.0, 1.0);
+          float lap = mix(0.55, 1.0, sea);
+          float foam = clamp((shore*0.8 + bands*0.5) * lap * (1.0 - swamp * 0.85) + surf * 0.8 + caps + rip*0.5, 0.0, 1.0);
           col = mix(col, light*1.3, foam*0.7);
           float a = mix(0.25, 0.93, smoothstep(0.0, 6.0, depth));
           a = max(a, fres); a = max(a, foam*0.8); a = mix(a, 0.86 + scum * 0.12, swamp); a = max(a, outside);

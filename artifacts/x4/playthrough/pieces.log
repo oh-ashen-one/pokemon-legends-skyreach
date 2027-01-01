@@ -1,0 +1,37 @@
+PASS i2.1 chase {"ok":true,"secs":23,"fails":0,"losses":0,"fights":""}
+PASS i2.2 raid {"ok":true,"secs":75,"fails":0,"losses":0,"fights":"12s/0p/0f 9s/0p/0f 43s/2p/0f"}
+PASS i3.1 stealth {"ok":true,"secs":16,"fails":0,"losses":0,"fights":""}
+PASS i3.2 raid {"ok":true,"secs":71,"fails":0,"losses":0,"fights":"9s/0p/0f 14s/1p/0f 35s/3p/0f"}
+PASS i4.1 escort {"ok":true,"secs":54,"fails":0,"losses":0,"fights":"9s/0p/0f 6s/0p/0f 6s/0p/0f 6s/0p/0f"}
+PASS i4.3 raid {"ok":true,"secs":72,"fails":0,"losses":0,"fights":"7s/0p/0f 13s/1p/0f 39s/2p/0f"}
+PASS i5.1 defend {"ok":true,"secs":55,"fails":0,"losses":0,"fights":"8s/0p/0f 6s/0p/0f 7s/0p/0f 10s/0p/0f 6s/0p/0f"}
+PASS i5.2 raid {"ok":true,"secs":93,"fails":0,"losses":0,"fights":"18s/1p/0f 15s/1p/0f 53s/4p/1f"}
+PASS i6.2 escape {"ok":true,"secs":18,"fails":0,"losses":0,"fights":""}
+PASS i6.3 raid {"ok":true,"secs":76,"fails":0,"losses":0,"fights":"8s/1p/0f 6s/0p/0f 45s/3p/0f"}
+PASS i7.1 rush {"ok":true,"secs":17,"fails":0,"losses":0,"fights":""}
+PASS i7.2 raid {"ok":true,"secs":59,"fails":0,"losses":0,"fights":"7s/0p/0f 6s/0p/0f 36s/2p/0f"}
+PASS i8.1 gauntlet {"ok":true,"secs":64,"fails":0,"losses":0,"fights":"10s/0p/0f 8s/0p/0f 39s/1p/0f"}
+PASS i8.2 raid {"ok":true,"secs":92,"fails":0,"losses":0,"fights":"7s/0p/0f 10s/1p/0f 65s/3p/0f"}
+PASS p1.3 fight {"ok":true,"secs":43,"fails":0,"losses":0,"fights":"36s/0p/0f"}
+PASS p1.4 thundurus {"ok":true,"secs":67,"fails":0,"losses":0,"fights":"60s/2p/0f/2m"}
+PASS p1.5 lugia {"ok":true,"secs":124,"fails":0,"losses":0,"fights":"117s/6p/0f/5m"}
+PASS p2.1 chase {"ok":true,"secs":25,"fails":0,"losses":0,"fights":""}
+PASS p2.2 defend {"ok":true,"secs":46,"fails":0,"losses":0,"fights":"11s/1p/0f 8s/0p/0f 4s/0p/0f 4s/0p/0f 3s/0p/0f"}
+PASS p2.3 heatran {"ok":true,"secs":48,"fails":0,"losses":0,"fights":"42s/1p/0f/2m"}
+PASS p2.4 fight {"ok":true,"secs":57,"fails":0,"losses":0,"fights":"56s/1p/0f"}
+PASS p2.5 zamazenta {"ok":true,"secs":120,"fails":0,"losses":0,"fights":"113s/2p/0f/7m"}
+PASS p3.1 cresselia {"ok":true,"secs":82,"fails":0,"losses":0,"fights":"76s/2p/0f/5m"}
+PASS p3.3 rush {"ok":true,"secs":35,"fails":0,"losses":0,"fights":""}
+PASS p3.4 fight {"ok":true,"secs":43,"fails":0,"losses":0,"fights":"42s/1p/1f"}
+PASS p3.5 arceus {"ok":true,"secs":99,"fails":0,"losses":0,"fights":"93s/4p/0f/6m"}
+PASS t_band.0 chase {"ok":true,"secs":17,"fails":0,"losses":0,"fights":""}
+PASS t_race.0 race {"ok":true,"secs":18,"fails":0,"losses":0,"fights":""}
+PASS h_zarude.2 zarude {"ok":true,"secs":52,"fails":0,"losses":0,"fights":"45s/1p/0f/2m"}
+PASS h_diancie.2 diancie {"ok":true,"secs":82,"fails":0,"losses":0,"fights":"75s/1p/0f/5m"}
+PASS h_volcanion.2 volcanion {"ok":true,"secs":56,"fails":0,"losses":0,"fights":"50s/2p/0f/2m"}
+PASS h_urshifu.2 urshifu {"ok":true,"secs":43,"fails":0,"losses":0,"fights":"36s/1p/0f/2m"}
+PASS h_regis.2 regidrago {"ok":true,"secs":44,"fails":0,"losses":0,"fights":"38s/0p/0f/2m"}
+PASS h_calyrex.2 calyrex {"ok":true,"secs":54,"fails":0,"losses":0,"fights":"46s/2p/0f/2m"}
+PASS h_hoopa.2 hoopa {"ok":true,"secs":48,"fails":0,"losses":0,"fights":"42s/0p/0f/3m"}
+PASS h_landorus.2 landorus {"ok":true,"secs":61,"fails":0,"losses":0,"fights":"55s/3p/1f/2m"}
+ALL PASSED

@@ -1,5 +1,5 @@
 // Game controller support. Buttons are translated into the same actions the keyboard triggers.
-import { INPUT } from './input.js';
+import { INPUT, mapPad } from './input.js';
 
 const BTN = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'Back', 'Start', 'L3', 'R3', 'Up', 'Down', 'Left', 'Right'];
 const COMMON = { R3: 'KeyF', Start: 'Tab', Back: 'KeyM', Right: 'KeyR', Left: 'KeyH', RT: 'KeyX' };
@@ -37,6 +37,7 @@ export class Pad {
     const prev = this.held; this.held = now;
     for (const b in this.stale) if (!now[b]) this.stale[b] = false;
     const down = b => now[b] && !this.stale[b]; this.down = down;
+    if (ctx === 'modal' && u3.modal.wait && u3.modal.capture) { for (const b of BTN) if (down(b) && !prev[b]) { u3.modal.capture(b); this.stale[b] = true; this.rep[b] = 0.6; break; } return; }
     if (ctx === 'modal' || ctx === 'menu') {
       const dirs = { Up: down('Up') || my < -0.55, Down: down('Down') || my > 0.55, Left: down('Left') || mx < -0.55, Right: down('Right') || mx > 0.55 };
       for (const d in dirs) { if (!dirs[d]) { delete this.rep[d]; continue; } const r = this.rep[d]; if (r === undefined) { this.rep[d] = 0.38; this.press(ctx, d); } else if ((this.rep[d] -= dt) <= 0) { this.rep[d] = 0.11; this.press(ctx, d, true); } }
@@ -57,7 +58,9 @@ export class Pad {
     }
     if (ctx === 'cine') { if (b === 'B') g.ui3.onAnyKey?.('KeyB'); return; }
     if (ctx === 'none') return;
+    if (b === 'L3' && ctx === 'battle' && g.splitDodge) return g.onKey('KeyN');
     if (b === 'L3') { this.sprint = !this.sprint; return; }
+    if (ctx === 'world') b = mapPad(b);
     const k = (ctx === 'battle' ? BATTLE : ctx === 'fly' ? FLY : WORLD)[b]; if (k) g.onKey(k);
   }
   apply(I, dt) {

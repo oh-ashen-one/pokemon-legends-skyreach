@@ -14,7 +14,7 @@ export default async (ctx) => {
   await page.waitForTimeout(500);
   await ev(() => G.tap('A')); check('controller wakes the title menu', await ev(() => game.ui._tstage === 'menu' && dbg.IN.INPUT.pad));
   await ev(() => G.tap('Down', 'A')); check('controller help lists controller buttons', await ev(() => game.ui._tstage === 'help' && game.ui.thelp.querySelectorAll('kbd.pad').length > 20)); await shot('pad_help', 500);
-  await ev(() => G.tap('B', 'Up', 'A')); await setup(ctx);
+  await ev(() => G.tap('B', 'Up', 'A')); await ev(() => G.tap('A')); await setup(ctx);
   check('controller skips the opening cutscene', await ev(async () => { const had = !!game.cine; await T.run(1.2); await G.tap('B'); await T.run(0.2); return had && !game.cine && !game.adv.busy; }));
   check('controller starts a new game', await ev(() => game.story));
   await ev(() => { dbg.freeze(); dbg.weather('clear'); dbg.time(10); game.ui3.learn = async () => -1; });
@@ -23,7 +23,7 @@ export default async (ctx) => {
   check('HUD prompts switch to controller glyphs', mv.hints >= 4 && mv.tip >= 3);
   await ev(async () => { await T.near('prof'); dbg.advance(0.05); }); await shot('pad_hud', 500);
   check('interaction prompt uses a controller glyph', await ev(() => game.ui.promptKey.classList.contains('pad')));
-  await ev(async () => { game.ui3.fast = true; await G.tap('A'); for (let i = 0; i < 20 && game.ui3.open; i++) { if (game.ui3.modal.choices?.length === 3) await G.tap('Down', 'Down'); await G.tap('A'); } await T.run(0.3); });
+  await ev(async () => { game.ui3.fast = true; await G.tap('A'); for (let i = 0; i < 20 && game.ui3.open; i++) { if (game.ui3.modal.choices?.some(c => c.v === "squirtle")) await G.tap('Down', 'Down'); await G.tap('A'); } await T.run(0.3); });
   check('dialogue and choices work on a controller', await ev(() => game.party[1]?.id === 'squirtle' && !game.ui3.open));
   const cap = await ev(async () => { dbg.tp(10, 170); dbg.clearNear(80); const c = dbg.spawn('bulbasaur', 12, 8); c.timer = 99; c.graceT = 99; await T.run(0.5); G.set('LT', true); await G.hold(0.5); const aim = game.player.aiming; game.forceCatch = true; await G.tap('RT'); G.set('LT', false); await T.until('game.party.length===3', 10); game.forceCatch = undefined; await T.run(3); return { aim, n: game.party.length }; });
   check('aiming and throwing work on triggers', cap.aim && cap.n === 3, cap);

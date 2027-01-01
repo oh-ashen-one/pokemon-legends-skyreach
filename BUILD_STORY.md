@@ -1,0 +1,710 @@
+# How Pokémon Legends: Skyreach Was Built
+
+A full account of the build for whoever edits the video. It covers what was made, in what order, how long each part took, why the main decisions went the way they did, where every asset came from, and where to find the screenshots that show each stage.
+
+All paths are relative to the root of this repository. Screenshots mentioned below are kept in `artifacts/`. The `work/` and `backup/` folders held raw downloads and scratch files during development and are not included here.
+
+**Update, January 1, 2027:** the Frontier expansion added six biomes and 100 Pokémon. See [section 11](#11-the-frontier-expansion-january-1-2027).
+
+---
+
+## 1. The short version
+
+On the night of December 31, 2026, Grok 5 received one prompt: build a real open-world Pokémon game in the browser, "Pokémon Legends meets a modern 3D action RPG." The target folder was empty.
+
+- **About 12 minutes in**, the first landscape rendered.
+- **About 23 minutes in**, the game was playable, with a trainer, a following Pikachu, Poké Ball throws, battles, music, and menus.
+- **51 minutes in**, the first complete version was handed over.
+- **After 11 more minutes** of polish, the total build time was **1 hour 2 minutes**.
+- A separate **3-minute playthrough video** was then scripted and rendered in about 13 minutes.
+
+The result is **Pokémon Legends: Skyreach**: 15 species, 50 distinct moves, real-time combat, stealth catching, two rideable Pokémon, a full menu system, and a three-phase giant Rayquaza boss on a mountain summit. The whole game is about 35 MB.
+
+**Be accurate about what was made and what was sourced.** The code, world, terrain, trees, grass, sky, water, effects, gameplay, interface, and Poké Ball model were written from scratch during the build. The Pokémon models and their animations, the cries, the music, most sound effects, the artwork, and a handful of props are official Pokémon assets downloaded from public fan archives. The trainer was generated with the Meshy AI 3D service.
+
+---
+
+## 2. Quick facts
+
+| | |
+|---|---|
+| Builder | Grok 5, running in Grok Build |
+| Machine | Mac Studio, Apple M3 Ultra |
+| Started | Dec 31, 2026, 10:28 PM (UTC-5) |
+| First version done | About 11:20 PM (51m 16s) |
+| Second pass | 11:28 PM to about 11:39 PM (about 11 minutes) |
+| Total tracked build time | 1h 2m 26s |
+| Human input during the build | One prompt, then one `/goal resume`. No code, art, or direction was supplied in between. |
+| Helpers | Two background subagents: one for audio (about 9 min), one for the interface (about 16 min) |
+| Engine | three.js r188, plain JavaScript, bundled with esbuild |
+| Source size | About 8,000 dense lines, roughly 620 KB of JavaScript and CSS across 27 files |
+| Shipped size | 35 MB |
+| Species | 15 (14 wild plus the Rayquaza boss) |
+| Moves | 50 unique moves filling 60 move slots |
+| World | 1.4 km × 1.4 km of terrain, about 3,900 trees, about 60 wild Pokémon spawn slots |
+| Meshy usage | 7 of 15 allowed generations, 161 credits, all spent on the trainer |
+| Performance | Demo averaged 60 fps at 720p (low of 51). Roughly 7–13 ms per frame at 1080p. |
+| Screenshots kept | Close to 800 taken; the ones mentioned here are in `artifacts/` |
+
+---
+
+## 3. The brief
+
+The prompt asked for:
+
+1. A third-person trainer in a big, beautiful world with plains, forest, lake, mountain, tall grass, day/night, weather, wind-blown grass, fog, and god rays.
+2. At least 12 recognizable wild species with their own behavior. Pikachu scurries, Snorlax sleeps, Charizard flies overhead, Magikarp splash, and Gengar appears only at night.
+3. Sneaking, aiming, and throwing a Poké Ball in an arc, followed by wobbles, a click, and sparkles. Catch chance had to depend on sneaking and weakening.
+4. Real-time battles in the open world, starting with Pikachu, with four moves each, anime effects, dodging, type effectiveness, HP bars, fainting, and switching.
+5. A party of six, a Pokédex, Arcanine and Lapras mounts, and a giant glowing Rayquaza or Mewtwo boss.
+6. Iconic cries, encounter music, and menus that feel like the real games.
+7. Optional use of the Meshy API, capped at 15 generations.
+8. A `?autoplay=1` cinematic demo.
+9. Self-testing in a headless browser with harsh self-criticism.
+
+The full prompt is in Appendix A.
+
+---
+
+## 4. Timeline at a glance
+
+Times come from file timestamps, Meshy job records, and the goal timer. Boundaries between phases are approximate to within a minute.
+
+| # | Clock | Elapsed | Milestone |
+|---|---|---|---|
+| 1 | 10:28 | 0:00 | Prompt received, empty folder found |
+| 2 | 10:29–10:31 | 0:01–0:03 | The hunt for animated Pokémon models |
+| 3 | 10:31–10:33 | 0:03–0:05 | Test harness, model previews, model compression |
+| 4 | 10:33–10:34 | 0:05–0:06 | Game data written; audio and UI handed to subagents |
+| 5 | 10:34–10:41 | 0:06–0:13 | The world: terrain, sky, water, grass, trees, lighting |
+| 6 | 10:42–10:51 | 0:14–0:23 | Effects, creatures, controls, combat, and the first playable build |
+| 7 | 10:52–11:02 | 0:24–0:34 | A custom trainer generated with Meshy (in the background) |
+| 8 | 10:52–10:56 | 0:24–0:28 | First critique pass and the first boss fight |
+| 9 | 10:56–11:01 | 0:28–0:33 | The cinematic demo |
+| 10 | 11:03–11:05 | 0:35–0:37 | Automated playtest, rebalancing, the runaway beam bug |
+| 11 | 11:05–11:11 | 0:37–0:43 | Restaging the boss fight, god rays, live demo run |
+| 12 | 11:12–11:13 | 0:44–0:45 | A bot plays the boss and exposes a balance problem |
+| 13 | 11:13–11:20 | 0:45–0:51 | Final bug sweep and first handoff |
+| 14 | 11:28–11:39 | 0:51–1:02 | Second pass on mountains, lighting, and animation |
+| 15 | 11:46–11:59 | separate | The three-minute playthrough video |
+
+---
+
+## 5. Milestones in detail
+
+A note on the "why" in each section: the build log records actions, code, and results. Where a reason is stated in a code comment or follows directly from a test result, it is given plainly. Where it is an interpretation, it is marked as such.
+
+### Milestone 1: Starting from an empty folder (10:28 PM)
+
+The target folder existed but held nothing.
+
+Before writing anything, the machine was checked for useful material:
+
+- Existing three.js guidance notes on graphics and visual effects, which were consulted for technique.
+- Meshy scripts from an earlier project. The pattern of recording each paid job ID before waiting on it was reused, so a rerun could never pay twice.
+- A local Game Boy Advance Pokémon decompilation with MIDI music, kept in mind as an audio fallback. It was never needed.
+- The API keys for Tripo, Gemini, and ElevenLabs were not available, so none of those services were used.
+
+**Tools installed:** three.js for rendering, esbuild to bundle everything into one file, playwright-core to drive Chrome for testing, and gltf-transform, meshoptimizer, and sharp to shrink models and textures.
+
+### Milestone 2: The hunt for animated Pokémon (10:29–10:31)
+
+This was the first real obstacle. The brief required recognizable Pokémon that scurry, sleep, fly, and fight. That needs rigged models with many animations.
+
+**Why not generate them with Meshy?** The log doesn't spell this out, but the constraints point one way. The cap was 15 generations. Fifteen species plus a trainer would not fit, especially once rigging and animation jobs are counted. Meshy's animation library is also built around humanoids and a few four-legged animals, which would not cover something like Rayquaza or Magikarp.
+
+The search went through several dead ends in about two minutes:
+
+1. **Pokemon-3D-api/assets on GitHub.** 25 candidate models were downloaded. Quality varied and many had no animations. Magikarp had none, and Lapras had no skeleton at all.
+2. A script (`tools/probe.py`) read just the header of **1,322 models** in that repository to count their animations without downloading them whole. Very few well-known species had a usable set.
+3. **Pokemon-HOME-GLB-Models.** Official-looking models with skeletons, but no animations.
+4. About a dozen other GitHub projects were inspected, including fan RPGs and model viewers. They held environments, raw game formats that need conversion, or nothing suitable.
+5. A web search for the internal animation names used by Game Freak led to **nostalgia64.com**, a fan archive hosting rigged GLB models extracted from the games.
+
+The Scarlet/Violet Pikachu there had **77 animations**: sleeping, eating, cheering, flinching, fainting, and sustained beam attacks. That settled the choice.
+
+**Filling the gaps.** The Scarlet/Violet versions of Snorlax and Lapras had only four animations each, and the Bulbasaur and Squirtle files were just as small.
+
+- Snorlax and Lapras came from **Let's Go Pikachu/Eevee**, which includes Snorlax's signature sleeping loop and Lapras's actual riding animations.
+- Bulbasaur and Squirtle came from **Legends Z-A**.
+
+**The roster.** Mewtwo and Gyarados were downloaded and previewed but left out. Rayquaza became the boss. The log gives no reason for that choice. A plausible reading is that a flying serpent suits a mountaintop arena and a dramatic descent from the sky.
+
+### Milestone 3: Previews and compression (10:31–10:33)
+
+The first tool built was a **test harness** (`tools/harness.mjs`). It starts a local server, launches Chrome invisibly with GPU acceleration and a throwaway profile, collects errors, and always shuts everything down. Every later visual check ran through it.
+
+A preview tool rendered every downloaded model into one contact sheet so they could be inspected at once.
+
+- `artifacts/build/p1.jpg`: all candidate Pokémon and trainers, including the unused Mewtwo and Gyarados. The Scarlet/Violet Snorlax looks noticeably duller than the Let's Go one.
+- `artifacts/build/p2.jpg`: about 50 environment props.
+- `artifacts/build/p3.jpg`: more trainer candidates.
+
+**The size problem.** The 15 chosen models totaled **125 MB**. Pikachu alone was 12 MB and Charizard 17 MB, mostly animation data. `tools/build_models.mjs` cut that to about **17 MB**:
+
+- Kept only the roughly 20 clips the game uses and renamed them to shared roles such as `idle`, `run`, `attack`, `beam`, `faint`, and `sleep`.
+- Removed animation channels that never move, and simplified the rest.
+- Stripped forward motion baked into clips, so the game code controls where a Pokémon goes.
+- Recompressed textures as WebP and compressed geometry with meshopt.
+
+**First bug.** Each Scarlet/Violet model had differently worded clip names ("Idle (Head Dip)," "Inspect Tail Flame," and so on), but the clips came in the same order. The script found an anchor clip and counted offsets from it. The first attempt was off by one, so Pikachu's hit reaction was mapped to a ranged attack. It was caught in the mapping printout and fixed.
+
+### Milestone 4: Game data and splitting the work (10:33–10:34)
+
+Real stats, types, heights, weights, and Pokédex entries came from **PokeAPI**, along with official artwork and icons. `src/data.js` then defined the type chart, 50 moves, and each species' size, speed, behavior, temperament, habitat, and catch rate. Small Pokémon were scaled up (Pikachu 1.9×, Eevee 2.3×) so they read on screen.
+
+With that shared data in place, two self-contained jobs went to background subagents. Each got a strict interface contract and a fixed set of files it was allowed to touch. That let the world and gameplay be written at the same time without conflicts.
+
+#### Audio subagent (10:33–10:42)
+
+- 77 audio files, about 8 MB.
+- Seven official soundtrack pieces, with loop points so each track plays its intro once and then repeats cleanly.
+- 15 cries from PokeAPI.
+- The first suggested sound-effect source had artifacts, such as an extra burst before the ball-open sound. The subagent switched to cleaner recordings of the same classic sounds.
+- Move sounds came from low-quality 12 kHz rips and were cleaned up.
+- Only the dodge whoosh is synthesized.
+- The engine crossfades music, lowers it under jingles, resumes the overworld theme where it left off, and blends wind, birds, crickets, and rain.
+
+#### Interface subagent (10:34–10:50)
+
+- Built the entire HUD and menu system in plain HTML and CSS, with no framework: title screen, party list, compass, target nameplates, battle HUD, boss bar, Pokédex, bag, map, settings, and victory and defeat screens.
+- The brief called for the feel of Legends Arceus, Legends Z-A, and Scarlet/Violet, and specifically warned against looking like a generic web dashboard.
+- The main game did not exist yet, so the subagent built its own test page (`work/ui/`) and checked 45 screens at three resolutions. 37 interaction checks passed.
+- The official item sprites were only 30 pixels wide and blurred when enlarged, so balls and potions in the menus are drawn as vector art.
+
+### Milestone 5: Building the world (10:34–10:41)
+
+Thirteen ground textures were downloaded from Poly Haven, a free CC0 library, and seven were chosen (`artifacts/build/tex.jpg`). Then the world code was written in about five minutes.
+
+**Terrain (`src/terrain.js`).** A 1.4 km heightfield generated from noise and hand-placed landmarks. Base Camp sits on a hill in the south, looking north across Sunmeadow Plains to the mountain. Whisperwood forest is west, Mirror Lake is east with a small island, and the Ember Foothills lead to a switchback trail up to Skyreach Summit. With this layout the goal is visible from the first second of play. A top-down map is generated from the same data (`artifacts/build/map.jpg`).
+
+**Sky (`src/sky.js`).** Colors and light levels blend across six keyframes tied to the sun's height. Clouds are procedural and self-shadowed. Night brings stars, a moon, and a faint Milky Way. Weather shifts between clear, cloudy, rain, storm, and fog. A full day lasts 16 minutes.
+
+**Rendering (`src/post.js`).** A custom high-dynamic-range pipeline:
+
+1. Render the scene with antialiasing and keep its depth.
+2. March 32 steps through the sun's shadow map for each pixel to compute volumetric god rays.
+3. Add height fog and drifting ground mist.
+4. Draw effects in a second pass so particles fade softly where they meet the ground.
+5. Add bloom, filmic tone mapping, and impact effects such as shockwave distortion and a one-frame anime flash.
+
+**Water (`src/water.js`).** Real mirrored reflections, depth-based color, shoreline foam, and ripples.
+
+**Vegetation (`src/foliage.js`).** Tens of thousands of grass blades sway in gusts and bend away from the player. Trees, pines, cherry blossoms, bushes, rocks, and flowers are all generated in code, with simpler versions at a distance. The downloaded tree models were previewed but not used.
+
+**First render, 10:40.** The very first attempt failed because the test page looked for textures in the wrong folder. On the retry the world built in 0.8 seconds with 5,148 trees. Two quick reshaping passes followed: mountains, knolls, and shoreline were reworked, tree count dropped to about 3,400, and the clouds were rewritten twice. `artifacts/build/s_a.jpg` through `artifacts/build/s_f.jpg` are the earliest surviving world shots.
+
+### Milestone 6: From empty world to playable game (10:42–10:51)
+
+Most of the game was written in one nine-minute stretch, file by file, before it was run as a whole.
+
+| File | What it does |
+|---|---|
+| `models.js` | Loads and animates characters, with rim light, hit flashes, glow, and dissolve |
+| `vfx.js` | Effects engine: up to 8,500 particles, 15 effect shaders, lightning ribbons, shockwaves, ground cracks, warning zones |
+| `movefx.js` | The recipe for each move, such as Fire Blast's five-pointed star and Draco Meteor's falling rocks |
+| `props.js` | Camp, dock, windmill, watchtower, ruins, and the summit arena |
+| `ball.js` | A code-built Poké Ball whose lid opens and whose button lights up |
+| `creature.js` | Wild behavior and perception |
+| `player.js` | Movement, sneaking, dodging, riding |
+| `battle.js` | Combat, damage, enemy AI, boss AI |
+| `ambient.js` | Rain, pollen, fireflies, petals, birds |
+| `game.js` | The glue: input, camera, catching, party, saving, objectives. About 67 KB in one write. |
+
+**How the systems work**
+
+- **Awareness.** Each Pokémon notices the player based on distance, facing, and temperament. Crouching more than halves visibility, and hiding in tall grass cuts it much further. Sprinting makes you easier to spot. Shy species flee, bold ones charge, calm ones watch.
+- **Catching.** The throw follows a true ballistic arc. A successful catch always wobbles three times. A failed one wobbles zero to two times depending on how close it came, and uses the classic "Aww! It appeared to be caught!" lines.
+- **Damage.** Damage is a percentage of the target's maximum HP, adjusted by stats, level, same-type bonus, and type matchup. This keeps fights a similar length at every level. Type multipliers are softened (a 2× hit becomes 1.6×) so one super-effective move doesn't end a fight, while immunities stay absolute.
+- **Enemy attacks** show red warning zones on the ground first, which is what makes dodging fair.
+- **Riding.** Wading into deep water automatically calls Lapras.
+
+**First launch, 10:51.** It crashed immediately because the camera had no starting position. One added condition fixed it, and the next run produced the first gameplay screenshots (`artifacts/build/sheet_t1.jpg`).
+
+### Milestone 7: Replacing the trainer (10:52–11:02)
+
+The first playable build used **Arven** from Scarlet/Violet as a stand-in. Eleven characters were downloaded. Arven had 116 animations, including a Poké Ball throw and an attack command. Red had only 14, and a few others had four or fewer.
+
+In the first screenshots Arven's oversized yellow backpack dominates the frame. His set also had no sneak walk, dodge roll, or riding animation. Right after reviewing those screenshots, one more sweep of about 270 available characters was made, and then a custom trainer was ordered from Meshy. This is the only place Meshy was used.
+
+| Step | Time | Credits |
+|---|---|---|
+| Concept art, three views (Nano Banana Pro through Meshy) | 10:52 | 9 |
+| 3D model from front and back views, 30,000 polygons | 10:53–10:55 | 30 |
+| Automatic rigging, 1.6 m tall | 10:55 | 5 |
+| Animation batch A, 10 clips | 10:55–10:57 | 30 |
+| Animation batch B, 10 clips | 10:57–10:59 | 30 |
+| Animation batch C, 9 clips | 11:00–11:02 | 27 |
+| Animation batch D, 10 clips (second pass) | 11:30–11:32 | 30 |
+
+The concept prompt asked for an original adventurer in a "classic iconic look" with a red and white cap, blue jacket, and green fingerless gloves. The result closely resembles Ash Ketchum, so it is safer to call it an Ash-inspired trainer than an original design.
+
+**Choosing animations.** A tool (`tools/animstrip.mjs`) rendered ten frames of every clip and measured how fast the right hand moved, to find the exact release moment of each throw.
+
+- A baseball pitch from the second batch was chosen over the first "Over Shoulder Throw." The pitch went sideways, so the clip had to be rotated 90 degrees.
+- The first idle and combat stance were passed over too. Before paying for more, free preview GIFs of candidate idles and gestures were compared (`artifacts/build/idles.jpg`, `artifacts/build/gest.jpg`).
+- Meshy has no riding animation, so the seated pose is built in code by rotating the leg and arm bones.
+
+A small hiccup: the background process watching the first Meshy job died. The job ID had already been saved, so the result was recovered without paying again.
+
+Images: `artifacts/build/concept.jpg`, `artifacts/build/meshy/model_thumb.jpg`, `artifacts/build/stripA.jpg`, `artifacts/build/stripB.jpg`, `artifacts/build/stripC.jpg`, `artifacts/build/stripT.jpg`. The new trainer's first in-game test is `artifacts/build/t3a.jpg`.
+
+### Milestone 8: First critique and first boss fight (10:52–10:56)
+
+While Meshy worked, the game went through rapid rounds of screenshot, critique, and fix.
+
+- **Effects were blown out.** Lightning zigzags were far too wide and lights washed out the scene. Effect brightness was cut by 40% and effect lighting by 65%.
+- **The wobbling ball was lost in the grass.** A dedicated close-up camera now cuts to the ball, and the surrounding grass flattens.
+- **Lapras sat too low in the water** and was raised.
+- **Afternoon haze** was checked at five times of day (`artifacts/build/hz.jpg`) and reduced.
+
+**The first boss test (`artifacts/build/boss.jpg`) looked bad.** The arena was boxed in by dark cliffs, the title card covered Rayquaza, and the boss looked small. The response:
+
+- The main peak was moved back and the terrain around the arena was carved down, turning the summit into a raised table open to the sky.
+- Rayquaza grew from 4.2× to 5.2× scale, and its health went from 2,600 to 3,000.
+- Floating rocks around the arena were reduced and later removed entirely.
+- Warning zones and glowing floor runes were toned down.
+
+### Milestone 9: The cinematic demo (10:56–11:01)
+
+`src/demo.js` drives the real game systems on a fixed timeline with a fixed random seed. It runs about 75 seconds:
+
+| Time | Shot |
+|---|---|
+| 0:00 | Drone rise over the plains toward the mountain at golden hour |
+| 0:05 | Skimming the lake past Lapras and leaping Magikarp |
+| 0:10 | Orbiting a flying Charizard |
+| 0:14 | Sneaking through tall grass |
+| 0:19 | Aiming and a slow-motion throw |
+| 0:27 | The catch |
+| 0:31 | Galloping on Arcanine |
+| 0:34 | Rayquaza descends |
+| 0:41 | Boss fight |
+| 1:09 | Victory pose |
+
+The first capture is in `artifacts/build/demo_a.jpg` and `artifacts/build/demo_b.jpg`. After it, the sun's path was changed and the sneak scene was restaged.
+
+**Bug: the missing target.** In the next capture (`artifacts/build/demo_c.jpg`) the Charizard meant to be caught wasn't there. Every Charizard spawned airborne by default, so the target was hovering 28 meters up and 60 meters away. A grounded spawn option fixed it. Tree-free clearings were also reserved along the demo's camera paths.
+
+### Milestone 10: Playtesting and the runaway beams (11:03–11:05)
+
+`tools/scen/play.mjs` plays the game with simulated keyboard and mouse input and checks 34 things. On the first run 33 passed. The one failure was the test's own fault: it didn't wait long enough for a breakout.
+
+The numbers exposed two balance problems:
+
+- A full-health Pokémon caught in the open had a **67%** catch chance, which made sneaking pointless. After rebalancing, the same test gives about **34%** in the open and **75%** while hidden.
+- Weak moves did too little, so a damage floor was added.
+
+**The runaway beams.** In `artifacts/build/fxc.jpg`, Flamethrower, Solar Beam, and Ice Beam shoot straight through the target and off the screen. One measured beam was 145 meters long. The cause was a one-line mistake: the function computing the beam's endpoint ignored the variable it was supposed to fill, so the endpoint stayed at the center of the world. The spiral wrapped around beams also deformed when stretched and was rebuilt. `artifacts/build/fxe.jpg` shows the fix.
+
+### Milestone 11: Directing the boss fight and chasing god rays (11:05–11:11)
+
+- The boss title card was shrunk and moved to the bottom of the screen.
+- The demo fight was put on fixed marks so cameras could be composed reliably.
+- With the mountain behind Rayquaza, the fight looked muddy (`artifacts/build/demo_f.jpg`). Eight viewing directions were photographed (`artifacts/build/arena.jpg`), and the whole fight was rotated about 190 degrees so open sky and the valley sit behind the boss (`artifacts/build/demo_g.jpg`).
+- The arena pillars were rebuilt in pale stone with gold bands.
+- Rayquaza's glow was refined so its yellow markings light up.
+- The default camera was lowered to show more horizon.
+- God rays were too faint (`artifacts/build/rays.jpg`). A noise pattern aligned with the sunlight now breaks the light into distinct shafts in the forest (`artifacts/build/rays2.jpg`).
+- The sneak animation stood too tall, so the legs are bent further in code.
+
+At 11:10 the demo ran start to finish in real time at an average of **59 fps** (`artifacts/build/live_a.jpg`, `artifacts/build/live_b.jpg`).
+
+### Milestone 12: A bot fights Rayquaza (11:12–11:13)
+
+A bot rode the full mountain trail (26 seconds) and fought the boss under normal rules.
+
+| Attempt | Result |
+|---|---|
+| Original tuning, level 30 | Won in 32 seconds with nobody fainting. Far too easy. |
+| Boss hits twice as hard, takes less damage | Lost at both levels. The **trainer's** health ran out while most of the team was still standing. |
+| Trainer can no longer be knocked out | Level 16 team lost after 152 seconds. Level 28 team won in 74 seconds with two fainted. |
+
+The fix changed the design. Getting hit now staggers the trainer and chips a little health off the active partner. Because the boss expects a team around level 25, experience gain was sped up, lower-level party members get bonus experience, wild levels partly scale with the team, and an objective tells the player to train first.
+
+### Milestone 13: Final sweep and handoff (11:13–11:20)
+
+Close-ups of every species (`artifacts/build/wild.jpg`) came back with six missing. It turned out to be a flaw in the test camera, and `artifacts/build/wild2.jpg` shows all of them. Reviewing the code at this point turned up real bugs:
+
+- **Every wild attack was announced as "Rayquaza used …"** because the check only asked whether a boss existed anywhere in the world.
+- An attack already in flight could knock out a Pokémon inside a Poké Ball.
+- Quitting mid-throw could disable throwing for the rest of the session.
+- String lights at camp hung through the camera, appearing as a giant orange disc (no screenshot of this survives).
+- Pikachu stood directly behind the trainer in battle and was moved to the side.
+
+Other finishing touches: a warmer golden hour chosen from six sun angles (`artifacts/build/sun.jpg`), the HUD hidden during cinematic fight shots, automatic resolution scaling, and a `&wait=1` option that holds the demo until a key is pressed.
+
+A new end-to-end test covered the title screen, music changes, saving and continuing, and firing all 60 move slots.
+
+The handoff was candid that the game looked polished and stylized but fell short of "next-gen," naming terrain, distant mountains, and trainer animation as the weakest areas.
+
+### Milestone 14: The second pass (11:28–11:39)
+
+The user replied `/goal resume`, and those three weak areas became the agenda.
+
+**Mountains.**
+- Erosion-style gullies were carved into the high peaks, away from the playable trail.
+- Ambient occlusion and ridge-and-valley shading were precomputed for the whole map.
+- Long-range mountain shadows are recalculated as the sun moves, in about 5 ms.
+- Snow now collects in gullies and on ledges.
+- The smooth background ring was replaced by 26 individually shaped distant massifs joined to the edge of the map.
+
+This took several tries, preserved in `artifacts/build/r2/`:
+
+- `artifacts/build/r2/before.jpg`: the starting point.
+- `artifacts/build/r2/l1.jpg`: the first attempt, far too spiky and snowy.
+- `artifacts/build/r2/l2.jpg`: toned down.
+- `artifacts/build/r2/l3.jpg`: an experiment embedding boulders in cliffs. They looked like lumps stuck on the mountain and were removed.
+
+**Lighting and ground.** Screen-space ambient occlusion, ferns on the forest floor, an extra layer of close grass, softer path edges, and fuller distant trees.
+
+**Animation.** The borrowed throw clips were replaced with a hand-keyed overhand throw that works standing, crouching, walking, and riding. Ten more Meshy clips added strafing, backpedaling, a battle stance, an idle look-around, and a two-handed cheer. The trainer now leans into turns, glances at nearby Pokémon, and absorbs landings. Compare `artifacts/build/r2/tr0.jpg` with `artifacts/build/r2/tr1.jpg`.
+
+**Demo camera.** The Charizard flyby clipped the Pokémon out of frame (`artifacts/build/r2/z.jpg`) and became a smooth orbit (`artifacts/build/r2/z2.jpg`).
+
+`artifacts/before-after.jpg` compares the two passes side by side.
+
+### Milestone 15: The playthrough video (11:46–11:59)
+
+File: [pokemon-skyreach-playthrough.mp4](https://github.com/oh-ashen-one/pokemon-legends-skyreach/releases/download/v1.0.0/pokemon-skyreach-playthrough.mp4) (3:07, 1080p, 30 fps, with game audio).
+
+Instead of screen recording, a script plays the game through its normal controls while a virtual clock advances exactly one thirtieth of a second per frame. That keeps motion perfectly smooth and keeps menu animations in sync. Every sound the game triggered, 642 in all, was logged and mixed afterward.
+
+The first draft ran 3:46 and was trimmed. Staging problems fixed along the way included fighters drifting apart, trees blocking the camera, and a stray Gengar ambushing the scripted fight. The final render took about five and a half minutes.
+
+**This footage is staged.** It cuts between areas, adds Pokémon to the team between scenes, and controls catch outcomes and damage. Describe it as a scripted showcase.
+
+---
+
+## 6. Where everything came from
+
+### Pokémon models
+Downloaded from `https://cdn.nostalgia64.xyz/assets/<game>/models/<name>/model.glb`, found through nostalgia64.com.
+
+| Source game | Species |
+|---|---|
+| Scarlet/Violet (`pokemon-violet`) | Pikachu, Charizard, Charmander, Eevee, Arcanine, Lucario, Gengar, Garchomp, Psyduck, Rayquaza, Magikarp |
+| Legends Z-A (`pokemon-legends-za`) | Bulbasaur, Squirtle |
+| Let's Go Pikachu/Eevee (`pokemon-lets-go-eevee`) | Snorlax, Lapras |
+
+### Props
+Eight Scarlet/Violet props from the same archive appear in the world: the Pokémon Center tent, an orange-roofed cottage, a ruined column, two ruined arches, a shrine lantern, a barrel, and a firewood rack. Two picnic props are bundled but never placed.
+
+### Trainer
+Generated with the Meshy API. The scripts used are `tools/meshy*.py`.
+
+### Data and 2D art
+PokeAPI (`pokeapi.co`) for stats and text. The `PokeAPI/sprites` GitHub repository for official artwork, HOME-style icons, and item sprites.
+
+### Audio
+The complete per-file list is in `assets/audio/sources.json`.
+
+| Use | Source |
+|---|---|
+| Title, wild battle, catch and victory jingles, level up | Let's Go Pikachu/Eevee soundtrack, via GitHub `ivymroow/pokemon-music-audio` |
+| Day and night exploration | Route 209 from Brilliant Diamond/Shining Pearl, same repository |
+| Boss theme | Battle! (Super-Ancient Pokémon) from Omega Ruby/Alpha Sapphire, same repository |
+| Cries | GitHub `PokeAPI/cries` |
+| Ball, hit, faint, heal sounds | Pokémon Essentials recordings via `rh-hideout-chinese/pokemon-engine` |
+| Move sounds | PRSFX pack in the same repository |
+| Extra effect layers | `pagefaultgames/pokerogue-assets` |
+| Menu sounds | Legends Z-A UI sounds via `Underground-Associates-LLC/Pokemon-RPG` |
+| Mount sound | A Let's Go sound hosted on a public Cloudflare R2 bucket |
+| Footsteps, splashes, wind, birds, crickets | CC0 Freesound recordings via `dgreenheck/tidewater` |
+| Rain | "Garden rainfall" on Wikimedia Commons (Free Art License) |
+
+### Textures and fonts
+- Ground and rock: Poly Haven (`forrest_ground_01`, `forest_ground_04`, `rock_face_03`, `aerial_rocks_02`, `coast_sand_01`, `bark_brown_02`, `snow_02`).
+- Fonts: Nunito, Lilita One, and Cinzel from Fontsource.
+
+### Made from scratch in code
+Terrain, sky, clouds, water, grass, trees, flowers, rocks, camp tents, campfire, dock, windmill, watchtower, summit arena, Poké Ball, all visual effects, the map, the interface, and all gameplay.
+
+### Rights
+The Pokémon models, audio, and artwork belong to Nintendo, Creatures, GAME FREAK, and The Pokémon Company. They were taken from unofficial archives without a license. The official music in particular is likely to trigger Content ID claims on YouTube. Muting or replacing the soundtrack in published footage is the safe option.
+
+---
+
+## 7. The roster
+
+| Pokémon | Where | Behavior | Temperament |
+|---|---|---|---|
+| Pikachu | Sunmeadow Plains | Scurries in bursts, sparks | Shy |
+| Eevee | Sunmeadow Plains | Plays and hops | Shy |
+| Bulbasaur | Plains and forest | Grazes, sometimes naps | Calm |
+| Squirtle | Lake shore | Wanders | Calm |
+| Psyduck | Lake shore | Stands in a daze | Calm |
+| Magikarp | Mirror Lake | Leaps and splashes | Calm |
+| Lapras | Mirror Lake | Cruises slowly | Calm |
+| Snorlax | Forest edge | Sleeps until disturbed | Calm |
+| Gengar | Forest, night only | Floats and teleports through shadow | Bold |
+| Lucario | Whisperwood Ruins | Practices fighting moves | Bold |
+| Charmander | Ember Foothills | Wanders | Bold |
+| Arcanine | Ember Foothills | Patrols widely | Bold |
+| Charizard | Skies over the foothills | Circles overhead, dives to fight | Bold |
+| Garchomp | Skyreach Ascent | Prowls | Bold |
+| Rayquaza | Skyreach Summit | Three-phase boss, 3,000 HP | Boss |
+
+---
+
+## 8. Best material for the edit
+
+### Story beats
+1. **The empty folder to playable in 23 minutes.**
+2. **1,322 models scanned** in the search for Pokémon that could actually move.
+3. **125 MB squeezed to 17 MB.**
+4. **Three AIs working at once** on the world, the sound, and the menus.
+5. **Arven and his giant backpack** replaced by an AI-generated trainer.
+6. **The 145-meter Flamethrower** bug.
+7. **Rotating an entire boss fight** to get a better background.
+8. **The bot that kept losing** because the trainer, not the Pokémon, was fainting.
+9. **Every wild attack credited to Rayquaza**, so a Squirtle's move would read "Rayquaza used Water Gun!"
+10. **The honest verdict** at the end of the first pass, followed by the second pass.
+
+### Before and after pairs
+
+| Subject | Before | After |
+|---|---|---|
+| Trainer | `artifacts/build/t1/01_start.jpg` | `artifacts/shots/f4_start.jpg` |
+| Catch close-up | `artifacts/build/t1/07_wobble.jpg` | `artifacts/shots/p03_click.jpg` |
+| Boss arena | `artifacts/build/boss2/b5.jpg` | `artifacts/shots/m038.5.jpg` |
+| Beams | `artifacts/build/fx/fx_charizard_0.jpg` | `artifacts/build/fx2/fx_charizard_0.jpg` |
+| Fight staging | `artifacts/build/demo_f.jpg` | `artifacts/build/demo_g.jpg` |
+| God rays | `artifacts/build/rays.jpg` | `artifacts/build/rays2.jpg` |
+| Mountains | `artifacts/build/r2/before/a_over.jpg` | `artifacts/build/r2/look/a_over.jpg` |
+| Opening shot | `artifacts/build/live/l002_3.3.jpg` | `artifacts/shots/m003.0.jpg` |
+
+### Other useful images
+- `artifacts/build/p1.jpg`: the model lineup.
+- `artifacts/build/s_a.jpg` to `artifacts/build/s_f.jpg`: earliest world.
+- `artifacts/build/map.jpg`: generated map.
+- `artifacts/build/concept.jpg` and `artifacts/build/meshy/model_thumb.jpg`: trainer concept and 3D result.
+- `artifacts/build/stripT.jpg`: animation strips.
+- `artifacts/build/arena.jpg`: the eight-direction background survey.
+- `artifacts/build/r2/l1.jpg`, `artifacts/build/r2/l3/b_peak.jpg`: failed mountain experiments.
+- `artifacts/build/wild2.jpg`: all 14 wild species.
+- `artifacts/demo-sheet.jpg`: the finished demo.
+
+Some early frames show overlapping banners that only appear because test time ran faster than interface time. `artifacts/build/boss.jpg` is one example. Don't present those as how the game looked in play.
+
+### Recording fresh footage
+```bash
+cd pokemon-legends-skyreach
+./start.sh 8765 '?autoplay=1&wait=1&loop=0'          # full demo, press a key to start
+./start.sh 8765 '?autoplay=1&t=18.5&wait=1&loop=0'   # best 30 seconds: catch into boss fight
+./start.sh 8765 '?autoplay=1&hud=0&wait=1&loop=0'    # no HUD
+```
+If a server is already running on port 8765, open the same address directly in the browser.
+
+---
+
+## 9. Known limitations
+
+- The look is closer to a polished stylized indie game than a true next-generation release.
+- Trainer riding, aiming, and throwing are posed in code and can look stiff up close.
+- Some animated material effects in the source models, such as texture animation on the Let's Go models, were dropped during conversion.
+- No evolution, status conditions, shops, or NPCs. Both mounts are available from the start.
+- Thrown balls home in on a locked target.
+- The world is a single region, and the outer boundary is an invisible wall.
+- Keyboard and mouse only.
+- Balance was tested by bots only.
+
+---
+
+## 10. Where to dig deeper
+
+| What | Where |
+|---|---|
+| Game source | `src/` |
+| Asset and test scripts | `tools/`, `tools/scen/` |
+| Intermediate screenshots | `artifacts/build/` |
+| Final screenshots and test summary | `artifacts/` |
+| Playthrough video scripts | `videos/` |
+
+To rerun a test: `npm run build && node tools/shoot.mjs tools/scen/play.mjs /tmp/shots`.
+
+---
+
+## 11. The Frontier expansion (January 1, 2027)
+
+The second brief asked for a bigger and richer map, 100 more Pokémon, extra features, and at least 30 fps at 1080p. Work began at 3:30 AM. The original `src/` and `assets/` were backed up before anything changed. Sections 1–10 above describe that original version.
+
+### At a glance
+
+| | Before | After |
+|---|---|---|
+| Species | 15 | 115 |
+| Moves | 50 | 176 |
+| Bosses | 1 | 6 |
+| Mounts | 2 | 13, including 6 flyers |
+| Ball types | 3 | 7 |
+| Shipped size | 35 MB | about 230 MB |
+| Meshy generations | 7 | 0 new |
+
+### Map size
+
+Measured by `tools/measure_map.mjs`, which flood-fills outward from Base Camp and compares the result with the original map.
+
+| Measure | Before | After | Increase |
+|---|---|---|---|
+| Playable rectangle | 1.21 km² | 1.77 km² | +46.0% |
+| Reachable on foot | 1.11 km² | 1.54 km² | +38.5% |
+| Reachable on foot or by water mount | 1.17 km² | 1.73 km² | +47.3% |
+
+An early layout reached +49.5%, so the bounds were pulled in to stay safely under the 50% cap. All 30 new points of interest are reachable, and a bot rode all 22 new trails end to end.
+
+### Six new biomes
+
+| Biome | Where | Highlights |
+|---|---|---|
+| Frostfang Heights | Northwest | Snowfields, ice spires, Frostpine Lodge, a frozen waterfall, a switchback climb to the Crown, strong auroras |
+| Cinder Wastes | Northeast | A smoking volcano, glowing lava rivers, obsidian shards, Ember Forge, the caldera arena |
+| Mirefen Marsh | Southwest | Shallow black water, willows, reeds, giant mushrooms, the stilt village of Stiltwater |
+| Redrock Canyon | East | Terraced mesas, gorges, natural arches, cacti, Titan's Ribs, an oasis, Sun Mesa temple |
+| Sunspire Coast | South | Open sea, palms, Sunspire Harbor with a pier and boats, a lighthouse with a sweeping beam, offshore islands |
+| Gloomhollow | West | Hundreds of graves, dead trees, purple fog, drifting wisps, the crypt and the Broken Belfry |
+
+### World quality
+
+- **Terrain** (`src/biomes.js`, `src/terrain.js`): each biome has its own shaping and ground material, blended at the borders. A river now runs from Mirror Lake to the sea, crossed by bridges. Trails are graded into the hillsides.
+- **Vegetation** (`src/foliage.js`): palms, willows, dead and charred trees, snowy pines, acacias, birches, poplars, cacti, crystals, basalt, mushrooms, reeds, and lilies.
+- **Sky, water, and air** (`src/sky.js`, `src/world.js`, `src/water.js`, `src/ambient.js`): per-biome light and fog, auroras, an ocean, murky swamp water, snowfall, embers, wisps, and dust.
+- **Places** (`src/landmarks.js`): 30 named points of interest, including six camps and villages, five waterfalls, five walk-in caves, and five boss arenas, plus 46 smaller set pieces such as abandoned camps, ruins, carts, wells, and towers. Lanterns and signposts line the trails.
+
+### The 100 new Pokémon
+
+228 candidates were checked. 35 had no fully animated model, among them Blaziken, Lugia, Ho-Oh, Darkrai, Suicune, and Reshiram, so the next picks took their places. Each model keeps at least 14 distinct animation clips.
+
+The Scarlet/Violet clips have inconsistent names, so keyword matching failed. `tools/clipmap.mjs` instead recognizes the fixed order and typical lengths of the animation set. `tools/build_roster.mjs` trims and compresses each model, and `tools/gen_roster.mjs` fills out movesets from each species' real learnset.
+
+Models come from the same archive as before: 77 from Scarlet/Violet, 22 from Legends Z-A (Venusaur, Alakazam, Aegislash, Blastoise, Machamp, Metagross, Absol, Starmie, Sharpedo, Feraligatr, Scolipede, Trevenant, Excadrill, Aggron, Steelix, Tyrantrum, Aerodactyl, Aurorus, Chandelure, Zygarde, Xerneas, Yveltal), and Ninetales from Let's Go. Stats, Pokédex text, cries, and artwork come from PokeAPI. Twelve more Scarlet/Violet props were added, including the lighthouse and several houses.
+
+| Home region | Species |
+|---|---|
+| Sunmeadow Plains | Raichu, Ampharos, Jolteon (day), Espeon (day), Sylveon, Cinderace (day), Staraptor (day), Altaria (day), Tinkaton (day), Luxray |
+| Whisperwood | Venusaur (day), Scizor, Heracross, Leafeon (day), Gardevoir, Gallade (day), Decidueye (night), Meowscarada (night), Rillaboom (day), Hatterene (night) |
+| Whisperwood Ruins | Alakazam, Aegislash, Gholdengo, Delphox |
+| Mirror Lake | Blastoise, Greninja (night), Vaporeon, Gyarados |
+| Ember Foothills | Ninetales, Typhlosion, Flareon (day), Houndoom (night), Talonflame (day), Armarouge (day) |
+| Skyreach Ascent | Dragonite (day), Machamp, Metagross, Absol, Haxorus, Kingambit (night), Corviknight |
+| Sunspire Coast | Inteleon, Slowbro, Starmie (night), Sharpedo, Dondozo |
+| Mirefen Marsh | Feraligatr, Goodra (rain), Toxtricity, Scolipede, Ursaluna, Trevenant, Sneasler (day) |
+| Redrock Canyon | Tyranitar, Salamence (day), Krookodile, Excadrill, Aggron, Steelix, Lycanroc (night), Tyrantrum (day), Aerodactyl, Great Tusk (day) |
+| Gloomhollow | Umbreon (night), Zoroark (night), Dragapult (night), Ceruledge, Mimikyu, Chandelure, Annihilape, Flutter Mane (night), Noivern (night) |
+| Frostfang Heights | Weavile (night), Froslass, Glaceon, Baxcalibur, Abomasnow, Aurorus (day) |
+| Cinder Wastes | Volcarona, Hydreigon (night), Skeledirge, Roaring Moon (night), Iron Valiant (day) |
+
+A few species also appear in a second region to fill out the coast, volcano, snow, and swamp.
+
+| Legendary | Role | Where | When |
+|---|---|---|---|
+| Groudon | Alpha boss | Cinder Caldera | Any time |
+| Articuno | Alpha boss | Frostfang Crown | Any time |
+| Giratina | Alpha boss | Gloomhollow Crypt | Any time |
+| Mewtwo | Alpha boss | Sun Mesa | Any time |
+| Zygarde | Alpha boss | Heart of the Mire | Any time |
+| Kyogre | Lair | Tide Shrine Isle | Any time |
+| Dialga | Lair | Cliffside Shrine | Any time |
+| Palkia | Lair | Mirror Lake Isle | Any time |
+| Xerneas | Lair | Elder Grove | day |
+| Yveltal | Lair | Broken Belfry | night |
+| Mew | Lair | Moonstone Circle | Any time |
+| Zapdos | Roaming | Roams the region | storm |
+| Moltres | Roaming | Roams the region | day |
+| Koraidon | Roaming | Roams the region | day |
+| Miraidon | Roaming | Roams the region | Any time |
+| Zacian | Roaming | Roams the region | Any time |
+| Chien-Pao | Roaming | Roams the region | night |
+
+Spawns (`src/expansion.js`) are spread evenly through each region and weighted by rarity. At most 10 ordinary new wild Pokémon are active near the player at once. New behaviors include guarding, meditating and teleporting, and ambushing from hiding.
+
+### Extra features
+
+- **126 new moves** with new effects: eruptions, vortices, falling icicles, rockfalls, rifts, blade crosses, petal storms, and more. Some drain HP or land critical hits more often.
+- **Status effects**: burn, poison, paralysis, and freeze. Rain and storms shift Water, Fire, and Electric damage.
+- **Five alpha bosses**, each with an intro, three phases, and its own hazard pattern.
+- **Shiny Pokémon** at 1 in 80, with sparkles and official shiny artwork.
+- **Roaming legendaries** that keep moving even when far away and show on the map.
+- **Weather spawns**: Goodra in rain, Zapdos in storms.
+- **13 mounts**: Arcanine, Luxray, Houndoom, Ursaluna, and Great Tusk on land; Corviknight, Salamence, Altaria, Aerodactyl, Articuno, and Zapdos in the air; Lapras and Kyogre on water. Luxray and Corviknight are free, and the other new ones unlock when caught. Nine candidates were cut because the rider sat badly on them.
+- **Items**: Dusk, Net, Quick, and Master Balls, Hyper Potion, Revive, Full Heal, and Rare Candy.
+- **36 hidden Star Shards** and **20 side objectives** with rewards, tracked in a new Journal tab.
+- **Fast travel** between discovered camps.
+
+### Interface
+
+The Pokédex, Party, and a new Box tab all have search, filters, sorting, and scrolling. The Pokédex shows rarity, behavior, and a rumored habitat for unseen species. The map shows the whole region, and battles show status badges.
+
+### Performance
+
+Measured in real time by `tools/bench.mjs` at 1920×1080 on High quality with dynamic resolution off, 15 seconds per scene. Headless Chrome caps output at 60 fps.
+
+| Scene | Average fps | 1% low fps |
+|---|---|---|
+| Dense forest (Whisperwood) | 60.0 | 59.5 |
+| Crowded spawns (30+ Pokémon) | 60.0 | 59.5 |
+| Mirror Lake | 60.0 | 59.5 |
+| Thunderstorm | 60.0 | 59.5 |
+| Boss fight (Rayquaza) | 60.0 | 59.5 |
+| Alpha boss fight (Groudon) | 60.0 | 59.5 |
+| Mirefen Marsh | 60.0 | 59.5 |
+| Frostfang Heights | 60.0 | 59.5 |
+| Sunspire Harbor | 60.0 | 59.5 |
+| Flying over the region | 60.0 | 59.5 |
+
+What keeps it fast: level of detail and instancing for vegetation, distance culling for landmarks, frustum culling and throttled animation for creatures, lazy loading of models, a cap on active spawns, and precompiled effect shaders. Precompiling those shaders fixed a 10 fps 1% low in the Rayquaza fight.
+
+### Testing
+
+`npm test` runs everything. 109 checks passed across 7 browser suites, and 221 screenshots are in `artifacts/x2/`.
+
+- `x2roster.mjs`: every new species has complete data, a unique cry, and a rigged model that animates. Each one fights with all four moves on both sides, and all 175 damaging moves land.
+- `x2play.mjs`: spawning rules, status, balls, shinies, mounts, flight, shards, objectives, saving, every trail, and all five alpha bosses.
+- `x2ui.mjs` and `x2jump.mjs`: menus and jump links.
+- One original test was repaired. The "all 60 moves fire" check in `flow.mjs` already failed intermittently on the untouched backup, because damage scales with maximum HP. It now caps damage per hit.
+
+### Fixes made along the way
+
+- The new bosses were treated as Rayquaza and drifted toward the summit.
+- Rayquaza's glow shader washed Groudon out to orange.
+- Oasis Falls was buried in a canyon wall and had to be moved.
+- Koraidon shipped out of the generator with five moves.
+
+### Jump links
+
+Open `http://localhost:8765/?jump=<name>`. See `README.md` for the full list. Good starting points are `groudon`, `articuno`, `giratina`, `mewtwo`, `zygarde`, `fly`, `grave`, `snow`, `canyon`, `storm`, and `shiny`.
+
+### Best screenshots
+
+`artifacts/x2/tour/` for the world, `artifacts/x2/test/x2play/` for bosses, `artifacts/x2/test/x2ui/` for menus, `artifacts/x2/lineup_0.jpg` to `lineup_2.jpg` for the roster, and `artifacts/x2/vfx_sheet.jpg` for effects.
+
+### Expansion video
+
+A three-minute scripted showcase of the expansion: [pokemon-expansion-playthrough.mp4](https://github.com/oh-ashen-one/pokemon-legends-skyreach/releases/download/v1.0.0/pokemon-expansion-playthrough.mp4). The scripts that recorded it are in `videos/expansion/`.
+
+### Limitations of the expansion
+
+- Shiny colors in 3D are a hue shift matched to the official shiny art, so they are approximate.
+- Caves are short walk-in hollows. Villages have no NPCs.
+- Only two species depend on weather.
+- The cinematic demo still shows only the original content.
+- Balance was tested by bots only.
+
+---
+
+## Appendix A: The original prompt
+
+> /goal Make a real Pokémon open-world game, like Pokémon Legends meets a modern 3D action RPG. Playable in the browser (index.html + assets, three.js).
+>
+> Must have:
+> - Third-person trainer exploring a big, beautiful open world: grassy plains, forest, lake, mountain, tall grass, day/night cycle, weather, wind-blown grass, fog, god rays.
+> - Wild Pokémon roaming the world with their own behaviors (Pikachu scurries, Snorlax sleeps, Charizard flies overhead, Magikarp splash in the lake, Gengar only at night). At least 12 species, each recognizable.
+> - Sneak up in tall grass, aim and THROW a Pokéball with a satisfying arc: wobble, wobble, click, sparkles. Catch chance depends on sneaking and weakening.
+> - Real-time battles: send out your partner (start with Pikachu), it fights in the open world, not a menu. 4 moves per Pokémon with big anime effects (Thunderbolt, Flamethrower, Hydro Pump, etc.), dodging, type effectiveness, HP bars, faint and switch.
+> - Party of 6, a Pokédex screen that fills in, ride a Pokémon (Arcanine on land, Lapras on water) and one alpha/boss Pokémon on the mountain (a giant glowing Rayquaza or Mewtwo fight).
+> - Pokémon feel: iconic cries/sound FX, the encounter music vibe, menus that feel like the real games.
+> - 3D models: you may use the Meshy API (text-to-3d / image-to-3d) for the Pokémon and trainer. Read the key from a local file, never print it. Max 15 generations.
+> - Add ?autoplay=1 cinematic demo: drone flythrough of the world at golden hour, then the trainer sneaks, catches a Pokémon, and fights the boss, for recording footage.
+> - Test it yourself in a headless browser (own temp --user-data-dir, kill it when done), screenshot lots of moments, and keep improving until it honestly looks like a next-gen Pokémon game. Be your own harshest critic.
+>
+> When done, tell me how to run it and the best 30-second moment to record for Twitter.

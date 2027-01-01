@@ -1,0 +1,114 @@
+# id biome rarity behavior temper time [flags] | signature moves
+# meadow
+raichu meadow c scurry shy a | thunderPunch voltSwitch
+ampharos meadow c graze calm a | discharge powerGem thunderbolt
+jolteon meadow u scurry shy d | thunderFang pinMissile
+espeon meadow u wander calm d | psybeam futureSight
+sylveon meadow u play calm a | drainingKiss hyperVoice
+cinderace meadow u play calm d | pyroBall highJumpKick
+staraptor meadow c soar calm d | braveBird closeCombat
+altaria meadow u soar calm d | dragonBreath moonblast
+tinkaton meadow u play bold d | gigatonHammer playRough
+luxray meadow u prowl bold a | wildCharge crunch
+# forest
+venusaur forest r graze calm d | gigaDrain petalBlizzard sludgeBomb
+scizor forest r guard bold a | bulletPunch xScissor
+heracross forest u guard bold a | megahorn closeCombat
+leafeon forest u graze shy d | leafBlade xScissor
+gardevoir forest r meditate calm a | moonblast psychic expandingForce
+gallade forest r train bold d | psychoCut sacredSword
+decidueye forest r guard calm n | spiritShackle leafBlade
+meowscarada forest u prowl shy n | flowerTrick nightSlash
+rillaboom forest u guard bold d | drumBeating woodHammer
+hatterene forest r meditate calm n | dazzlingGleam psychic
+# ruins
+alakazam ruins r meditate calm a | futureSight focusBlast energyBall
+aegislash ruins r guard bold a | sacredSword shadowSneak
+gholdengo ruins e wander calm a | makeItRain shadowBall
+delphox ruins u meditate calm a | mysticalFire psyshock
+# lake
+blastoise lake r guard calm a | hydroPump flashCannon
+greninja lake r prowl shy n | waterShuriken nightSlash
+vaporeon lake u play shy a | scald auroraBeam
+gyarados lake r cruise bold a w | waterfall crunch iceFang
+# foothills
+ninetales foothills u wander calm a | mysticalFire psyshock
+typhlosion foothills r prowl bold a | eruption flamethrower
+flareon foothills u play calm d | flareBlitz gigaImpact
+houndoom foothills u prowl bold n | fireFang darkPulse
+talonflame foothills c soar bold d | braveBird flareBlitz
+armarouge foothills r guard bold d | armorCannon psyshock
+# mountain
+dragonite mountain e soar calm d | extremeSpeed outrage
+machamp mountain u train bold a | dynamicPunch knockOff icePunch
+metagross mountain e guard bold a | meteorMash zenHeadbutt
+absol mountain r wander shy a | nightSlash psychoCut
+haxorus mountain r prowl bold a | outrage dragonClaw
+kingambit mountain e guard bold n | kowtowCleave ironHead
+corviknight mountain u soar calm a | braveBird steelWing
+# coast
+inteleon coast u guard shy a | snipeShot shadowBall
+slowbro coast c daze calm a | scald psychic whirlpool
+starmie coast c wander calm n | psybeam powerGem hydroPump
+sharpedo coast u cruise bold a w | crunch waterfall
+dondozo coast r cruise calm a w | waveCrash heavySlam
+# swamp
+feraligatr swamp r lurk bold a | liquidation iceFang
+goodra swamp e wander calm a rain | dragonPulse sludgeWave
+toxtricity swamp u play bold a | overdrive sludgeWave
+scolipede swamp u prowl bold a | megahorn crossPoison
+ursaluna swamp r prowl bold a | headlongRush gigaImpact
+trevenant swamp c lurk bold a | woodHammer poltergeist
+sneasler swamp r prowl bold d | direClaw closeCombat
+# canyon
+tyranitar canyon e prowl bold a | stoneEdge crunch earthquake
+salamence canyon e soar bold d | dragonClaw dualWingbeat flamethrower
+krookodile canyon u lurk bold a | earthquake crunch highHorsepower
+excadrill canyon c wander bold a | drillRun ironHead
+aggron canyon r guard bold a | heavySlam headSmash
+steelix canyon r guard calm a | ironTail earthquake
+lycanroc canyon u prowl bold n | accelerock stoneEdge
+tyrantrum canyon r prowl bold d | headSmash dragonClaw
+aerodactyl canyon r soar bold a | rockSlide braveBird
+great-tusk canyon e prowl bold d | headlongRush closeCombat
+# snow
+weavile snow c prowl bold n | icicleCrash nightSlash
+froslass snow u haunt shy a | icyWind hex
+glaceon snow u wander shy a | freezeDry iceShard blizzard
+baxcalibur snow e prowl bold a | glaiveRush icicleCrash
+abomasnow snow c guard calm a | woodHammer blizzard
+aurorus snow r graze calm d | freezeDry ancientPower
+# volcano
+volcarona volcano e wander calm a | fieryDance bugBuzz gigaDrain
+hydreigon volcano e prowl bold n | darkPulse dragonPulse
+skeledirge volcano r wander calm a | torchSong shadowBall
+roaring-moon volcano e prowl bold n | dragonClaw crunch acrobatics
+iron-valiant volcano e guard bold d | spiritBreak closeCombat
+# grave
+umbreon grave u prowl calm n | foulPlay snarl darkPulse
+zoroark grave r lurk bold n | nightDaze nightSlash darkPulse
+dragapult grave e haunt bold n | dragonDarts phantomForce
+ceruledge grave r guard bold a | bitterBlade shadowClaw
+mimikyu grave u wander shy a | playRough shadowClaw leechLife
+chandelure grave u haunt bold a | overheat shadowBall energyBall
+annihilape grave r train bold a | rageFist drainPunch
+flutter-mane grave e haunt shy n | moonblast shadowBall energyBall
+noivern grave r soar bold n | boomburst dragonPulse
+# legendaries
+groudon volcano l guard bold a boss=caldera | precipiceBlades eruption firePunch earthquake
+articuno snow l soar bold a boss=frostTop | blizzard freezeDry hurricane iceBeam
+giratina grave l guard bold a boss=crypt | shadowForce dragonClaw earthPower auraSphere
+mewtwo canyon l guard bold a boss=mesaTop | psystrike auraSphere shadowBall iceBeam
+zygarde swamp l guard bold a boss=mireHeart | highHorsepower outrage stoneEdge extremeSpeed
+kyogre coast l cruise bold a w lair=isle | originPulse hydroPump thunder iceBeam
+dialga mountain l guard bold a lair=shrine | roarOfTime flashCannon earthPower dracoMeteor
+palkia lake l guard bold a lair=island | spacialRend hydroPump earthPower auraSphere
+xerneas forest l wander calm d lair=grove | mistyExplosion moonblast closeCombat focusBlast
+yveltal grave l soar bold n lair=belfry | oblivionWing darkPulse hurricane suckerPunch
+mew meadow l meditate shy a lair=circle | psychic auraSphere dazzlingGleam flamethrower
+zapdos mountain l soar bold a roam storm | thunder drillPeck heatWave discharge
+moltres volcano l soar bold d roam | heatWave braveBird hurricane fireBlast
+koraidon canyon l patrol bold d roam | collisionCourse flareBlitz outrage dragonClaw
+miraidon meadow l patrol bold a roam | electroDrift dracoMeteor flashCannon dazzlingGleam
+zacian forest l patrol bold a roam | behemothBlade playRough sacredSword closeCombat
+chien-pao snow l prowl bold n roam | icicleCrash suckerPunch sacredSword crunch

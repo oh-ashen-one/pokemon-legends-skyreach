@@ -1,0 +1,21 @@
+{
+ "before": {
+  "rect": 1209600,
+  "foot": 1112896,
+  "all": 1172016
+ },
+ "after": {
+  "rect": 1766480,
+  "foot": 1541376,
+  "all": 1726480
+ },
+ "increase": {
+  "rect": "46.0%",
+  "foot": "38.5%",
+  "all": "47.3%"
+ }
+}
+PASS rect area within +50% (46.0%)
+PASS foot area within +50% (38.5%)
+PASS all area within +50% (47.3%)
+PASS 30 points of interest reachable

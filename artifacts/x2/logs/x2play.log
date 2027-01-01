@@ -1,0 +1,46 @@
+PASS  every region is populated {"meadow":11,"forest":11,"ruins":12,"lake":11,"foothills":11,"mountain":10,"coast":12,"swamp":10,"canyon":10,"grave":11,"snow":10,"volcano":10}
+PASS  spawns respect habitat and time []
+PASS  population stays capped {"maxN":12,"species":76}
+PASS  weather and time gating {"a":[false,false,false,true],"b":[true,true],"z":true}
+PASS  roaming legendaries travel {"moved":15.23344269194248,"far":30.28590590913842}
+shot w_roamer
+PASS  status effects work {"immune":true,"burn":true,"dot":12,"one":true,"catch":true,"held":true,"thaw":true,"para":true,"cleared":true,"drain":42,"fullheal":true,"proc":2}
+shot b_status
+PASS  specialty balls {"poke":0.192,"net":0.6220800000000001,"duskDay":0.2304,"quickLate":0.192,"master":1,"quick":0.672,"duskNight":0.6220800000000001,"seq":"great,ultra,dusk,net,quick,master,poke","caught":true}
+PASS  shiny spawns and can be caught {"hue":1.67,"shiny":true,"name":"★ Gardevoir"}
+PASS  B switches mount, E rides it 
+PASS  V takes flight 
+PASS  climb and descend [33.18400580344115,54.198849603908464,45.53310884515004]
+shot m_fly
+PASS  flying is fast 
+PASS  E lands 
+PASS  every mount can be ridden []
+PASS  shards, objectives, camps and saving {"n":36,"got":5,"quest":true,"reward":5,"camp":true,"saved":true}
+shot q_shard
+PASS  all 22 trails rideable end to end []
+shot a_groudon_0
+shot a_groudon_1
+PASS  groudon: intro leads into battle 
+shot a_groudon_2
+PASS  groudon: defeated by bot {"done":true,"caught":true,"t":40,"fainted":0,"mode":"play","on":false}
+shot a_articuno_0
+shot a_articuno_1
+PASS  articuno: intro leads into battle 
+shot a_articuno_2
+PASS  articuno: caught by bot {"done":true,"caught":true,"t":44,"fainted":0,"mode":"play","on":false}
+shot a_giratina_0
+shot a_giratina_1
+PASS  giratina: intro leads into battle 
+shot a_giratina_2
+PASS  giratina: defeated by bot {"done":true,"caught":true,"t":47,"fainted":0,"mode":"play","on":false}
+shot a_mewtwo_0
+shot a_mewtwo_1
+PASS  mewtwo: intro leads into battle 
+shot a_mewtwo_2
+PASS  mewtwo: defeated by bot {"done":true,"caught":true,"t":35,"fainted":0,"mode":"play","on":false}
+shot a_zygarde_0
+shot a_zygarde_1
+PASS  zygarde: intro leads into battle 
+shot a_zygarde_2
+PASS  zygarde: defeated by bot {"done":true,"caught":true,"t":50,"fainted":0,"mode":"play","on":false}
+ALL PASSED

@@ -1,0 +1,6 @@
+PASS  100 new + 15 original species [100,15,115]
+PASS  every species has dex entry, stats, types, 4 moves, habitat, behavior, spawn []
+PASS  every species has its own decodable cry and artwork {"bad":[],"uniq":100}
+PASS  100 models load, animate and fight {"minClips":14,"minBones":15,"movesFired":400,"landed":400,"enemyHits":393}
+PASS  all 175 moves deal damage []
+ALL PASSED

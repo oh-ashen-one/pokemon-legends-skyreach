@@ -1,0 +1,131 @@
+{
+ "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M3 Ultra, Unspecified Version)",
+ "w": 1920,
+ "h": 1080,
+ "dyn": 1,
+ "q": "high",
+ "secs": 15,
+ "date": "2027-01-01T09:24:05.376Z",
+ "scenes": [
+  {
+   "name": "Dense forest (Whisperwood)",
+   "id": "forest",
+   "near": 21,
+   "avg": 60,
+   "low1": 59.5,
+   "worstMs": 16.8,
+   "frames": 900,
+   "calls": 365,
+   "tris": 3025136,
+   "res": "1920x1080"
+  },
+  {
+   "name": "Crowded spawns (30+ Pokémon)",
+   "id": "crowd",
+   "near": 43,
+   "avg": 60,
+   "low1": 59.5,
+   "worstMs": 16.8,
+   "frames": 900,
+   "calls": 369,
+   "tris": 2429986,
+   "res": "1920x1080"
+  },
+  {
+   "name": "Mirror Lake",
+   "id": "lake",
+   "near": 36,
+   "avg": 60,
+   "low1": 59.5,
+   "worstMs": 16.8,
+   "frames": 901,
+   "calls": 253,
+   "tris": 2130181,
+   "res": "1920x1080"
+  },
+  {
+   "name": "Thunderstorm",
+   "id": "storm",
+   "near": 32,
+   "avg": 60,
+   "low1": 59.5,
+   "worstMs": 16.8,
+   "frames": 901,
+   "calls": 354,
+   "tris": 2501873,
+   "res": "1920x1080"
+  },
+  {
+   "name": "Boss fight (Rayquaza)",
+   "id": "boss",
+   "near": 5,
+   "avg": 60,
+   "low1": 59.5,
+   "worstMs": 16.8,
+   "frames": 900,
+   "calls": 161,
+   "tris": 1987916,
+   "res": "1920x1080"
+  },
+  {
+   "name": "Alpha boss fight (Groudon)",
+   "id": "groudon",
+   "near": 11,
+   "avg": 60,
+   "low1": 59.5,
+   "worstMs": 16.8,
+   "frames": 900,
+   "calls": 178,
+   "tris": 1680472,
+   "res": "1920x1080"
+  },
+  {
+   "name": "Mirefen Marsh",
+   "id": "swamp",
+   "near": 10,
+   "avg": 60,
+   "low1": 59.5,
+   "worstMs": 16.8,
+   "frames": 900,
+   "calls": 202,
+   "tris": 2476058,
+   "res": "1920x1080"
+  },
+  {
+   "name": "Frostfang Heights",
+   "id": "snow",
+   "near": 10,
+   "avg": 60,
+   "low1": 59.5,
+   "worstMs": 16.8,
+   "frames": 900,
+   "calls": 204,
+   "tris": 2115888,
+   "res": "1920x1080"
+  },
+  {
+   "name": "Sunspire Harbor",
+   "id": "coast",
+   "near": 10,
+   "avg": 60,
+   "low1": 59.5,
+   "worstMs": 16.8,
+   "frames": 900,
+   "calls": 235,
+   "tris": 2122402,
+   "res": "1920x1080"
+  },
+  {
+   "name": "Flying over the region",
+   "id": "fly",
+   "near": 7,
+   "avg": 60,
+   "low1": 59.5,
+   "worstMs": 16.8,
+   "frames": 900,
+   "calls": 253,
+   "tris": 2290786,
+   "res": "1920x1080"
+  }
+ ]
+}

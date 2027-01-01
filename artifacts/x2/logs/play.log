@@ -1,0 +1,48 @@
+PASS  walk forward [[-8,22.4,242],[-8,22.4,233.1]]
+PASS  sprint faster 10.199999999999989
+PASS  hidden in tall grass 
+PASS  sneaking raises catch chance {"exposed":0.3444479999999999,"sneak":0.746304}
+PASS  weakening raises catch chance {"sneak":0.746304,"weak":0.98}
+PASS  stays undetected while hidden 
+PASS  aim locks target "charmander"
+shot p01_aim
+PASS  ball in flight 
+shot p02_wobble
+PASS  three wobbles then click [null,"hit0","absorb0","close0","drop0","wait0","wobble1","wait1","wobble2","shot","wait2","wobble3","wait3","click3"]
+shot p03_click
+PASS  caught mon joins party & dex ["pikachu:15:126/126","charmander:13:77/77"]
+shot p04_gotcha
+PASS  breakout starts battle {"enemy":"bulbasaur","hp":68,"ally":"pikachu","over":false,"phase":1}
+PASS  move damages enemy [68,55]
+shot p05_battle
+PASS  dodge triggers i-frames 
+PASS  switch partner mid-battle {"enemy":"bulbasaur","hp":37,"ally":"charmander","over":false,"phase":1}
+PASS  battle won ["pikachu:15:98/126","charmander:14:81/81"]
+PASS  electric immune vs ground [242,242]
+PASS  faint opens switch menu 
+shot p06_switch
+PASS  cannot dismiss forced switch 
+PASS  next mon sent out {"enemy":"garchomp","hp":242,"ally":"charmander","over":false,"phase":1}
+PASS  flee ends battle 
+PASS  party capped at 6 
+PASS  menu opens 
+shot p07_party
+PASS  menu closes 
+shot p08_dex
+shot p09_dex2
+shot p10_map
+PASS  mount Arcanine 
+shot p11_arcanine
+PASS  Arcanine gallops fast 30.400000000000006
+PASS  dismount 
+PASS  mount Lapras 
+shot p12_lapras
+PASS  Lapras swims 18.5
+PASS  no Gengar by day 
+PASS  Gengar at night 
+PASS  Snorlax sleeps, Charizard soars {"pikachu":"idle","bulbasaur":"idle","eevee":"idle","squirtle":"move","psyduck":"move","magikarp":"idle","lapras":"move","snorlax":"sleep","lucario":"idle","charmander":"idle","arcanine":"idle","charizard":"soar","garchomp":"idle","rayquaza":"perch","mew":"move","ampharos":"act","armarouge":"idle","flareon":"move","altaria":"soar","moltres":"soar","miraidon":"roam"}
+PASS  12+ species in world 21
+PASS  defeat screen 
+shot p13_defeat
+PASS  respawn healed at camp [-8,22.4,242]
+ALL PASSED

@@ -1,0 +1,7 @@
+shot j_groudon
+PASS  jump link starts beside Groudon with a ready team [560.1,78,-312]
+PASS  walking in starts the fight in real time 
+shot j_fight
+PASS  jump sessions do not overwrite saves 
+PASS  every jump target works []
+ALL PASSED

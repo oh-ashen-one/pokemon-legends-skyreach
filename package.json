@@ -1,0 +1,34 @@
+{
+  "name": "pokemon-legends-skyreach",
+  "version": "1.0.0",
+  "description": "A free, fan-made open-world Pokémon game that runs in the browser.",
+  "scripts": {
+    "build": "node tools/build_css.mjs && esbuild src/main.js --bundle --minify --format=iife --outfile=assets/game.js --target=es2020 --log-level=warning",
+    "dev": "node tools/build_css.mjs && esbuild src/main.js --bundle --format=iife --outfile=assets/game.js --target=es2020 --log-level=warning",
+    "start": "node tools/serve.mjs 8765",
+    "test": "sh tools/test.sh",
+    "bench": "node tools/bench.mjs"
+  },
+  "keywords": [
+    "pokemon",
+    "threejs",
+    "fan-game"
+  ],
+  "author": "oh-ashen-one",
+  "license": "PolyForm-Noncommercial-1.0.0",
+  "type": "commonjs",
+  "dependencies": {
+    "esbuild": "^0.28.2",
+    "meshoptimizer": "^1.3.0",
+    "playwright-core": "^1.66.1",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "@gltf-transform/core": "^4.5.1",
+    "@gltf-transform/extensions": "^4.5.1",
+    "@gltf-transform/functions": "^4.5.1",
+    "draco3dgltf": "^1.5.9",
+    "sharp": "^0.35.6"
+  },
+  "private": true
+}

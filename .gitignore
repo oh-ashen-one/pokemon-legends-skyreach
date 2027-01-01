@@ -1,0 +1,11 @@
+node_modules/
+work/
+backup/
+out/
+__pycache__/
+artifacts/test/
+videos/*/assets/scratch/
+videos/*/out/
+.env
+*.key
+.DS_Store

@@ -1,0 +1,6 @@
+PASS ascend to summit {"reached":true,"t":26,"i":154,"n":155,"pos":[56,150,-346]}
+shot boss_intro
+shot boss_fight
+PASS boss defeated by bot {"mode":"play","done":true,"hp":0,"alive":5,"php":100,"secs":70,"fainted":1}
+shot victory
+PASS victory screen

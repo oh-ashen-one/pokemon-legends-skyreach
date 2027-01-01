@@ -1,0 +1,37 @@
+shot u1_party
+PASS  party box strip scrolls 
+PASS  typing in search keeps menu open and filters 1
+PASS  Esc leaves search only 
+PASS  party type filter 
+shot u2_party_filter
+PASS  revive from party 
+PASS  hyper potion 
+PASS  rare candy 
+PASS  deposit to box 
+shot u3_box
+PASS  box lists all 56
+PASS  box scrolls 
+PASS  shiny filter 
+shot u4_box_shiny
+PASS  sort by level 
+PASS  withdraw from box 
+PASS  swap from box tab 
+PASS  dex has 115 entries 
+PASS  dex scrolls 
+shot u5_dex
+PASS  dex search 
+shot u6_dex_search
+PASS  dex region filter 12
+PASS  dex rarity filter 
+PASS  dex caught filter 
+shot u7_dex_filter
+PASS  keyboard focus scrolls into view 
+PASS  bag shows new items 13
+shot u8_bag
+shot u9_journal
+PASS  track objective 
+PASS  choose mount 
+shot u10_help
+shot u11_map
+PASS  fast travel 
+ALL PASSED

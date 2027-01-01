@@ -1,0 +1,20 @@
+shot f1_title
+shot f2_menu
+PASS  title music playing "title"
+shot f3_controls
+PASS  new game started 
+PASS  explore music "explore"
+PASS  real-time walking 
+shot f4_start
+PASS  battle music "battle"
+shot f5_battle
+PASS  no stray Rayquaza callout ["A wild Squirtle appeared!","Go! Pikachu!","Pikachu used Thunderbolt!","It's super effective!"]
+PASS  caught mid-battle 
+shot f6_settings
+PASS  quality setting 
+shot f7_bag
+PASS  quit to title 
+PASS  continue restores party ["pikachu:14:91/119","squirtle:11:53/70"]
+PASS  audio decoded 72
+PASS  all 60 moves fire "pikachu:4 eevee:4 bulbasaur:4 charmander:4 squirtle:4 psyduck:4 magikarp:4 lapras:4 snorlax:4 arcanine:4 lucario:4 charizard:4 garchomp:4 gengar:4 rayquaza:4"
+ALL PASSED

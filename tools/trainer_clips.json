@@ -1,0 +1,92 @@
+{
+"idle": {
+"clip": "Idle_3"
+},
+"walk": {
+"clip": "walking",
+"lock": "drift"
+},
+"run": {
+"clip": "running",
+"lock": "drift"
+},
+"sprint": {
+"clip": "RunFast",
+"lock": "drift"
+},
+"sneak": {
+"clip": "Cautious_Crouch_Walk_Forward_inplace"
+},
+"crouch": {
+"clip": "CrouchLookAroundBow"
+},
+"battle": {
+"clip": "Alert"
+},
+"aim": {
+"clip": "Alert"
+},
+"throw": {
+"clip": "baseball_pitching",
+"from": 1.2,
+"to": 2.0,
+"yaw": -90
+},
+"cthrow": {
+"clip": "Crouch_Pull_and_Throw",
+"from": 3.15,
+"to": 4.4
+},
+"roll": {
+"clip": "Roll_Dodge",
+"from": 0.3,
+"to": 1.6,
+"lock": "all"
+},
+"order": {
+"clip": "mage_soell_cast_7",
+"from": 0.5,
+"to": 2.1
+},
+"cheer": {
+"clip": "Victory_Fist_Pump"
+},
+"cheer2": {
+"clip": "Cheer_with_Both_Hands_Up"
+},
+"hit": {
+"clip": "Hit_Reaction",
+"from": 0,
+"to": 0.8,
+"lock": "all"
+},
+"fall": {
+"clip": "Regular_Jump",
+"from": 0.45,
+"to": 1.05,
+"maxY": 88
+},
+"cheer3": {
+"clip": "Cheer_with_One_Hand_Up"
+},
+"look": {
+"clip": "Long_Breathe_and_Look_Around"
+},
+"walkBack": {
+"clip": "Walk_Backward_inplace"
+},
+"sneakL": {
+"clip": "Cautious_Crouch_Walk_Left_inplace"
+},
+"sneakR": {
+"clip": "Cautious_Crouch_Walk_Right_inplace"
+},
+"sneakB": {
+"clip": "Cautious_Crouch_Walk_Backward_inplace"
+},
+"land": {
+"clip": "Regular_Jump",
+"from": 1.15,
+"to": 1.6
+}
+}

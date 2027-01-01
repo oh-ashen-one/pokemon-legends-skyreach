@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pokémon Legends: Skyreach</title>
+<link rel="icon" href="assets/img/poke-ball.png">
+<link rel="stylesheet" href="assets/game.css">
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#0b1020}#game{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none}#err{position:fixed;inset:auto 0 0 0;padding:16px;color:#fff;background:#a00;font:14px sans-serif;display:none;z-index:99999}</style>
+</head>
+<body>
+<canvas id="game" tabindex="0"></canvas>
+<div id="ui"></div>
+<div id="err"></div>
+<script>
+if (location.protocol === 'file:') { const e = document.getElementById('err'); e.style.display = 'block'; e.textContent = 'Please run this through a local server: ./start.sh  (or: python3 -m http.server 8765) and open http://localhost:8765'; }
+</script>
+<script src="assets/game.js"></script>
+</body>
+</html>

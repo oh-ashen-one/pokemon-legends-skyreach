@@ -485,8 +485,10 @@ export class Game {
   }
   giveExp(n, who, delay = 1.2, foeLv) {
     const cap = this.story ? this.adv.levelCap() : 60;
+    const top = Math.max(...this.party.map(p => p.level));
     for (const m of this.party) {
-      if (m.hp <= 0) continue; const top = Math.max(...this.party.map(p => p.level)); m.exp += Math.round((m === who ? n : n * (this.story ? (who ? 0.75 : 1) : 0.6)) * (1 + Math.max(0, top - m.level) * 0.25) * (foeLv ? clamp(1 + (foeLv - m.level) * 0.2, 0.2, 1.6) : 1)); let up = false;
+      if (m.hp <= 0) continue;
+      m.exp += Math.round((m === who ? n : n * (this.story ? (who ? 0.75 : 1) : 0.6)) * (1 + Math.max(0, top - m.level) * 0.25) * (foeLv ? clamp(1 + (foeLv - m.level) * 0.2, 0.2, 1.6) : 1)); let up = false;
       while (m.exp >= expToNext(m.level) && m.level < cap) { m.exp -= expToNext(m.level); const st = m.starter; levelUp(m); if (st) { m.maxHp = Math.round(m.maxHp * 1.2); m.hp = Math.min(m.maxHp, Math.round(m.hp * 1.2)); } up = true; if (this.deep) this.growth.onLevel(m); }
       if (cap < 80 && this.story && m.level >= cap && m.exp >= expToNext(m.level)) { m.exp = expToNext(m.level) - 1; this.adv.capNote(m, cap); }
       if (up && m === who) { this.after(delay, () => { this.audio.sfx('levelUp'); this.ui.toast(`${m.name} grew to Lv. ${m.level}!`, { icon: SPECIES[m.id].icon, kind: 'level' }); if (this.ally?.mon === m) levelUpFx(this.vfx, this.ally.pos); }); }

@@ -696,7 +696,7 @@ A three-minute scripted showcase of the expansion: [pokemon-expansion-playthroug
 
 The third brief asked for a complete adventure inside the same map: evolution, people, a story, deeper combat, music, and a public link. Work began at 12:30 PM, after `src/` and `assets/` were backed up again. Four subagents gathered evolution assets, character models, and music, and built the Low graphics preset, while the main session wrote the game systems.
 
-**Play it:** https://oh-ashen-one.github.io/pokemon-legends-skyreach/
+The hosted copy was taken down the same day. The game is played by running this repository locally.
 
 ### At a glance
 

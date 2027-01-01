@@ -2,8 +2,6 @@
 
 A free, fan-made Pokémon adventure you play in your web browser. Follow a nine-chapter story across a big open world, catch and evolve Pokémon, battle trainers in real time, ride and fly on your Pokémon, and take on giant legendary bosses.
 
-### [▶ Play it now in your browser](https://oh-ashen-one.github.io/pokemon-legends-skyreach/)
-
 ![Flying over the world on Salamence](docs/screenshots/hero.jpg)
 
 > **This is a free, fan-made game built just for fun.** It will never involve money in any way. It will never be sold, and it will never have ads, purchases, or donations. All rights to Pokémon belong to Nintendo, Creatures Inc., GAME FREAK inc., and The Pokémon Company. See the [disclaimer](#disclaimer).
@@ -33,9 +31,7 @@ A free, fan-made Pokémon adventure you play in your web browser. Follow a nine-
 
 ## How to play
 
-**[Open the game](https://oh-ashen-one.github.io/pokemon-legends-skyreach/)** on a computer in Chrome, Firefox, Safari, or Edge. You can play with a keyboard and mouse or a controller. Progress saves automatically in your browser.
-
-### Play offline
+Run the game on your own computer and open it in Chrome, Firefox, Safari, or Edge. You can play with a keyboard and mouse or a controller. Progress saves automatically in your browser.
 
 ```bash
 git clone https://github.com/oh-ashen-one/pokemon-legends-skyreach.git
@@ -73,7 +69,7 @@ On Windows, or if `./start.sh` doesn't work, run `python -m http.server 8765` or
 <details>
 <summary>Jump straight to any part of the game</summary>
 
-Add `?jump=<name>` to the address, for example [https://oh-ashen-one.github.io/pokemon-legends-skyreach/?jump=evolve](https://oh-ashen-one.github.io/pokemon-legends-skyreach/?jump=evolve). You start there with a ready team, a stocked bag, and every mount and region unlocked. These sessions never touch your save.
+Add `?jump=<name>` to the address, for example http://localhost:8765/?jump=evolve. You start there with a ready team, a stocked bag, and every mount and region unlocked. These sessions never touch your save.
 
 - Story: `story`, `evolve`, `eevee`, `village`, `shop`, `trainer`, `rival`, `cores`, `rampage`, `teamup`, `awaken`, `eternatus`, `finale`, `postgame`
 - Bosses with their story mechanics: `zygarde-story`, `mewtwo-story`, `giratina-story`, `articuno-story`, `groudon-story`, `rayquaza-story`
@@ -207,7 +203,6 @@ npm run bench   # measures frame rate at 1920x1080
 node tools/x3_playthrough.mjs   # three bots play the whole story
 node tools/x3_quality.mjs       # compares the graphics presets
 node tools/x3_browsers.mjs      # checks Chromium, Firefox, and WebKit
-sh tools/deploy.sh              # publishes the built game to GitHub Pages
 ```
 
 - Edit menu styles in `src/ui.src.css`. The build turns it into `src/ui.css`.

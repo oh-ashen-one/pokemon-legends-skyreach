@@ -1,6 +1,6 @@
 // Frontier expansion: biome spawning, shinies, legendaries, alpha bosses, collectibles, objectives and fast travel.
 import * as THREE from 'three';
-import { SPECIES, NEW_IDS, DEX_ORDER, RARITY, REGIONS, BALLS, GOODS, makeMon, levelUp, itemName, itemIcon } from './data.js';
+import { SPECIES, NEW_IDS, EVO_IDS, DEX_ORDER, RARITY, REGIONS, BALLS, GOODS, makeMon, levelUp, itemName, itemIcon } from './data.js';
 import { CLIFFS, L, getHeight, getNormal, lakeDist, forestMask, foothillMask, biomeAt, lavaAt, nearSite, nearPath, inBounds, trails, ascentPath, PATHS, BOUNDS, SITES, POIS, BIOME_IDS, BIOMES } from './terrain.js';
 import { shoreZ } from './biomes.js';
 import { nearCollider } from './foliage.js';
@@ -138,7 +138,7 @@ let beamGeo;
 export class Expansion {
   constructor(g) {
     this.g = g; this.lm = g.props.lm; this.enabled = true; this.tick = 0; this.loading = new Set(); this.gen = 0;
-    g.audio.extraCries = new Set(NEW_IDS);
+    g.audio.extraCries = new Set([...NEW_IDS, ...EVO_IDS]);
     this.camps = this.lm.camps.map(p => { const poi = POIS.filter(q => q.kind === 'camp').sort((a, b) => dist(p, a.x, a.z) - dist(p, b.x, b.z))[0]; return { id: poi.id, name: poi.name, pos: p }; });
     this.reach = reachMap();
     this.shardSpots = this.lm.caches.filter((p, i) => i < 6 || this.reach(p.x, p.z)).map((p, i) => { let x = p.x, z = p.z; if (nearCollider(x, z, 0.6)) [x, z] = freeSpot(x, z, 1, 12, 0, 0.8); return { id: 's' + i, x, z }; });
@@ -146,6 +146,7 @@ export class Expansion {
     for (const id of ['lighthouse', 'isle', 'witchhut', 'belfry', 'fossil', 'grove', 'shrine']) { const S = SITES[id]; const [x, z] = freeSpot(S.x, S.z, 9, 30, this.lm.entryAngle(S) + Math.PI, 1); this.shardSpots.push({ id: 'p_' + id, x, z }); }
     this.shards = []; this.slots = []; this.roamers = []; this.alphas = []; this.lairs = [];
     this.layout = this.buildLayout();
+    this.layout3 = this.buildLayout3();
   }
   get s() { return this.g.flags.x ||= { found: {}, biomes: {}, shards: {}, alphas: {}, quests: {}, ev: {}, mounts: {} }; }
   get on() { return this.enabled && !this.g.demo && this.g.params.get('autoplay') !== '1'; }
@@ -184,6 +185,21 @@ export class Expansion {
       for (let i = ids.length; i < order.length; i++) { const j = ids.length + Math.floor(r() * (order.length - ids.length)); [order[i], order[j]] = [order[j], order[i]]; }
       pts.forEach((p, i) => out.push({ id: order[i], x: p[0], z: p[1], reg, home: i < ids.length, alts: ids.filter(id => !SPECIES[id].weather) }));
     }
+    this.cand = cand;
+    return out;
+  }
+  // Homes for the earlier evolution stages, laid out separately so the original spawns stay put.
+  buildLayout3() {
+    const r = rng(31337), out = [], wild = EVO_IDS.filter(id => !SPECIES[id].final);
+    for (const reg in REGIONS) {
+      const ids = wild.filter(id => SPECIES[id].biome === reg || SPECIES[id].also.includes(reg)); if (!ids.length) continue;
+      const pool = this.cand[reg].land.slice(); if (!pool.length) continue;
+      const taken = this.layout.filter(l => l.reg === reg).map(l => [l.x, l.z]);
+      const md = pool.map(p => taken.reduce((m, q) => Math.min(m, Math.hypot(p[0] - q[0], p[1] - q[1])), 80) + r() * 10);
+      const order = [...ids, ...ids.filter(id => SPECIES[id].biome === reg && SPECIES[id].rarity === 'c')];
+      for (let k = 0; k < order.length; k++) { let bi = 0; for (let i = 1; i < pool.length; i++) if (md[i] > md[bi]) bi = i; if (md[bi] < 12 && k >= ids.length) break;
+        const p = pool[bi]; out.push({ id: order[k], x: p[0], z: p[1], reg, home: k < ids.length, alts: ids }); for (let i = 0; i < pool.length; i++) md[i] = Math.min(md[i], Math.hypot(p[0] - pool[i][0], p[1] - pool[i][1])); }
+    }
     return out;
   }
 
@@ -194,7 +210,7 @@ export class Expansion {
   populate() {
     this.clear(); if (!this.on) return;
     const g = this.g, s = this.s;
-    this.slots = this.layout.map(l => ({ ...l, c: null, t: 0 }));
+    this.slots = (g.deep ? [...this.layout, ...this.layout3] : this.layout).map(l => ({ ...l, c: null, t: 0 }));
     for (const id of NEW_IDS) {
       const sp = SPECIES[id];
       if (sp.alpha && !s.alphas[id]) { const S = SITES[sp.alpha]; this.alphas.push({ id, x: S.x, z: S.z, y: getHeight(S.x, S.z), r: 16, c: null, entry: this.lm.entryAngle(S), ...ALPHAS[id] }); }
@@ -207,7 +223,7 @@ export class Expansion {
     const kinds = ['great', 'dusk', 'potion', 'net', 'hyper', 'quick', 'ultra', 'revive', 'fullheal', 'great'];
     trails.forEach((t, i) => { for (let k = 0; k < (t.pts.length > 60 ? 2 : 1); k++) { const p = t.pts[Math.floor(t.pts.length * (k ? 0.75 : 0.4))]; const [x, z] = freeSpot(p[0] + 4, p[1] + 3, 0, 14, i, 0.8); const kind = kinds[(i * 2 + k) % kinds.length];
       const m = makeBall(BALLS[kind] ? kind : 'great', 0.2); m.position.set(x, groundY(x, z) + 0.6, z); g.world.scene.add(m); g.pickups.push({ mesh: m, kind, n: BALLS[kind] ? 3 : kind === 'potion' ? 2 : 1, base: m.position.y }); } });
-    for (const k in MOUNTS) if (MOUNTS[k].free) loadModel(k);
+    if (g.adv?.on) { for (const k of this.mounts()) loadModel(k); } else if (!g.stream) for (const k in MOUNTS) if (MOUNTS[k].free) loadModel(k);
     for (const m of g.party) loadModel(m.id);
   }
 
@@ -224,10 +240,10 @@ export class Expansion {
     // soften the gap for under-levelled explorers, and keep early areas relevant later
     return Math.round(clamp(base, Math.min(top - rr(2, 6), sp.levels[1] + 14), Math.max(top + 6 + RARITY[sp.rarity].lv, 16)));
   }
-  need(id) { if (modelReady(id)) return true; if (!this.loading.has(id) && this.loading.size < 3) { this.loading.add(id); loadModel(id).then(() => { this.loading.delete(id); this.tick = 0; }, e => { console.warn('model failed', id); }); } return false; }
+  need(id) { if (modelReady(id)) return true; if (this.g.deferring && !this.burst) return false; if (!this.loading.has(id) && this.loading.size < 3) { this.loading.add(id); loadModel(id).then(() => { this.loading.delete(id); this.tick = 0; }, e => { console.warn('model failed', id); setTimeout(() => this.loading.delete(id), 5000); }); } return false; }
   make(id, x, z, o = {}) {
     const sp = SPECIES[id]; const shiny = o.shiny ?? (sp.rarity !== 'l' && rand() < (this.shinyRate ?? SHINY_RATE));
-    const c = new Creature(this.g, id, makeMon(id, o.level || this.levelFor(sp), shiny), x, z, o.scale || 1); c.wild2 = true;
+    const c = new Creature(this.g, id, makeMon(id, o.level || (this.g.story ? this.g.adv.wildLevel(sp, x, z) : this.levelFor(sp)), shiny), x, z, o.scale || 1); c.wild2 = true;
     if (sp.behavior === 'soar' && !o.ground) { c.flying = true; c.setState('soar', 30); c.alt = 28; c.pos.x += Math.cos(c.orbit) * 55; c.pos.z += Math.sin(c.orbit) * 55; c.sync(0); c.flyY = c.pos.y; c.play('walk', 0); }
     if (sp.types[0] === 'ghost') c.actor.setGlow(0x8a3cff, 0.3);
     if (sp.rarity === 'l') { c.legend = true; c.aura = sp.types[0] === 'dark' ? 'red' : sp.types[0]; c.actor.setGlow(PAL[c.aura][1], 0.35); }
@@ -235,13 +251,14 @@ export class Expansion {
     this.g.creatures.push(c); return c;
   }
   drop(sl) { if (sl.c) { const c = sl.c; c.xslot = null; this.g.removeCreature(c); sl.c = null; } }
-  onRemoved(c) { const sl = c.xslot; if (sl) { sl.c = null; sl.t = sl.route || SPECIES[sl.id].lair ? 180 : 75; sl.cur = null; if (sl.route) { sl.x = c.pos.x; sl.z = c.pos.z; sl.leg = c.leg; } } }
+  onRemoved(c) { const sl = c.xslot; if (sl) { sl.c = null; sl.t = sl.route || SPECIES[sl.id].lair ? 180 : this.g.story ? 45 : 75; sl.lv = 0; sl.cur = null; if (sl.route) { sl.x = c.pos.x; sl.z = c.pos.z; sl.leg = c.leg; } } }
 
   // ------------------------------------------------------------ per frame
   update(dt) {
     if (!this.on) return; const g = this.g, P = g.player, cam = g.world.camera.position;
     this.tick -= dt; if (this.tick <= 0 && g.mode === 'play') { this.tick = 0.5; this.slow(0.5); }
-    for (const A of this.alphas) if (A.c && A.c.state === 'perch') { this.idleAlpha(A, dt); if (g.mode === 'play' && dist(P.pos, A.x, A.z) < 15 && Math.abs(P.pos.y - A.y) < 6 && !g.battle && !g.cine && !P.mountFly && g.time > (A.cool || 0)) this.startAlpha(A); }
+    for (const A of this.alphas) if (g.story && A.c && A.c.state !== 'perch' && A.c.state !== 'caught' && A.c.mon.hp > 0 && !g.cine && g.battle?.enemy !== A.c && !g.captures.length) { A.c.state = 'perch'; A.c.mon.hp = A.c.mon.maxHp; }
+    for (const A of this.alphas) if (A.c && A.c.state === 'perch') { this.idleAlpha(A, dt); if (g.mode === 'play' && dist(P.pos, A.x, A.z) < (A.trig || 15) && Math.abs(P.pos.y - A.y) < 6 && !g.battle && !g.cine && !P.mountFly && g.time > (A.cool || 0) && !A.rematch && (!g.story || (g.adv.bossReady(A.id) && !g.held))) this.startAlpha(A); }
     // shards
     for (let i = this.shards.length - 1; i >= 0; i--) {
       const s = this.shards[i], m = s.mesh;
@@ -270,20 +287,21 @@ export class Expansion {
     const busy = c => c.state === 'battle' || c.state === 'caught' || c.state === 'held' || c.mon.hp <= 0 || g.balls.some(b => b.tgt === c);
     const budget = this.burst ? 99 : 2;
     // discovery
-    const b = biomeAt(P.x, P.z, 0.6); if (b && !s.biomes[b]) { s.biomes[b] = 1; if (count(s.biomes) === 1) g.after(3, () => g.ui.toast('You reached the frontier! Press J to see side objectives.', { kind: 'info' })); }
+    const b = biomeAt(P.x, P.z, 0.6); if (b && !s.biomes[b]) { s.biomes[b] = 1; if (count(s.biomes) === 1 && !g.story) g.after(3, () => g.ui.toast('You reached the frontier! Press J to see side objectives.', { kind: 'info' })); }
     for (const p of POIS) if (!s.found[p.id] && dist(P, p.x, p.z) < (SITES[p.id]?.r || 14) + 22 && !g.player.mountFly) {
       s.found[p.id] = 1; g.audio.sfx('levelUp', { volume: 0.4 }); g.ui.toast(`Discovered ${p.name}${p.kind === 'camp' ? ' · fast travel unlocked' : ''}`, { kind: 'dex' }); g.giveExp(60, null);
     }
     // alphas
     for (const A of this.alphas) {
       const d = dist(P, A.x, A.z);
-      if (!A.c && !s.alphas[A.id] && d < 320 && this.need(A.id)) this.spawnAlpha(A);
+      if (A.hideT) { if (g.boss) continue; A.hideT = false; }
+      if (!A.c && (!s.alphas[A.id] || A.rematch) && d < 320 && this.need(A.id)) this.spawnAlpha(A);
       else if (A.c && d > 400 && A.c.state === 'perch') this.drop(A);
-      if (A.c && A.c.state === 'perch' && d < 60 && !A.warned) { A.warned = true; g.ui.toast(`A mighty presence stirs… Step onto the dais to challenge ${SPECIES[A.id].name}.`, { kind: 'warn', icon: SPECIES[A.id].icon }); g.cryAt(A.c, 0.8); }
+      if (A.c && A.c.state === 'perch' && d < 60 && !A.warned && (!g.story || (g.adv.bossReady(A.id) && !A.rematch && !A.final))) { A.warned = true; g.ui.toast(`A mighty presence stirs… Step onto the dais to challenge ${SPECIES[A.id].name}.`, { kind: 'warn', icon: SPECIES[A.id].icon }); g.cryAt(A.c, 0.8); }
     }
     // lairs
     for (const sl of this.lairs) {
-      sl.t -= dt; const d = dist(P, sl.x, sl.z), ok = this.available(sl.id);
+      sl.t -= dt; const d = dist(P, sl.x, sl.z), ok = this.available(sl.id) && (!g.story || g.adv.tier >= 6 || g.adv.s.free);
       if (sl.c) { if (!busy(sl.c) && (d > 300 || (!ok && d > 40))) this.drop(sl); continue; }
       if (ok && sl.t <= 0 && d < 240 && !g.dex[sl.id]?.caught && this.need(sl.id)) { sl.c = this.make(sl.id, sl.x, sl.z, { ground: true }); sl.c.xslot = sl; sl.c.yaw = sl.yaw; if (sl.c.sp.behavior === 'soar') sl.c.sp = { ...sl.c.sp, behavior: 'guard' }; }
     }
@@ -295,7 +313,7 @@ export class Expansion {
       let step = (sp.behavior === 'soar' ? 9 : sp.speed * 0.7) * dt;
       while (step > 0) { const w = sl.route[sl.leg % sl.route.length]; const d = Math.hypot(w[0] - sl.x, w[1] - sl.z); if (d <= step) { sl.x = w[0]; sl.z = w[1]; sl.leg++; step -= d; } else { sl.x += (w[0] - sl.x) / d * step; sl.z += (w[1] - sl.z) / d * step; step = 0; } }
       const d = dist(P, sl.x, sl.z);
-      if (sl.t <= 0 && d < 260 && this.available(sl.id) && this.need(sl.id)) {
+      if (sl.t <= 0 && d < 260 && this.available(sl.id) && (!g.story || g.adv.tier >= 6 || g.adv.s.free) && this.need(sl.id)) {
         const c = sl.c = this.make(sl.id, sl.x, sl.z); c.xslot = sl; c.route = sl.route; c.leg = sl.leg; if (!c.flying) c.setState('roam');
         if (g.time - (sl.told || -999) > 120) { sl.told = g.time; g.ui.toast(`${sp.name} is roaming nearby!`, { kind: 'level', icon: sp.icon }); }
       }
@@ -305,20 +323,22 @@ export class Expansion {
     for (const sl of this.slots) {
       if (sl.t > 0) sl.t -= dt; const d = dist(P, sl.x, sl.z);
       if (sl.c) { if (!busy(sl.c) && (d > DESPAWN_R || (!this.available(sl.c.id) && sl.c.distTo(P) > 50))) { this.drop(sl); sl.cur = null; } else active++; continue; }
-      if (d < SPAWN_R && sl.t <= 0) near.push([d, sl]);
+      if (d < SPAWN_R && sl.t <= 0 && !(g.story && (g.adv.locked(sl.x, sl.z) || (sl.z > 580 && sl.reg === 'coast' && !SPECIES[sl.id].water && !this.mountFor('water'))))) near.push([d, sl]);
     }
     near.sort((a, b) => a[0] - b[0]);
     for (const [d, sl] of near) {
       if (active >= MAX_ACTIVE || made >= budget) break;
       if (d < 30 && !this.burst && g.playTime > 2) continue;
+      if (g.story && (g.battle?.enemy.trainer && d < 60)) continue;
       if (!sl.cur || !this.available(sl.cur)) {
         sl.cur = this.available(sl.id) ? sl.id : null;
         if (!sl.cur) { const alts = sl.alts.filter(id => this.available(id)); if (alts.length && rand() < 0.6) { const live = id => this.slots.filter(o => o.c?.id === id).length; alts.sort((a, b) => live(a) - live(b) + (rand() - 0.5) * 1.5); sl.cur = alts[0]; } else { sl.t = 20; continue; } }
         // weather spawns take over some slots in their region
         const w = NEW_IDS.find(id => SPECIES[id].weather && !SPECIES[id].roam && SPECIES[id].biome === sl.reg && this.available(id)); if (w && !sl.home && rand() < 0.35) sl.cur = w;
+        if (g.story) { sl.lv = g.adv.wildLevel(SPECIES[sl.cur], sl.x, sl.z); const f = g.adv.wildForm(sl.cur, sl.lv); if (f !== sl.cur && this.available(f)) sl.cur = f; }
       }
       if (!this.need(sl.cur)) continue;
-      const c = sl.c = this.make(sl.cur, sl.x, sl.z); c.xslot = sl; active++; made++;
+      const c = sl.c = this.make(sl.cur, sl.x, sl.z, sl.lv ? { level: sl.lv } : {}); c.xslot = sl; active++; made++;
       if (c.mon.shiny) g.ui.toast('Something is sparkling nearby…', { kind: 'level', icon: c.sp.icon });
     }
     this.checkQuests();
@@ -327,14 +347,15 @@ export class Expansion {
   async settle() {
     const P = this.g.player.pos; const ids = new Set(this.g.party.map(m => m.id));
     for (const sl of [...this.slots, ...this.lairs, ...this.roamers, ...this.alphas]) if (dist(P, sl.x, sl.z) < 260) ids.add(sl.id);
-    await Promise.all([...ids].map(loadModel)); this.burst = true; this.slow(0); this.burst = false;
+    await Promise.all([...ids].map(loadModel)); if (this.g.story) { await this.g.adv.settle(); for (let i = 0; i < 3; i++) { this.burst = true; this.slow(0); this.burst = false; const more = this.slots.filter(sl => sl.cur && !sl.c && !modelReady(sl.cur)).map(sl => sl.cur); if (!more.length) break; await Promise.all(more.map(loadModel)); } return; }
+    this.burst = true; this.slow(0); this.burst = false;
   }
 
   // ------------------------------------------------------------ alphas
   inArena(p, pad = 0) { return this.alphas.find(A => A.c && dist(p, A.x, A.z) < A.r + 4 + pad && Math.abs(p.y - A.y) < 10); }
   spawnAlpha(A) {
     const sp = SPECIES[A.id]; const M = MODELS[sp.id]; const scale = A.size / (M.size.y * sp.scale);
-    const top = Math.max(...this.g.party.map(p => p.level)); const c = this.make(A.id, A.x, A.z, { scale, ground: true, level: clamp(Math.max(top, 30), sp.levels[0] - 6, 55), shiny: false });
+    const top = Math.max(...this.g.party.map(p => p.level)); const c = this.make(A.id, A.x, A.z, { scale, ground: true, level: this.g.adv.bossLevel(A.id) || clamp(Math.max(top, 30), sp.levels[0] - 6, 55), shiny: false });
     c.mon.maxHp = c.mon.hp = 2000; c.alpha = A; c.state = 'perch'; c.alt = A.hover || 0; c.radius = Math.min(c.radius, 4); c.actor.setGlow(A.glow, 0.5); c.yaw = A.entry; c.fxScale = 1.6; c.sync(0); A.c = c; return c;
   }
   idleAlpha(A, dt) {
@@ -345,19 +366,19 @@ export class Expansion {
     const g = this.g, c = A.c, P = g.player; if (!c || g.battle || g.cine) return;
     if (!g.canFight()) { A.cool = g.time + 5; g.ui.toast(`Heal your team before challenging ${c.sp.name}`, { kind: 'warn' }); return; }
     if (P.mount) P.dismount(true); g.recall(true); g.ui.clearTransient(); g.dex[c.id] ||= { seen: true, caught: false, count: 0 };
-    c.state = 'intro'; g.bossMoodTarget = 0.45; g.audio.music(null, { fade: 0.8 });
+    c.state = 'intro'; g.bossMoodTarget = A.final ? 1 : 0.45; const K = A.final ? 1.8 : 1; g.audio.music(null, { fade: 0.8 });
     const dir = V(P.pos.x - A.x, 0, P.pos.z - A.z); if (dir.lengthSq() < 1) dir.set(Math.sin(A.entry), 0, Math.cos(A.entry)); dir.normalize();
-    const side = V(-dir.z, 0, dir.x), C = V(A.x, A.y, A.z); const land = C.clone().addScaledVector(dir, -7); const from = c.pos.clone(); const H = Math.max(c.height, 5); const W = Math.max(H, c.actor.size.x * 0.75);
-    P.place(A.x + dir.x * 13, A.z + dir.z * 13, Math.atan2(-dir.x, -dir.z));
+    const side = V(-dir.z, 0, dir.x), C = V(A.x, A.y, A.z); const land = C.clone().addScaledVector(dir, -7 * K); const from = c.pos.clone(); const H = Math.max(c.height, 5); const W = Math.max(H, c.actor.size.x * 0.75);
+    P.place(A.x + dir.x * 13 * K, A.z + dir.z * 13 * K, Math.atan2(-dir.x, -dir.z));
     const cine = g.cine = { t: 0, dur: 5, update: (t, dt) => {
       const k = easeInOut(t / 1.6); c.pos.x = lerp(from.x, land.x, k); c.pos.z = lerp(from.z, land.z, k); c.yaw = dampAngle(c.yaw, Math.atan2(dir.x, dir.z), 6, dt);
       c.alt = (A.hover || 0) + (A.hover ? (1 - easeOut(t / 1.8)) * 14 : 0); c.play(t < 1.6 ? 'walk' : 'battle', 0.3);
       if (t > 1.7 && !cine.roared) { cine.roared = true; c.once('roar', { dur: 2.6 }); g.audio.sfx('bossRoar'); g.audio.cry(c.id, { rate: 0.85 }); g.ui.bossIntro(c.sp.name, A.title); g.shake(1);
-        g.vfx.ringFx(land, A.pal, 30, 1.3, 2); g.vfx.ringFx(land, A.pal, 20, 1, 2, 0.3); g.vfx.shockwave(c.center, 1.3); g.vfx.flashScreen(0.4, A.glow); g.vfx.burst(c.center, A.pal, 60, { speed: 18, size: 0.8, life: 1 }); g.audio.music('boss', { fade: 0.5 }); }
+        g.vfx.ringFx(land, A.pal, 30, 1.3, 2); g.vfx.ringFx(land, A.pal, 20, 1, 2, 0.3); g.vfx.shockwave(c.center, 1.3); g.vfx.flashScreen(0.4, A.glow); g.vfx.burst(c.center, A.pal, 60, { speed: 18, size: 0.8, life: 1 }); g.audio.music(g.deep ? (A.music || 'alpha') : 'boss', { fade: 0.5 }); }
       if (t > 1.7 && t < 3.6) g.shake(0.3); c.sync(dt);
-      const u = easeInOut(t / 5); const cp = land.clone().addScaledVector(dir, Math.min(25, lerp(W * 2.6 + 6, W * 2.1 + 5, u))).addScaledVector(side, lerp(6, -3, u)); cp.y = A.y + lerp(H * 0.9, H * 0.5, u) + (A.hover || 0);
+      const u = easeInOut(t / 5); const cp = land.clone().addScaledVector(dir, Math.min(A.final ? 48 : 25, lerp(W * 2.6 + 6, W * 2.1 + 5, u))).addScaledVector(side, lerp(6, -3, u)); cp.y = A.y + lerp(H * 0.9, H * 0.5, u) + (A.hover || 0);
       g.cam.override = { pos: cp, look: V(c.pos.x, c.pos.y + H * 0.3, c.pos.z), fov: 60, cut: t < 0.1, k: 10 };
-    }, end: () => { g.cam.override = null; g.ui.setLetterbox(false); g.ui.showHud(true); g.cam.yaw = Math.atan2(dir.x, dir.z); g.snapCam = true; g.startBattle(c); } };
+    }, intro: true, end: () => { g.cam.override = null; g.ui.setLetterbox(false); g.ui.showHud(true); g.cam.yaw = Math.atan2(dir.x, dir.z); g.snapCam = true; g.startBattle(c); if (!g.demo && g.battle?.enemy !== c) { c.state = 'perch'; g.bossMoodTarget = 0; A.cool = g.time + 3; } } };
     g.ui.setLetterbox(true); g.ui.showHud(false); g.resetHud();
   }
   onAlphaPhase(b, ph) {
@@ -368,29 +389,35 @@ export class Expansion {
   alphaMon(c) { this.s.alphas[c.id] = 1; return makeMon(c.id, Math.min(c.mon.level, 50)); }
   alphaDefeated(b) {
     const g = this.g, c = b.enemy, A = c.alpha; g.vfx.pillar(V(c.pos.x, A.y, c.pos.z), A.pal, 6, 150, 2.5, 0.8); g.vfx.flashScreen(0.5, 0xffffff);
+    if (g.story) { g.endBattle('win'); g.audio.jingle('victory'); const mon = g.adv.onBoss(c.id, this.alphaMon(c)); if (A.final) delete this.s.alphas[c.id];
+      if (mon) { const isNew = g.addMon(mon); this.onJoin(mon); g.after(1.2, () => g.ui.catchBanner(mon, isNew)); }
+      g.vfx.fx(1.5, t => { c.actor.u.uFade.value = 1 - t; }, { end: () => { g.removeCreature(c); A.c = null; } }); A.cool = g.time + 10; g.healAll(); g.save(); return; }
     g.endBattle('win'); g.audio.jingle('victory'); g.giveExp(1500, g.ally?.mon);
     const mon = this.alphaMon(c); const isNew = g.addMon(mon); this.onJoin(mon);
     g.vfx.fx(1.5, t => { c.actor.u.uFade.value = 1 - t; }, { end: () => { g.removeCreature(c); A.c = null; } });
     g.after(1.2, () => g.ui.catchBanner(mon, isNew)); g.healAll(); g.save();
   }
-  onBattleEnd(b, why) { const A = b.alpha; if (!A) return; this.g.bossMoodTarget = 0; this.g.lastBossT = Math.round(b.t); if (why === 'flee' && b.enemy.alive) { const c = b.enemy; c.state = 'perch'; c.pos.set(A.x, A.y, A.z); c.hop = 0; c.actor.setGlow(A.glow, 0.5); c.sync(0); A.cool = this.g.time + 8; } else if (why === 'caught') A.c = null; }
+  onBattleEnd(b, why) { const A = b.alpha; if (!A) return; this.g.bossMoodTarget = 0; this.g.lastBossT = Math.round(b.t); if (why === 'flee' && b.enemy.alive) { const c = b.enemy; c.state = 'perch'; if (this.g.story) c.mon.hp = c.mon.maxHp; c.pos.set(A.x, A.y, A.z); c.hop = 0; c.actor.setGlow(A.glow, 0.5); c.sync(0); A.cool = this.g.time + 8; } else if (why === 'caught') A.c = null; }
 
   // ------------------------------------------------------------ items, rewards, objectives
   give(k, n = 1) { this.g.inv[k] = (this.g.inv[k] || 0) + n; }
-  reward(r) { return Object.entries(r).map(([k, n]) => { this.give(k, n); return `${n} × ${itemName(k)}`; }).join(', '); }
+  reward(r) { if (this.g.story && r.candy) r = { ...r, candy: Math.min(r.candy, 1) }; return Object.entries(r).map(([k, n]) => { this.give(k, n); return `${n} × ${itemName(k)}`; }).join(', '); }
   loot(c) { // extra drops from expansion species
     const R = RARITY[c.sp.rarity].rank; const pool = R >= 3 ? ['ultra', 'hyper', 'revive', 'candy'] : R >= 2 ? ['ultra', 'hyper', 'revive', 'fullheal', 'quick'] : ['great', 'dusk', 'net', 'quick', 'fullheal'];
-    const k = pool[Math.floor(rand() * pool.length)]; return [k, BALLS[k] ? (k === 'ultra' ? 2 : 3) : 1];
+    let k = pool[Math.floor(rand() * pool.length)]; if (this.g.story && k === 'candy') k = 'hyper'; return [k, BALLS[k] ? (k === 'ultra' ? 2 : 3) : 1];
   }
   useItem(k, i) {
     const g = this.g, m = g.party[i], G = GOODS[k]; if (!m || !G?.use) return false;
     if (!(g.inv[k] > 0)) { g.ui.toast(`No ${G.name} left`, { kind: 'warn' }); return false; }
     if (!G.use(m)) { g.ui.toast(`It won't have any effect on ${m.name}`, { kind: 'info' }); return false; }
-    if (k === 'candy' && g.battle) { g.ui.toast("Can't do that during battle", { kind: 'warn' }); return false; }
+    if ((k === 'candy' || G.stone) && g.battle) { g.ui.toast("Can't do that during battle", { kind: 'warn' }); return false; }
+    if (G.stone) { g.inv[k]--; return g.growth.useStone(k, m); }
+    if (g.story && g.battle && (G.heal || k === 'hyper' || k === 'revive') && !g.itemReady()) return false;
     g.inv[k]--; let msg;
+    if (G.heal) { const h = Math.min(m.maxHp - m.hp, Math.ceil(m.maxHp * G.heal)); m.hp += h; msg = `${m.name} recovered ${h} HP!`; }
     if (k === 'hyper') { m.hp = m.maxHp; msg = `${m.name} fully recovered!`; }
     if (k === 'revive') { m.hp = Math.ceil(m.maxHp / 2); msg = `${m.name} was revived!`; }
-    if (k === 'candy') { const st = m.starter; levelUp(m); if (st) { m.maxHp = Math.round(m.maxHp * 1.2); m.hp = Math.min(m.maxHp, Math.round(m.hp * 1.2)); } msg = `${m.name} grew to Lv. ${m.level}!`; }
+    if (k === 'candy') { const st = m.starter; levelUp(m); if (st) { m.maxHp = Math.round(m.maxHp * 1.2); m.hp = Math.min(m.maxHp, Math.round(m.hp * 1.2)); } msg = `${m.name} grew to Lv. ${m.level}!`; if (g.deep) { g.growth.onLevel(m); g.growth.wait = 0.4; } }
     g.audio.sfx(k === 'candy' ? 'levelUp' : 'heal');
     if (g.ally?.mon === m) (k === 'candy' ? levelUpFx : healFx)(g.vfx, g.ally.pos);
     if (g.ui.isOpen) g.ui.updateMenu(g.menuState()); else g.ui.say(msg, 1.5);
@@ -402,7 +429,7 @@ export class Expansion {
     s.mesh.removeFromParent(); g.ui.toast(`Star Shard found! (${count(this.s.shards)}/${this.shardSpots.length})`, { icon: GOODS.shard.icon, kind: 'level' }); g.giveExp(80, null); this.checkQuests(); g.save();
   }
   event(k) { if (!this.on) return; this.s.ev[k] = (this.s.ev[k] || 0) + 1; }
-  onJoin(mon) { if (!this.on) return; loadModel(mon.id); if (mon.shiny) this.event('shiny'); if (MOUNTS[mon.id] && !MOUNTS[mon.id].free && !this.s.ev['m_' + mon.id]) { this.event('m_' + mon.id); this.g.after(3, () => this.g.ui.toast(`New mount unlocked: ${SPECIES[mon.id].name}! Press B to switch mounts.`, { icon: SPECIES[mon.id].icon, kind: 'level' })); } }
+  onJoin(mon) { if (!this.on) return; loadModel(mon.id); if (mon.shiny) this.event('shiny'); if (MOUNTS[mon.id] && (this.g.story ? !this.g.adv.s.mounts[mon.id] : !MOUNTS[mon.id].free) && !this.s.ev['m_' + mon.id]) { this.event('m_' + mon.id); this.g.after(3, () => this.g.ui.toast(`New mount unlocked: ${SPECIES[mon.id].name}! Press ${this.g.fmt('{B}')} to switch mounts.`, { icon: SPECIES[mon.id].icon, kind: 'level' })); } }
   onCaught(c, mon) { if (!this.on) return; const sky = this.g.world.sky; if (sky.isNight) this.event('night'); if (sky.weather === 'rain' || sky.weather === 'storm') this.event('wet'); this.onJoin(mon); }
   quests() { return QUESTS.map(q => { const goal = q.id === 'shardAll' ? this.shardSpots.length : q.goal; const done = !!this.s.quests[q.id]; return { id: q.id, name: q.name, desc: q.desc, goal, val: done ? goal : Math.min(goal, q.val(this.g, this.s)), done, reward: q.reward, tracked: this.s.track === q.id }; }); }
   checkQuests() {
@@ -413,7 +440,7 @@ export class Expansion {
   tracked() { const q = QUESTS.find(q => q.id === this.s.track); if (!q) return null; const goal = q.id === 'shardAll' ? this.shardSpots.length : q.goal; return `${q.name}: ${q.desc} (${Math.min(goal, q.val(this.g, this.s))}/${goal})`; }
 
   // ------------------------------------------------------------ mounts
-  mounts(kind) { return Object.keys(MOUNTS).filter(k => (!kind || MOUNTS[k].kind === kind) && (MOUNTS[k].free || this.s.allMounts || this.g.dex[k]?.caught)); }
+  mounts(kind) { return Object.keys(MOUNTS).filter(k => (!kind || MOUNTS[k].kind === kind) && (this.g.story ? this.g.adv.mountOpen(k) : MOUNTS[k].free || this.s.allMounts || this.g.dex[k]?.caught)); }
   mountFor(kind) { if (!this.on) return null; const l = this.mounts(kind); const k = this.s.mounts[kind]; return l.includes(k) ? k : l[0]; }
   setMount(k) { const D = MOUNTS[k]; if (!D || !this.mounts().includes(k)) return; this.s.mounts[D.kind] = k; loadModel(k); const P = this.g.player; if (P.mount && MOUNTS[P.mountKind].kind === D.kind && P.mountKind !== k) loadModel(k).then(() => { if (P.mount) P.toggleMount(k); }); }
   cycleMount() {
@@ -421,7 +448,7 @@ export class Expansion {
     if (l.length < 2) { this.g.ui.toast(`Catch more ${kind === 'fly' ? 'flying' : kind === 'water' ? 'water' : ''} Pokémon to unlock new mounts`.replace('  ', ' '), { kind: 'info' }); return; }
     const k = l[(l.indexOf(this.mountFor(kind)) + 1) % l.length]; this.setMount(k); this.g.audio.sfx('uiMove'); this.g.ui.toast(`Mount: ${SPECIES[k].name}`, { icon: SPECIES[k].icon });
   }
-  toggleFly() { const P = this.g.player; if (this.g.battle || !this.on) return; if (P.mountFly) return P.dismount(); P.toggleMount(this.mountFor('fly')); }
+  toggleFly() { const P = this.g.player; if (this.g.battle || !this.on) return; if (P.mountFly) return P.dismount(); const k = this.mountFor('fly'); if (!k && this.g.story) return this.g.ui.toast('You haven’t earned a flying mount yet. Keep following the story!', { kind: 'info' }); P.toggleMount(k); }
 
   // ------------------------------------------------------------ camps & travel
   nearCamp() { if (!this.on) return null; const P = this.g.player; if (P.mountFly) return null; return this.camps.find(c => dist(P.pos, c.pos.x, c.pos.z) < 4.5); }
@@ -429,16 +456,17 @@ export class Expansion {
   async travel(id) {
     const g = this.g; if (g.battle) return g.ui.toast("Can't travel during battle", { kind: 'warn' });
     let x, z, yaw = 0;
-    if (id === 'base') { x = L.camp.x + 2; z = L.camp.z - 8; } else { const c = this.camps.find(c => c.id === id); if (!c || !this.s.found[id]) return; [x, z] = freeSpot(c.pos.x, c.pos.z, 2, 10); yaw = Math.atan2(c.pos.x - x, c.pos.z - z) + Math.PI; }
-    g.ui.closeMenu(); await g.ui.fade(1, 300); await this.warp(x, z, yaw); g.ui.fade(0, 500); g.lockPointer();
+    if (id === 'base') { x = L.camp.x + 2; z = L.camp.z - 8; } else if (id === 'hollow' && g.story && g.adv.s.found?.hollow) { [x, z] = g.adv.hollowSpot(); } else { const c = this.camps.find(c => c.id === id); if (!c || !this.s.found[id]) return; [x, z] = freeSpot(c.pos.x, c.pos.z, 2, 10); yaw = Math.atan2(c.pos.x - x, c.pos.z - z) + Math.PI; }
+    if (g.story && g.adv.locked(x, z)) return g.ui.toast('A crimson storm blocks the way there', { kind: 'warn' });
+    g.ui.closeMenu(); await g.ui.fade(1, g.ui3.fast ? 0 : 300); await this.warp(x, z, yaw); g.ui.fade(0, 500); g.lockPointer();
   }
   async warp(x, z, yaw = 0) {
     const g = this.g, P = g.player; if (g.cine) { g.cine = null; g.cam.override = null; g.ui.setLetterbox(false); g.ui.showHud(true); g.bossMoodTarget = 0; for (const A of this.alphas) this.drop(A); } if (g.battle) g.endBattle('flee'); P.clearMount(); g.recall(true); for (const sl of [...this.slots, ...this.lairs, ...this.roamers]) this.drop(sl);
-    P.place(x, z, yaw + Math.PI); g.cam.yaw = yaw; g.cam.pitch = 0.13; g.snapCam = true; g.world.forestAmt = undefined; g.zone = '';
+    P.place(x, z, yaw + Math.PI); g.adv.safe = [x, z]; g.adv.curMusic = null; g.cam.yaw = yaw; g.cam.pitch = 0.13; g.snapCam = true; g.world.forestAmt = undefined; g.zone = '';
     g.world.camera.position.copy(P.pos); await this.settle(); g.sendOut(true);
   }
   async jump(name) {
-    const g = this.g; let J = JUMPS[name]; if (!J) { const p = POIS.find(p => p.id === name); const sp = SPECIES[name]; J = p ? { poi: name } : sp && !sp.base ? { species: name, t: sp.time === 'n' ? 22 : 11, w: sp.weather } : JUMPS.coast; }
+    const g = this.g; if (g.adv.isJump(name)) return g.adv.jump(name); if (g.story) g.adv.leaveJump(); let J = JUMPS[name]; if (!J) { const p = POIS.find(p => p.id === name); const sp = SPECIES[name]; J = p ? { poi: name } : sp && !sp.base ? { species: name, t: sp.time === 'n' ? 22 : 11, w: sp.weather } : JUMPS.coast; }
     const s = this.s; s.allMounts = true; g.timers = []; g.flags.fought = g.flags.noticed = g.flags.rode = 1;
     g.recall(true); g.party = ['greninja', 'tyranitar', 'gardevoir', 'volcarona', 'garchomp', 'dragonite'].map(id => makeMon(id, 45)); g.party.forEach(m => g.dex[m.id] = { seen: true, caught: true, count: 1 }); g.lead = 0;
     Object.assign(g.inv, { poke: 30, great: 20, ultra: 20, dusk: 10, net: 10, quick: 10, master: 1, potion: 10, hyper: 8, revive: 5, fullheal: 5, candy: 5 });
@@ -470,7 +498,7 @@ export class Expansion {
   markers(mk) {
     if (!this.on) return []; const P = this.g.player.pos, out = [];
     const near = (l, n, max) => l.map(o => [dist(P, o.x, o.z), o]).filter(e => e[0] < max).sort((a, b) => a[0] - b[0]).slice(0, n).map(e => e[1]);
-    for (const A of near(this.alphas.filter(a => !this.s.alphas[a.id]), 1, 700)) out.push(mk(A, 'boss'));
+    if (!this.g.story || this.g.adv.s.done) for (const A of near(this.alphas.filter(a => !this.s.alphas[a.id] || a.rematch), 1, 700)) out.push(mk(A, 'boss'));
     for (const c of near(this.camps.map(c => c.pos), 1, 500)) out.push(mk(c, 'camp'));
     for (const r of this.roamers) if (r.c) out.push(mk(r.c.pos, 'target'));
     for (const l of this.lairs) if (l.c) out.push(mk(l.c.pos, 'target'));
@@ -485,7 +513,7 @@ export class Expansion {
     return out.sort((a, b) => !!b.travel - !!a.travel);
   }
   menu() {
-    return { inv: this.g.inv, quests: this.quests(), mounts: Object.keys(MOUNTS).map(k => ({ id: k, kind: MOUNTS[k].kind, speed: MOUNTS[k].speed[1], open: this.mounts().includes(k), sel: this.mountFor(MOUNTS[k].kind) === k })),
+    return { inv: this.g.inv, quests: this.quests(), mounts: Object.keys(MOUNTS).map(k => ({ id: k, kind: MOUNTS[k].kind, speed: MOUNTS[k].speed[1], open: this.mounts().includes(k), sel: this.mountFor(MOUNTS[k].kind) === k, ...(this.g.story ? { hint: this.g.adv.mountHint(k) } : {}) })),
       travel: [{ id: 'base', name: 'Base Camp', open: true }, ...this.camps.map(c => ({ id: c.id, name: c.name, open: !!this.s.found[c.id] }))], inBattle: !!this.g.battle, shards: [count(this.s.shards), this.shardSpots.length] };
   }
 }

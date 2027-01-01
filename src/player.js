@@ -70,10 +70,11 @@ export class Player {
   get mountWater() { return !!this.mount && MOUNTS[this.mountKind]?.kind === 'water'; }
   clearMount() { if (!this.mount) return; this.mount.dispose(); this.mount = null; this.mountKind = null; this.saddle = null; this.landing = false; this.actor.blob.visible = true; this.actor.body.rotation.z = 0; this.onGround = true; this.vy = 0; }
 
-  canMountWater() { const g = getHeight(this.pos.x, this.pos.z); if (biomeAt(this.pos.x, this.pos.z, 0.2) === 'swamp') return false; if (g < 0.3) return true; for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283; if (getHeight(this.pos.x + Math.cos(a) * 6, this.pos.z + Math.sin(a) * 6) < -1) return true; } return false; }
+  canMountWater() { if (this.game.story && !this.game.x.mountFor('water')) return false; const g = getHeight(this.pos.x, this.pos.z); if (biomeAt(this.pos.x, this.pos.z, 0.2) === 'swamp') return false; if (g < 0.3) return true; for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283; if (getHeight(this.pos.x + Math.cos(a) * 6, this.pos.z + Math.sin(a) * 6) < -1) return true; } return false; }
   toggleMount(force) {
     const G = this.game;
     if (this.mount && !force) return this.dismount();
+    if (G.story && !force) { const k = G.x.mountFor(this.canMountWater() ? 'water' : 'land'); if (!k) return; }
     const kind = force || (this.canMountWater() ? (G.x?.mountFor('water') || 'lapras') : (G.x?.mountFor('land') || 'arcanine'));
     const D = MOUNTS[kind]; if (!D) return;
     if (D.kind !== 'water' && (G.inArena?.(this.pos) || G.x?.inArena(this.pos))) { G.ui.toast(`${SPECIES[kind].name} refuses to approach this presence…`, { kind: 'warn' }); return; }
@@ -90,7 +91,7 @@ export class Player {
       const own = [...G.party, ...G.box].find(m => m.id === kind); if (own?.shiny) this.mount.setShiny(SPECIES[kind].hue); }
     else this.mountSeat = this.mount.bone('spine_01', 'EffCenter01', 'Waist', 'waist');
     G.world.scene.add(this.mount.root);
-    if (D.kind === 'fly') { this.mount.blob.visible = false; this.onGround = true; this.vy = 0; this.takeoff = wasFly ? 0 : 1.1; this.pos.y = wasFly ? keepY : Math.max(this.pos.y, 0) + 1.5; if (!G.flags.flew) { G.flags.flew = 1; G.ui.toast('Space to climb, C to descend, Shift to boost, E to land', { kind: 'info', icon: SPECIES[kind].icon }); } G.x?.event('fly'); }
+    if (D.kind === 'fly') { this.mount.blob.visible = false; this.onGround = true; this.vy = 0; this.takeoff = wasFly ? 0 : 1.1; this.pos.y = wasFly ? keepY : Math.max(this.pos.y, 0) + 1.5; if (!G.flags.flew) { G.flags.flew = 1; G.ui.toast(G.fmt ? G.fmt('{Space@fly} to climb, {C@fly} to descend, {Shift@fly} to boost, {E@fly} to land') : 'Space to climb, C to descend, Shift to boost, E to land', { kind: 'info', icon: SPECIES[kind].icon }); } G.x?.event('fly'); }
     this.crouch = false; this.actor.blob.visible = false; if (D.kind === 'water') this.mount.blob.visible = false;
     this.actor.stopOnce(); this.actor.play('idle', 0.1);
     this.sync(0); sendOutFx(G.vfx, this.pos, 1.3); if (D.kind === 'water') splashFx(G.vfx, this.pos, 1.6);
@@ -108,7 +109,7 @@ export class Player {
       this.clearMount(); this.pos.y = Math.max(g, -1); G.audio.sfx('recall'); return;
     }
     if (this.mountWater) {
-      let best = null; for (let r = 1; r <= 16 && !best; r += 1) for (let i = 0; i < 24; i++) { const a = this.yaw + i / 24 * 6.283, x = this.pos.x + Math.sin(a) * r, z = this.pos.z + Math.cos(a) * r; if (G.groundAt(x, z) > 0.2) { best = [x, z]; break; } }
+      let best = null; for (let r = 1; r <= 16 && !best; r += 1) for (let i = 0; i < 24; i++) { const a = this.yaw + i / 24 * 6.283, x = this.pos.x + Math.sin(a) * r, z = this.pos.z + Math.cos(a) * r; if (G.groundAt(x, z) > 0.2 && !(G.story && G.adv.blocks(x, z))) { best = [x, z]; break; } }
       if (!best) { G.ui.toast('Get closer to shore to dismount', { kind: 'warn' }); return; }
       G.vfx.burst(this.mount.root.position, 'red', 20, { speed: 6 }); this.pos.set(best[0], G.groundAt(best[0], best[1]), best[1]);
     } else G.vfx.burst(_v.copy(this.pos).setY(this.pos.y + 1), 'red', 20, { speed: 6 });
@@ -119,7 +120,9 @@ export class Player {
     this.sprinting = I.sprint && Math.hypot(mx, mz) > 0.1; this.stamina = 1; this.hidden = false;
     const speed = I.speed || D.speed[I.sprint ? 1 : 0];
     this.vel.x = damp(this.vel.x, mx * speed, 2.2, dt); this.vel.z = damp(this.vel.z, mz * speed, 2.2, dt);
+    const ox = this.pos.x, oz = this.pos.z;
     this.pos.x = clamp(this.pos.x + this.vel.x * dt, BOUNDS.x0 + 5, BOUNDS.x1 - 5); this.pos.z = clamp(this.pos.z + this.vel.z * dt, BOUNDS.z0 + 5, BOUNDS.z1 - 5);
+    if (G.story) { const nx = this.pos.x, nz = this.pos.z; this.pos.x = ox; this.pos.z = oz; if (!G.adv.blocks(nx, nz)) { this.pos.x = nx; this.pos.z = nz; } else if (!G.adv.blocks(nx, oz)) { this.pos.x = nx; this.vel.z = 0; } else if (!G.adv.blocks(ox, nz)) { this.pos.z = nz; this.vel.x = 0; } else this.vel.x = this.vel.z = 0; }
     this.speedNow = Math.hypot(this.vel.x, this.vel.z);
     const g = Math.max(G.groundAt(this.pos.x, this.pos.z), 0);
     const ahead = Math.max(getHeight(this.pos.x + this.vel.x * 0.8, this.pos.z + this.vel.z * 0.8), 0);
@@ -169,10 +172,11 @@ export class Player {
     if (this.mount) speed = MOUNTS[this.mountKind].speed[I.sprint ? 1 : 0];
     else if (this.aiming) speed = 2.6; else if (this.crouch) speed = 2.8; else if (this.sprinting) speed = 10.5;
     if (I.speed) speed = I.speed;
+    if (this.slowMul) speed *= this.slowMul;
     if (this.sprinting && this.crouch) this.crouch = false;
     if (!this.mount) this.stamina = clamp(this.stamina + (this.sprinting ? -0.09 : 0.16) * dt); else this.stamina = 1;
     if (this.lockT > 0 && !this.mount) speed *= 0.15;
-    const wade = !this.mount && G.groundAt(this.pos.x, this.pos.z) < -0.3; if (wade) speed *= 0.6;
+    const wade = !this.mount && G.groundAt(this.pos.x, this.pos.z) < -0.3; if (wade) speed *= G.story && biomeAt(this.pos.x, this.pos.z, 0.2) === 'swamp' ? 0.85 : 0.6;
 
     let tvx = mx * speed, tvz = mz * speed;
     if (this.dodgeT > 0) { this.dodgeT -= dt; const k = 13 * (0.35 + this.dodgeT / 0.5); tvx = this.dodgeDir.x * k; tvz = this.dodgeDir.z * k; this.vel.x = tvx; this.vel.z = tvz; }
@@ -183,7 +187,7 @@ export class Player {
     const ok = (x, z) => {
       if (!inBounds(x, z)) return false;
       const g = G.groundAt(x, z), cur = G.groundAt(this.pos.x, this.pos.z);
-      if (this.mountWater) return getHeight(x, z) < -0.7 && g < 0;
+      if (this.mountWater) return getHeight(x, z) < -0.7 && g < 0 && !(G.story && G.adv.blocks(x, z));
       if (x > 340 && z < -80) { const lv = lavaAt(x, z); if (lv > 0.55 && lv >= lavaAt(this.pos.x, this.pos.z)) { if (!G.flags.lava) { G.flags.lava = 1; G.ui.toast('The lava is too hot to cross on foot!', { kind: 'warn' }); } return false; } }
       if (g < -1.1 && g < cur) return false;
       if (g > cur + 0.01) { const run = Math.hypot(x - this.pos.x, z - this.pos.z); if (run > 1e-5 && (g - cur) / run > 1.5 && getNormal(x, z, _n).y < 0.55) return false; }
@@ -191,8 +195,8 @@ export class Player {
       return true;
     };
     if (!ok(nx, nz)) {
-      if (!this.mount && G.groundAt(nx, nz) < -1.1 && !G.battle && G.mode === 'play' && moving) { this.autoSurf = (this.autoSurf || 0) + dt; if (this.autoSurf > 0.25) { this.autoSurf = 0; this.toggleMount(G.x?.mountFor('water') || 'lapras'); return; } }
-      if (this.mountWater && moving && inBounds(nx, nz) && G.mode === 'play') { this.autoSurf = (this.autoSurf || 0) + dt; if (this.autoSurf > 0.35) { this.autoSurf = 0; this.dismount(); return; } }
+      if (!this.mount && G.groundAt(nx, nz) < -1.1 && !G.battle && G.mode === 'play' && moving) { this.autoSurf = (this.autoSurf || 0) + dt; if (this.autoSurf > 0.25) { this.autoSurf = 0; if (G.story && !G.x.mountFor('water')) G.adv.warn('The water is too deep to cross. You’ll need a water mount.'); else { this.toggleMount(G.x?.mountFor('water') || 'lapras'); return; } } }
+      if (this.mountWater && moving && inBounds(nx, nz) && G.mode === 'play' && !(G.story && G.adv.locked(nx, nz))) { this.autoSurf = (this.autoSurf || 0) + dt; if (this.autoSurf > 0.35) { this.autoSurf = 0; this.dismount(); return; } }
       if (ok(nx, this.pos.z)) nz = this.pos.z; else if (ok(this.pos.x, nz)) nx = this.pos.x; else { nx = this.pos.x; nz = this.pos.z; }
     } else this.autoSurf = 0;
     this.pos.x = nx; this.pos.z = nz;

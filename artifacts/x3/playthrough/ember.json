@@ -1,0 +1,3269 @@
+{
+ "name": "ember",
+ "cfg": {
+  "starter": "charmander",
+  "likes": [
+   "water",
+   "electric",
+   "rock",
+   "dragon"
+  ],
+  "skill": 0.45,
+  "lead": "starter",
+  "seed": 11
+ },
+ "finished": true,
+ "hours": 1.56,
+ "talkMins": 13,
+ "losses": 0,
+ "final": {
+  "t": 5612,
+  "ch": 9,
+  "st": 0,
+  "obj": "Free roam: rematch guardians, fill the Pokédex, explore",
+  "lv": 53,
+  "losses": 0,
+  "done": true,
+  "pos": [
+   -8,
+   242
+  ],
+  "party": "raichu53 charizard53 aerodactyl53 blastoise52 garchomp52 tyranitar52",
+  "cash": 29174,
+  "stepT": 224,
+  "dbg": {
+   "y": 22,
+   "mount": null,
+   "busy": false,
+   "gb": false,
+   "q": 0,
+   "cap": 0,
+   "th": false,
+   "balls": 0,
+   "mode": "play",
+   "cine": false,
+   "ui": false,
+   "battle": null,
+   "alphas": [
+    "groudon:-:20",
+    "articuno:-:20",
+    "giratina:-:20",
+    "mewtwo:-:20",
+    "zygarde:-:20",
+    "eternatus:battle:20"
+   ],
+   "loading": [],
+   "timers": 2
+  }
+ },
+ "chapters": [
+  {
+   "ch": 1,
+   "mins": 7.8,
+   "lv": 14,
+   "losses": 0
+  },
+  {
+   "ch": 2,
+   "mins": 10.3,
+   "lv": 20,
+   "losses": 0
+  },
+  {
+   "ch": 3,
+   "mins": 12.8,
+   "lv": 27,
+   "losses": 0
+  },
+  {
+   "ch": 4,
+   "mins": 12.2,
+   "lv": 32,
+   "losses": 0
+  },
+  {
+   "ch": 5,
+   "mins": 14.9,
+   "lv": 38,
+   "losses": 0
+  },
+  {
+   "ch": 6,
+   "mins": 12.3,
+   "lv": 42,
+   "losses": 0
+  },
+  {
+   "ch": 7,
+   "mins": 10.3,
+   "lv": 49,
+   "losses": 0
+  },
+  {
+   "ch": 8,
+   "mins": 9.2,
+   "lv": 52,
+   "losses": 0
+  },
+  {
+   "ch": 9,
+   "mins": 3.8,
+   "lv": 53,
+   "losses": 0
+  }
+ ],
+ "bosses": {
+  "rival@ch1": {
+   "lv": 14,
+   "tries": 1,
+   "losses": 0,
+   "secs": 34,
+   "my": 14,
+   "mech": 0
+  },
+  "rival@ch2": {
+   "lv": 20,
+   "tries": 1,
+   "losses": 0,
+   "secs": 42,
+   "my": 19,
+   "mech": 0
+  },
+  "zygarde": {
+   "lv": 26,
+   "tries": 1,
+   "losses": 0,
+   "secs": 109,
+   "my": 26,
+   "mech": 6
+  },
+  "mewtwo": {
+   "lv": 31,
+   "tries": 1,
+   "losses": 0,
+   "secs": 105,
+   "my": 32,
+   "mech": 8
+  },
+  "rival@ch5": {
+   "lv": 35,
+   "tries": 1,
+   "losses": 0,
+   "secs": 76,
+   "my": 36,
+   "mech": 0
+  },
+  "giratina": {
+   "lv": 37,
+   "tries": 1,
+   "losses": 0,
+   "secs": 136,
+   "my": 36,
+   "mech": 9
+  },
+  "articuno": {
+   "lv": 42,
+   "tries": 1,
+   "losses": 0,
+   "secs": 64,
+   "my": 42,
+   "mech": 3
+  },
+  "groudon": {
+   "lv": 47,
+   "tries": 1,
+   "losses": 0,
+   "secs": 119,
+   "my": 48,
+   "mech": 6
+  },
+  "rival@ch8": {
+   "lv": 49,
+   "tries": 1,
+   "losses": 0,
+   "secs": 72,
+   "my": 51,
+   "mech": 0
+  },
+  "rayquaza": {
+   "lv": 51,
+   "tries": 1,
+   "losses": 0,
+   "secs": 174,
+   "my": 51,
+   "mech": 7
+  },
+  "eternatus": {
+   "lv": 53,
+   "tries": 1,
+   "losses": 0,
+   "secs": 193,
+   "my": 52,
+   "mech": 12
+  }
+ },
+ "steps": [
+  {
+   "ch": 1,
+   "st": 0,
+   "k": "talk",
+   "text": "Talk to Professor Linden",
+   "time": 3,
+   "lv": 10,
+   "losses": 0
+  },
+  {
+   "ch": 1,
+   "st": 1,
+   "k": "catch",
+   "text": "Catch wild Pokémon in Sunmeadow Plains",
+   "time": 109,
+   "lv": 10,
+   "losses": 0
+  },
+  {
+   "ch": 1,
+   "st": 2,
+   "k": "wins",
+   "text": "Win battles against wild Pokémon",
+   "time": 163,
+   "lv": 10,
+   "losses": 0
+  },
+  {
+   "ch": 1,
+   "st": 3,
+   "k": "trainers",
+   "text": "Defeat trainers on the road",
+   "time": 250,
+   "lv": 12,
+   "losses": 0
+  },
+  {
+   "ch": 1,
+   "st": 4,
+   "k": "talk",
+   "text": "Check on Clover Hamlet",
+   "time": 303,
+   "lv": 12,
+   "losses": 0
+  },
+  {
+   "ch": 1,
+   "st": 5,
+   "k": "cores",
+   "text": "Investigate the Moonstone Circle",
+   "time": 335,
+   "lv": 13,
+   "losses": 0
+  },
+  {
+   "ch": 1,
+   "st": 6,
+   "k": "cores",
+   "text": "Stop the rampaging Ursaluna near the fields",
+   "time": 371,
+   "lv": 13,
+   "losses": 0
+  },
+  {
+   "ch": 1,
+   "st": 7,
+   "k": "talk",
+   "text": "Tell Farmer Hana the fields are safe",
+   "time": 397,
+   "lv": 14,
+   "losses": 0
+  },
+  {
+   "ch": 1,
+   "st": 8,
+   "k": "rival",
+   "id": "r1",
+   "text": "Meet Kai on the hamlet road",
+   "time": 450,
+   "lv": 14,
+   "losses": 0
+  },
+  {
+   "ch": 1,
+   "st": 9,
+   "k": "talk",
+   "text": "Report back to Professor Linden",
+   "time": 467,
+   "lv": 14,
+   "losses": 0
+  },
+  {
+   "ch": 2,
+   "st": 0,
+   "k": "talk",
+   "text": "Find Captain Marlow in Sunspire Harbor",
+   "time": 488,
+   "lv": 14,
+   "losses": 0
+  },
+  {
+   "ch": 2,
+   "st": 1,
+   "k": "cores",
+   "text": "Search the shore for wreckage",
+   "time": 610,
+   "lv": 16,
+   "losses": 0
+  },
+  {
+   "ch": 2,
+   "st": 2,
+   "k": "wins",
+   "text": "Calm frenzied wild Pokémon on Sunspire Coast",
+   "time": 704,
+   "lv": 17,
+   "losses": 0
+  },
+  {
+   "ch": 2,
+   "st": 3,
+   "k": "cores",
+   "text": "Gather Storm Cores along Sunspire Coast",
+   "time": 829,
+   "lv": 18,
+   "losses": 0
+  },
+  {
+   "ch": 2,
+   "st": 4,
+   "k": "catch",
+   "text": "Catch Pokémon on Sunspire Coast",
+   "time": 869,
+   "lv": 18,
+   "losses": 0
+  },
+  {
+   "ch": 2,
+   "st": 5,
+   "k": "cores",
+   "text": "Stop the rampaging Blastoise on the western beach",
+   "time": 914,
+   "lv": 18,
+   "losses": 0
+  },
+  {
+   "ch": 2,
+   "st": 6,
+   "k": "trainers",
+   "text": "Defeat trainers on Sunspire Coast",
+   "time": 914,
+   "lv": 18,
+   "losses": 0
+  },
+  {
+   "ch": 2,
+   "st": 7,
+   "k": "cores",
+   "text": "Seal the strange rifts opening on the coast",
+   "time": 981,
+   "lv": 19,
+   "losses": 0
+  },
+  {
+   "ch": 2,
+   "st": 8,
+   "k": "talk",
+   "text": "Bring the Storm Cores to Captain Marlow",
+   "time": 996,
+   "lv": 19,
+   "losses": 0
+  },
+  {
+   "ch": 2,
+   "st": 9,
+   "k": "goto",
+   "text": "Sail to Tide Shrine Isle",
+   "time": 1011,
+   "lv": 19,
+   "losses": 0
+  },
+  {
+   "ch": 2,
+   "st": 10,
+   "k": "rival",
+   "id": "r2",
+   "text": "Find Kai near the lighthouse",
+   "time": 1083,
+   "lv": 20,
+   "losses": 0
+  },
+  {
+   "ch": 3,
+   "st": 0,
+   "k": "talk",
+   "text": "Meet Warden Sedge in Stiltwater",
+   "time": 1159,
+   "lv": 20,
+   "losses": 0
+  },
+  {
+   "ch": 3,
+   "st": 1,
+   "k": "cores",
+   "text": "Search for clues in Mirefen Marsh",
+   "time": 1263,
+   "lv": 21,
+   "losses": 0
+  },
+  {
+   "ch": 3,
+   "st": 2,
+   "k": "wins",
+   "text": "Calm frenzied wild Pokémon in Mirefen Marsh",
+   "time": 1394,
+   "lv": 23,
+   "losses": 0
+  },
+  {
+   "ch": 3,
+   "st": 3,
+   "k": "cores",
+   "text": "Gather Storm Cores in Mirefen Marsh",
+   "time": 1465,
+   "lv": 24,
+   "losses": 0
+  },
+  {
+   "ch": 3,
+   "st": 4,
+   "k": "catch",
+   "text": "Catch Pokémon in Mirefen Marsh",
+   "time": 1529,
+   "lv": 24,
+   "losses": 0
+  },
+  {
+   "ch": 3,
+   "st": 5,
+   "k": "cores",
+   "text": "Stop the rampaging Goodra in Mirefen Marsh",
+   "time": 1570,
+   "lv": 25,
+   "losses": 0
+  },
+  {
+   "ch": 3,
+   "st": 6,
+   "k": "trainers",
+   "text": "Defeat trainers in Mirefen Marsh",
+   "time": 1570,
+   "lv": 25,
+   "losses": 0
+  },
+  {
+   "ch": 3,
+   "st": 7,
+   "k": "talk",
+   "text": "Report to Warden Sedge",
+   "time": 1578,
+   "lv": 25,
+   "losses": 0
+  },
+  {
+   "ch": 3,
+   "st": 8,
+   "k": "cores",
+   "text": "Seal the storm rifts in Mirefen Marsh",
+   "time": 1651,
+   "lv": 25,
+   "losses": 0
+  },
+  {
+   "ch": 3,
+   "st": 9,
+   "k": "duel",
+   "text": "Pass Warden Sedge’s trial",
+   "time": 1715,
+   "lv": 26,
+   "losses": 0
+  },
+  {
+   "ch": 3,
+   "st": 10,
+   "k": "talk",
+   "text": "Bring the Storm Cores to Warden Sedge",
+   "time": 1718,
+   "lv": 26,
+   "losses": 0
+  },
+  {
+   "ch": 3,
+   "st": 11,
+   "k": "boss",
+   "id": "zygarde",
+   "text": "Calm Zygarde at the Heart of the Mire",
+   "time": 1841,
+   "lv": 26,
+   "losses": 0
+  },
+  {
+   "ch": 3,
+   "st": 12,
+   "k": "talk",
+   "text": "Return to Warden Sedge",
+   "time": 1854,
+   "lv": 27,
+   "losses": 0
+  },
+  {
+   "ch": 4,
+   "st": 0,
+   "k": "talk",
+   "text": "Meet Foreman Dune in Redrock Outpost",
+   "time": 1903,
+   "lv": 27,
+   "losses": 0
+  },
+  {
+   "ch": 4,
+   "st": 1,
+   "k": "cores",
+   "text": "Search for clues in Redrock Canyon",
+   "time": 2000,
+   "lv": 28,
+   "losses": 0
+  },
+  {
+   "ch": 4,
+   "st": 2,
+   "k": "wins",
+   "text": "Calm frenzied wild Pokémon in Redrock Canyon",
+   "time": 2093,
+   "lv": 29,
+   "losses": 0
+  },
+  {
+   "ch": 4,
+   "st": 3,
+   "k": "cores",
+   "text": "Gather Storm Cores in Redrock Canyon",
+   "time": 2155,
+   "lv": 29,
+   "losses": 0
+  },
+  {
+   "ch": 4,
+   "st": 4,
+   "k": "catch",
+   "text": "Catch Pokémon in Redrock Canyon",
+   "time": 2197,
+   "lv": 30,
+   "losses": 0
+  },
+  {
+   "ch": 4,
+   "st": 5,
+   "k": "cores",
+   "text": "Stop the rampaging Tyranitar in Redrock Canyon",
+   "time": 2225,
+   "lv": 31,
+   "losses": 0
+  },
+  {
+   "ch": 4,
+   "st": 6,
+   "k": "trainers",
+   "text": "Defeat trainers in Redrock Canyon",
+   "time": 2282,
+   "lv": 31,
+   "losses": 0
+  },
+  {
+   "ch": 4,
+   "st": 7,
+   "k": "talk",
+   "text": "Report to Foreman Dune",
+   "time": 2297,
+   "lv": 31,
+   "losses": 0
+  },
+  {
+   "ch": 4,
+   "st": 8,
+   "k": "cores",
+   "text": "Seal the storm rifts in Redrock Canyon",
+   "time": 2391,
+   "lv": 31,
+   "losses": 0
+  },
+  {
+   "ch": 4,
+   "st": 9,
+   "k": "duel",
+   "text": "Pass Foreman Dune’s trial",
+   "time": 2441,
+   "lv": 32,
+   "losses": 0
+  },
+  {
+   "ch": 4,
+   "st": 10,
+   "k": "talk",
+   "text": "Bring the Storm Cores to Foreman Dune",
+   "time": 2443,
+   "lv": 32,
+   "losses": 0
+  },
+  {
+   "ch": 4,
+   "st": 11,
+   "k": "boss",
+   "id": "mewtwo",
+   "text": "Calm Mewtwo at Sun Mesa",
+   "time": 2573,
+   "lv": 32,
+   "losses": 0
+  },
+  {
+   "ch": 4,
+   "st": 12,
+   "k": "talk",
+   "text": "Return to Foreman Dune",
+   "time": 2585,
+   "lv": 32,
+   "losses": 0
+  },
+  {
+   "ch": 5,
+   "st": 0,
+   "k": "talk",
+   "text": "Meet Keeper Vesper in Lantern Rest",
+   "time": 2646,
+   "lv": 32,
+   "losses": 0
+  },
+  {
+   "ch": 5,
+   "st": 1,
+   "k": "cores",
+   "text": "Search for clues in Gloomhollow",
+   "time": 2791,
+   "lv": 33,
+   "losses": 0
+  },
+  {
+   "ch": 5,
+   "st": 2,
+   "k": "wins",
+   "text": "Calm frenzied wild Pokémon in Gloomhollow",
+   "time": 2881,
+   "lv": 34,
+   "losses": 0
+  },
+  {
+   "ch": 5,
+   "st": 3,
+   "k": "cores",
+   "text": "Gather Storm Cores in Gloomhollow",
+   "time": 2945,
+   "lv": 35,
+   "losses": 0
+  },
+  {
+   "ch": 5,
+   "st": 4,
+   "k": "catch",
+   "text": "Catch Pokémon in Gloomhollow",
+   "time": 2994,
+   "lv": 35,
+   "losses": 0
+  },
+  {
+   "ch": 5,
+   "st": 5,
+   "k": "cores",
+   "text": "Stop the rampaging Dragapult in Gloomhollow",
+   "time": 3040,
+   "lv": 35,
+   "losses": 0
+  },
+  {
+   "ch": 5,
+   "st": 6,
+   "k": "trainers",
+   "text": "Defeat trainers in Gloomhollow",
+   "time": 3040,
+   "lv": 35,
+   "losses": 0
+  },
+  {
+   "ch": 5,
+   "st": 7,
+   "k": "talk",
+   "text": "Report to Keeper Vesper",
+   "time": 3059,
+   "lv": 36,
+   "losses": 0
+  },
+  {
+   "ch": 5,
+   "st": 8,
+   "k": "cores",
+   "text": "Seal the storm rifts in Gloomhollow",
+   "time": 3137,
+   "lv": 36,
+   "losses": 0
+  },
+  {
+   "ch": 5,
+   "st": 9,
+   "k": "duel",
+   "text": "Pass Keeper Vesper’s trial",
+   "time": 3188,
+   "lv": 36,
+   "losses": 0
+  },
+  {
+   "ch": 5,
+   "st": 10,
+   "k": "talk",
+   "text": "Bring the Storm Cores to Keeper Vesper",
+   "time": 3192,
+   "lv": 36,
+   "losses": 0
+  },
+  {
+   "ch": 5,
+   "st": 11,
+   "k": "rival",
+   "id": "r3",
+   "text": "Stop Kai before the crypt",
+   "time": 3273,
+   "lv": 36,
+   "losses": 0
+  },
+  {
+   "ch": 5,
+   "st": 12,
+   "k": "boss",
+   "id": "giratina",
+   "text": "Calm Giratina at Gloomhollow Crypt",
+   "time": 3459,
+   "lv": 37,
+   "losses": 0
+  },
+  {
+   "ch": 5,
+   "st": 13,
+   "k": "talk",
+   "text": "Return to Keeper Vesper",
+   "time": 3478,
+   "lv": 38,
+   "losses": 0
+  },
+  {
+   "ch": 6,
+   "st": 0,
+   "k": "talk",
+   "text": "Meet Warden Bjorn in Frostpine Lodge",
+   "time": 3567,
+   "lv": 38,
+   "losses": 0
+  },
+  {
+   "ch": 6,
+   "st": 1,
+   "k": "cores",
+   "text": "Search for clues in Frostfang Heights",
+   "time": 3661,
+   "lv": 39,
+   "losses": 0
+  },
+  {
+   "ch": 6,
+   "st": 2,
+   "k": "wins",
+   "text": "Calm frenzied wild Pokémon in Frostfang Heights",
+   "time": 3725,
+   "lv": 39,
+   "losses": 0
+  },
+  {
+   "ch": 6,
+   "st": 3,
+   "k": "cores",
+   "text": "Gather Storm Cores in Frostfang Heights",
+   "time": 3789,
+   "lv": 40,
+   "losses": 0
+  },
+  {
+   "ch": 6,
+   "st": 4,
+   "k": "catch",
+   "text": "Catch Pokémon in Frostfang Heights",
+   "time": 3940,
+   "lv": 40,
+   "losses": 0
+  },
+  {
+   "ch": 6,
+   "st": 5,
+   "k": "cores",
+   "text": "Stop the rampaging Baxcalibur in Frostfang Heights",
+   "time": 3984,
+   "lv": 41,
+   "losses": 0
+  },
+  {
+   "ch": 6,
+   "st": 6,
+   "k": "trainers",
+   "text": "Defeat trainers in Frostfang Heights",
+   "time": 3984,
+   "lv": 41,
+   "losses": 0
+  },
+  {
+   "ch": 6,
+   "st": 7,
+   "k": "talk",
+   "text": "Report to Warden Bjorn",
+   "time": 3992,
+   "lv": 41,
+   "losses": 0
+  },
+  {
+   "ch": 6,
+   "st": 8,
+   "k": "cores",
+   "text": "Seal the storm rifts in Frostfang Heights",
+   "time": 4071,
+   "lv": 41,
+   "losses": 0
+  },
+  {
+   "ch": 6,
+   "st": 9,
+   "k": "duel",
+   "text": "Pass Warden Bjorn’s trial",
+   "time": 4110,
+   "lv": 42,
+   "losses": 0
+  },
+  {
+   "ch": 6,
+   "st": 10,
+   "k": "talk",
+   "text": "Bring the Storm Cores to Warden Bjorn",
+   "time": 4113,
+   "lv": 42,
+   "losses": 0
+  },
+  {
+   "ch": 6,
+   "st": 11,
+   "k": "boss",
+   "id": "articuno",
+   "text": "Calm Articuno at Frostfang Crown",
+   "time": 4196,
+   "lv": 42,
+   "losses": 0
+  },
+  {
+   "ch": 6,
+   "st": 12,
+   "k": "talk",
+   "text": "Return to Warden Bjorn",
+   "time": 4213,
+   "lv": 42,
+   "losses": 0
+  },
+  {
+   "ch": 7,
+   "st": 0,
+   "k": "talk",
+   "text": "Meet Forgemaster Ember in Ember Forge",
+   "time": 4253,
+   "lv": 43,
+   "losses": 0
+  },
+  {
+   "ch": 7,
+   "st": 1,
+   "k": "cores",
+   "text": "Search for clues in the Cinder Wastes",
+   "time": 4332,
+   "lv": 44,
+   "losses": 0
+  },
+  {
+   "ch": 7,
+   "st": 2,
+   "k": "wins",
+   "text": "Calm frenzied wild Pokémon in the Cinder Wastes",
+   "time": 4389,
+   "lv": 45,
+   "losses": 0
+  },
+  {
+   "ch": 7,
+   "st": 3,
+   "k": "cores",
+   "text": "Gather Storm Cores in the Cinder Wastes",
+   "time": 4442,
+   "lv": 45,
+   "losses": 0
+  },
+  {
+   "ch": 7,
+   "st": 4,
+   "k": "catch",
+   "text": "Catch Pokémon in the Cinder Wastes",
+   "time": 4497,
+   "lv": 46,
+   "losses": 0
+  },
+  {
+   "ch": 7,
+   "st": 5,
+   "k": "cores",
+   "text": "Stop the rampaging Volcarona in the Cinder Wastes",
+   "time": 4519,
+   "lv": 47,
+   "losses": 0
+  },
+  {
+   "ch": 7,
+   "st": 6,
+   "k": "trainers",
+   "text": "Defeat trainers in the Cinder Wastes",
+   "time": 4562,
+   "lv": 47,
+   "losses": 0
+  },
+  {
+   "ch": 7,
+   "st": 7,
+   "k": "talk",
+   "text": "Report to Forgemaster Ember",
+   "time": 4572,
+   "lv": 47,
+   "losses": 0
+  },
+  {
+   "ch": 7,
+   "st": 8,
+   "k": "cores",
+   "text": "Seal the storm rifts in the Cinder Wastes",
+   "time": 4647,
+   "lv": 47,
+   "losses": 0
+  },
+  {
+   "ch": 7,
+   "st": 9,
+   "k": "duel",
+   "text": "Pass Forgemaster Ember’s trial",
+   "time": 4682,
+   "lv": 48,
+   "losses": 0
+  },
+  {
+   "ch": 7,
+   "st": 10,
+   "k": "talk",
+   "text": "Bring the Storm Cores to Forgemaster Ember",
+   "time": 4685,
+   "lv": 48,
+   "losses": 0
+  },
+  {
+   "ch": 7,
+   "st": 11,
+   "k": "boss",
+   "id": "groudon",
+   "text": "Calm Groudon at Cinder Caldera",
+   "time": 4819,
+   "lv": 48,
+   "losses": 0
+  },
+  {
+   "ch": 7,
+   "st": 12,
+   "k": "talk",
+   "text": "Return to Forgemaster Ember",
+   "time": 4833,
+   "lv": 49,
+   "losses": 0
+  },
+  {
+   "ch": 8,
+   "st": 0,
+   "k": "talk",
+   "text": "Return to Professor Linden at Base Camp",
+   "time": 4837,
+   "lv": 49,
+   "losses": 0
+  },
+  {
+   "ch": 8,
+   "st": 1,
+   "k": "cores",
+   "text": "Relight the old beacons of the valley",
+   "time": 4935,
+   "lv": 50,
+   "losses": 0
+  },
+  {
+   "ch": 8,
+   "st": 2,
+   "k": "cores",
+   "text": "Seal the rifts guarding the foot of the mountain",
+   "time": 5027,
+   "lv": 50,
+   "losses": 0
+  },
+  {
+   "ch": 8,
+   "st": 3,
+   "k": "trainers",
+   "text": "Defeat the veterans on the Skyreach Ascent",
+   "time": 5118,
+   "lv": 51,
+   "losses": 0
+  },
+  {
+   "ch": 8,
+   "st": 4,
+   "k": "rival",
+   "id": "r4",
+   "text": "Meet Kai below the summit",
+   "time": 5202,
+   "lv": 51,
+   "losses": 0
+  },
+  {
+   "ch": 8,
+   "st": 5,
+   "k": "boss",
+   "id": "rayquaza",
+   "text": "Calm Rayquaza atop Skyreach Summit",
+   "time": 5387,
+   "lv": 52,
+   "losses": 0
+  },
+  {
+   "ch": 9,
+   "st": 0,
+   "k": "scene",
+   "id": "awaken",
+   "text": "Witness the awakening",
+   "time": 5388,
+   "lv": 52,
+   "losses": 0
+  },
+  {
+   "ch": 9,
+   "st": 1,
+   "k": "boss",
+   "id": "eternatus",
+   "text": "Defeat Eternatus on Skyreach Summit",
+   "time": 5612,
+   "lv": 53,
+   "losses": 0
+  },
+  {
+   "ch": 9,
+   "st": 2,
+   "k": "scene",
+   "id": "finale",
+   "text": "The storm breaks",
+   "time": 5612,
+   "lv": 53,
+   "losses": 0
+  }
+ ],
+ "fights": [
+  {
+   "foe": "pikachu",
+   "kind": "wild",
+   "lv": 10,
+   "my": 10,
+   "ch": 1,
+   "t0": 20.516600000000157,
+   "mech": 0,
+   "t": 10,
+   "faints": 0
+  },
+  {
+   "foe": "squirtle",
+   "kind": "wild",
+   "lv": 9,
+   "my": 10,
+   "ch": 1,
+   "t0": 46.06659999999952,
+   "mech": 0,
+   "t": 28,
+   "faints": 0
+  },
+  {
+   "foe": "froakie",
+   "kind": "wild",
+   "lv": 9,
+   "my": 10,
+   "ch": 1,
+   "t0": 86.9165999999972,
+   "mech": 0,
+   "t": 23,
+   "faints": 0
+  },
+  {
+   "foe": "squirtle",
+   "kind": "wild",
+   "lv": 10,
+   "my": 10,
+   "ch": 1,
+   "t0": 111.6165999999958,
+   "mech": 0,
+   "t": 7,
+   "faints": 0
+  },
+  {
+   "foe": "flaaffy",
+   "kind": "wild",
+   "lv": 9,
+   "my": 10,
+   "ch": 1,
+   "t0": 120.06659999999532,
+   "mech": 0,
+   "t": 11,
+   "faints": 0
+  },
+  {
+   "foe": "eevee",
+   "kind": "wild",
+   "lv": 9,
+   "my": 10,
+   "ch": 1,
+   "t0": 136.01659999999669,
+   "mech": 0,
+   "t": 9,
+   "faints": 0
+  },
+  {
+   "foe": "pikachu",
+   "kind": "wild",
+   "lv": 8,
+   "my": 10,
+   "ch": 1,
+   "t0": 153.96660000000077,
+   "mech": 0,
+   "t": 9,
+   "faints": 0
+  },
+  {
+   "foe": "Camper Liam",
+   "kind": "trainer",
+   "lv": 12,
+   "my": 11,
+   "ch": 1,
+   "t0": 186.81660000000824,
+   "mech": 0,
+   "t": 17,
+   "faints": 0
+  },
+  {
+   "foe": "Youngster Joey",
+   "kind": "trainer",
+   "lv": 11,
+   "my": 11,
+   "ch": 1,
+   "t0": 225.96660000001714,
+   "mech": 0,
+   "t": 24,
+   "faints": 0,
+   "pots": 2
+  },
+  {
+   "foe": "Ace Trainer Skye",
+   "kind": "trainer",
+   "lv": 13,
+   "my": 12,
+   "ch": 1,
+   "t0": 269.56660000002705,
+   "mech": 0,
+   "t": 24,
+   "faints": 0
+  },
+  {
+   "foe": "ursaluna",
+   "kind": "guard",
+   "lv": 13,
+   "my": 13,
+   "ch": 1,
+   "t0": 339.2166000000429,
+   "mech": 0,
+   "t": 32,
+   "faints": 0,
+   "pots": 2
+  },
+  {
+   "foe": "luxio",
+   "kind": "wild",
+   "lv": 13,
+   "my": 14,
+   "ch": 1,
+   "t0": 398.7166000000564,
+   "mech": 0,
+   "t": 10,
+   "faints": 0
+  },
+  {
+   "foe": "Kai",
+   "kind": "rival",
+   "lv": 14,
+   "my": 14,
+   "ch": 1,
+   "t0": 415.11660000006015,
+   "mech": 0,
+   "t": 34,
+   "faints": 0,
+   "pots": 2
+  },
+  {
+   "foe": "Sailor Duncan",
+   "kind": "trainer",
+   "lv": 16,
+   "my": 14,
+   "ch": 2,
+   "t0": 492.96660000007785,
+   "mech": 0,
+   "t": 18,
+   "faints": 0,
+   "pots": 1
+  },
+  {
+   "foe": "Fisher Ned",
+   "kind": "trainer",
+   "lv": 16,
+   "my": 15,
+   "ch": 2,
+   "t0": 526.5666000000689,
+   "mech": 0,
+   "t": 18,
+   "faints": 0
+  },
+  {
+   "foe": "slowpoke",
+   "kind": "guard",
+   "lv": 17,
+   "my": 15,
+   "ch": 2,
+   "t0": 550.7166000000469,
+   "mech": 0,
+   "t": 10,
+   "faints": 0
+  },
+  {
+   "foe": "Ace Trainer Brooke",
+   "kind": "trainer",
+   "lv": 17,
+   "my": 15,
+   "ch": 2,
+   "t0": 566.3166000000327,
+   "mech": 0,
+   "t": 30,
+   "faints": 0,
+   "pots": 1
+  },
+  {
+   "foe": "slowpoke",
+   "kind": "wild",
+   "lv": 17,
+   "my": 16,
+   "ch": 2,
+   "t0": 618.0665999999857,
+   "mech": 0,
+   "t": 8,
+   "faints": 0
+  },
+  {
+   "foe": "mareep",
+   "kind": "wild",
+   "lv": 16,
+   "my": 16,
+   "ch": 2,
+   "t0": 632.7665999999723,
+   "mech": 0,
+   "t": 8,
+   "faints": 0
+  },
+  {
+   "foe": "wartortle",
+   "kind": "wild",
+   "lv": 18,
+   "my": 16,
+   "ch": 2,
+   "t0": 645.7165999999605,
+   "mech": 0,
+   "t": 8,
+   "faints": 0
+  },
+  {
+   "foe": "wartortle",
+   "kind": "wild",
+   "lv": 18,
+   "my": 16,
+   "ch": 2,
+   "t0": 660.2665999999473,
+   "mech": 0,
+   "t": 8,
+   "faints": 0
+  },
+  {
+   "foe": "slowpoke",
+   "kind": "wild",
+   "lv": 16,
+   "my": 16,
+   "ch": 2,
+   "t0": 674.3665999999345,
+   "mech": 0,
+   "t": 6,
+   "faints": 0
+  },
+  {
+   "foe": "starmie",
+   "kind": "wild",
+   "lv": 17,
+   "my": 16,
+   "ch": 2,
+   "t0": 685.0665999999247,
+   "mech": 0,
+   "t": 6,
+   "faints": 0
+  },
+  {
+   "foe": "wartortle",
+   "kind": "wild",
+   "lv": 14,
+   "my": 17,
+   "ch": 2,
+   "t0": 697.2665999999136,
+   "mech": 0,
+   "t": 7,
+   "faints": 0
+  },
+  {
+   "foe": "starmie",
+   "kind": "guard",
+   "lv": 17,
+   "my": 17,
+   "ch": 2,
+   "t0": 710.8165999999013,
+   "mech": 0,
+   "t": 14,
+   "faints": 0
+  },
+  {
+   "foe": "inteleon",
+   "kind": "guard",
+   "lv": 17,
+   "my": 17,
+   "ch": 2,
+   "t0": 740.4165999998744,
+   "mech": 0,
+   "t": 13,
+   "faints": 0,
+   "pots": 1
+  },
+  {
+   "foe": "Youngster Tim",
+   "kind": "trainer",
+   "lv": 16,
+   "my": 17,
+   "ch": 2,
+   "t0": 769.9665999998475,
+   "mech": 0,
+   "t": 38,
+   "faints": 0,
+   "pots": 3
+  },
+  {
+   "foe": "slowpoke",
+   "kind": "guard",
+   "lv": 17,
+   "my": 17,
+   "ch": 2,
+   "t0": 808.2665999998127,
+   "mech": 0,
+   "t": 11,
+   "faints": 0
+  },
+  {
+   "foe": "blastoise",
+   "kind": "guard",
+   "lv": 18,
+   "my": 18,
+   "ch": 2,
+   "t0": 882.3665999997453,
+   "mech": 0,
+   "t": 31,
+   "faints": 0,
+   "pots": 1
+  },
+  {
+   "foe": "slowpoke",
+   "kind": "guard",
+   "lv": 17,
+   "my": 19,
+   "ch": 2,
+   "t0": 922.3665999997089,
+   "mech": 0,
+   "t": 8,
+   "faints": 0
+  },
+  {
+   "foe": "starmie",
+   "kind": "guard",
+   "lv": 17,
+   "my": 19,
+   "ch": 2,
+   "t0": 933.216599999699,
+   "mech": 0,
+   "t": 12,
+   "faints": 0
+  },
+  {
+   "foe": "vaporeon",
+   "kind": "guard",
+   "lv": 17,
+   "my": 19,
+   "ch": 2,
+   "t0": 961.6665999996732,
+   "mech": 0,
+   "t": 9,
+   "faints": 0
+  },
+  {
+   "foe": "inteleon",
+   "kind": "guard",
+   "lv": 17,
+   "my": 19,
+   "ch": 2,
+   "t0": 973.2665999996626,
+   "mech": 0,
+   "t": 8,
+   "faints": 0,
+   "pots": 1
+  },
+  {
+   "foe": "Kai",
+   "kind": "rival",
+   "lv": 20,
+   "my": 19,
+   "ch": 2,
+   "t0": 1040.9165999996012,
+   "mech": 0,
+   "t": 42,
+   "faints": 0,
+   "pots": 1
+  },
+  {
+   "foe": "Hex Maniac Mort",
+   "kind": "trainer",
+   "lv": 21,
+   "my": 20,
+   "ch": 3,
+   "t0": 1122.9165999995266,
+   "mech": 0,
+   "t": 29,
+   "faints": 0,
+   "pots": 2
+  },
+  {
+   "foe": "scolipede",
+   "kind": "guard",
+   "lv": 22,
+   "my": 20,
+   "ch": 3,
+   "t0": 1162.116599999491,
+   "mech": 0,
+   "t": 9,
+   "faints": 0
+  },
+  {
+   "foe": "Ranger Fern",
+   "kind": "trainer",
+   "lv": 23,
+   "my": 20,
+   "ch": 3,
+   "t0": 1173.8165999994803,
+   "mech": 0,
+   "t": 39,
+   "faints": 0,
+   "pots": 3
+  },
+  {
+   "foe": "Bug Catcher Fenn",
+   "kind": "trainer",
+   "lv": 22,
+   "my": 21,
+   "ch": 3,
+   "t0": 1232.8165999994267,
+   "mech": 0,
+   "t": 24,
+   "faints": 0
+  },
+  {
+   "foe": "feraligatr",
+   "kind": "wild",
+   "lv": 22,
+   "my": 22,
+   "ch": 3,
+   "t0": 1267.1165999993955,
+   "mech": 0,
+   "t": 27,
+   "faints": 0
+  },
+  {
+   "foe": "slowpoke",
+   "kind": "wild",
+   "lv": 23,
+   "my": 22,
+   "ch": 3,
+   "t0": 1300.4165999993652,
+   "mech": 0,
+   "t": 7,
+   "faints": 0
+  },
+  {
+   "foe": "trevenant",
+   "kind": "wild",
+   "lv": 23,
+   "my": 22,
+   "ch": 3,
+   "t0": 1312.3165999993544,
+   "mech": 0,
+   "t": 6,
+   "faints": 0
+  },
+  {
+   "foe": "trevenant",
+   "kind": "wild",
+   "lv": 20,
+   "my": 22,
+   "ch": 3,
+   "t0": 1322.3665999993452,
+   "mech": 0,
+   "t": 5,
+   "faints": 0
+  },
+  {
+   "foe": "trevenant",
+   "kind": "wild",
+   "lv": 19,
+   "my": 22,
+   "ch": 3,
+   "t0": 1332.8665999993357,
+   "mech": 0,
+   "t": 6,
+   "faints": 0
+  },
+  {
+   "foe": "vaporeon",
+   "kind": "wild",
+   "lv": 24,
+   "my": 22,
+   "ch": 3,
+   "t0": 1345.2165999993244,
+   "mech": 0,
+   "t": 9,
+   "faints": 0
+  },
+  {
+   "foe": "toxtricity",
+   "kind": "wild",
+   "lv": 24,
+   "my": 23,
+   "ch": 3,
+   "t0": 1362.116599999309,
+   "mech": 0,
+   "t": 9,
+   "faints": 0
+  },
+  {
+   "foe": "scolipede",
+   "kind": "wild",
+   "lv": 23,
+   "my": 23,
+   "ch": 3,
+   "t0": 1378.0665999992946,
+   "mech": 0,
+   "t": 6,
+   "faints": 0
+  },
+  {
+   "foe": "toxtricity",
+   "kind": "wild",
+   "lv": 23,
+   "my": 23,
+   "ch": 3,
+   "t0": 1387.8665999992857,
+   "mech": 0,
+   "t": 6,
+   "faints": 0
+  },
+  {
+   "foe": "trevenant",
+   "kind": "guard",
+   "lv": 22,
+   "my": 23,
+   "ch": 3,
+   "t0": 1403.866599999271,
+   "mech": 0,
+   "t": 9,
+   "faints": 0
+  },
+  {
+   "foe": "goodra",
+   "kind": "guard",
+   "lv": 22,
+   "my": 23,
+   "ch": 3,
+   "t0": 1424.866599999252,
+   "mech": 0,
+   "t": 16,
+   "faints": 0,
+   "pots": 1
+  },
+  {
+   "foe": "toxtricity",
+   "kind": "guard",
+   "lv": 22,
+   "my": 24,
+   "ch": 3,
+   "t0": 1452.9165999992265,
+   "mech": 0,
+   "t": 12,
+   "faints": 0
+  },
+  {
+   "foe": "ursaluna",
+   "kind": "wild",
+   "lv": 21,
+   "my": 24,
+   "ch": 3,
+   "t0": 1474.7165999992067,
+   "mech": 0,
+   "t": 21,
+   "faints": 0
+  },
+  {
+   "foe": "ivysaur",
+   "kind": "wild",
+   "lv": 25,
+   "my": 24,
+   "ch": 3,
+   "t0": 1522.2165999991635,
+   "mech": 0,
+   "t": 8,
+   "faints": 0
+  },
+  {
+   "foe": "goodra",
+   "kind": "guard",
+   "lv": 23,
+   "my": 25,
+   "ch": 3,
+   "t0": 1536.6165999991504,
+   "mech": 0,
+   "t": 33,
+   "faints": 0,
+   "pots": 3
+  },
+  {
+   "foe": "toxtricity",
+   "kind": "guard",
+   "lv": 22,
+   "my": 25,
+   "ch": 3,
+   "t0": 1582.5165999991086,
+   "mech": 0,
+   "t": 10,
+   "faints": 0
+  },
+  {
+   "foe": "zoroark",
+   "kind": "guard",
+   "lv": 22,
+   "my": 25,
+   "ch": 3,
+   "t0": 1595.416599999097,
+   "mech": 0,
+   "t": 8,
+   "faints": 0
+  },
+  {
+   "foe": "scolipede",
+   "kind": "guard",
+   "lv": 22,
+   "my": 25,
+   "ch": 3,
+   "t0": 1608.7165999990848,
+   "mech": 0,
+   "t": 7,
+   "faints": 0,
+   "pots": 1
+  },
+  {
+   "foe": "houndoom",
+   "kind": "guard",
+   "lv": 22,
+   "my": 25,
+   "ch": 3,
+   "t0": 1618.8165999990756,
+   "mech": 0,
+   "t": 7,
+   "faints": 0
+  },
+  {
+   "foe": "trevenant",
+   "kind": "guard",
+   "lv": 22,
+   "my": 25,
+   "ch": 3,
+   "t0": 1633.4165999990623,
+   "mech": 0,
+   "t": 7,
+   "faints": 0
+  },
+  {
+   "foe": "vaporeon",
+   "kind": "guard",
+   "lv": 22,
+   "my": 25,
+   "ch": 3,
+   "t0": 1643.566599999053,
+   "mech": 0,
+   "t": 7,
+   "faints": 0
+  },
+  {
+   "foe": "Warden Sedge",
+   "kind": "trainer",
+   "lv": 23,
+   "my": 25,
+   "ch": 3,
+   "t0": 1659.066599999039,
+   "mech": 0,
+   "t": 55,
+   "faints": 0,
+   "pots": 4
+  },
+  {
+   "foe": "zygarde",
+   "kind": "boss",
+   "lv": 26,
+   "my": 26,
+   "ch": 3,
+   "t0": 1732.0165999989727,
+   "mech": 6,
+   "t": 109,
+   "faints": 1,
+   "mechDone": 6,
+   "pots": 6
+  },
+  {
+   "foe": "excadrill",
+   "kind": "wild",
+   "lv": 25,
+   "my": 27,
+   "ch": 4,
+   "t0": 1892.9165999988263,
+   "mech": 0,
+   "t": 5,
+   "faints": 0
+  },
+  {
+   "foe": "Engineer Sparks",
+   "kind": "trainer",
+   "lv": 27,
+   "my": 27,
+   "ch": 4,
+   "t0": 1912.6165999988084,
+   "mech": 0,
+   "t": 49,
+   "faints": 0
+  },
+  {
+   "foe": "aerodactyl",
+   "kind": "wild",
+   "lv": 28,
+   "my": 28,
+   "ch": 4,
+   "t0": 1972.516599998754,
+   "mech": 0,
+   "t": 9,
+   "faints": 0
+  },
+  {
+   "foe": "excadrill",
+   "kind": "guard",
+   "lv": 27,
+   "my": 28,
+   "ch": 4,
+   "t0": 1982.5665999987448,
+   "mech": 0,
+   "t": 10,
+   "faints": 0
+  },
+  {
+   "foe": "steelix",
+   "kind": "wild",
+   "lv": 28,
+   "my": 28,
+   "ch": 4,
+   "t0": 2001.2665999987278,
+   "mech": 0,
+   "t": 8,
+   "faints": 0
+  },
+  {
+   "foe": "krookodile",
+   "kind": "wild",
+   "lv": 27,
+   "my": 28,
+   "ch": 4,
+   "t0": 2014.266599998716,
+   "mech": 0,
+   "t": 8,
+   "faints": 0
+  },
+  {
+   "foe": "pupitar",
+   "kind": "wild",
+   "lv": 27,
+   "my": 28,
+   "ch": 4,
+   "t0": 2027.2165999987042,
+   "mech": 0,
+   "t": 4,
+   "faints": 0
+  },
+  {
+   "foe": "pupitar",
+   "kind": "wild",
+   "lv": 29,
+   "my": 28,
+   "ch": 4,
+   "t0": 2063.366599998741,
+   "mech": 0,
+   "t": 4,
+   "faints": 0
+  },
+  {
+   "foe": "charcadet",
+   "kind": "wild",
+   "lv": 26,
+   "my": 28,
+   "ch": 4,
+   "t0": 2072.3165999987737,
+   "mech": 0,
+   "t": 6,
+   "faints": 0
+  },
+  {
+   "foe": "krookodile",
+   "kind": "wild",
+   "lv": 27,
+   "my": 28,
+   "ch": 4,
+   "t0": 2085.9665999988233,
+   "mech": 0,
+   "t": 8,
+   "faints": 0
+  },
+  {
+   "foe": "krookodile",
+   "kind": "guard",
+   "lv": 27,
+   "my": 29,
+   "ch": 4,
+   "t0": 2097.716599998866,
+   "mech": 0,
+   "t": 11,
+   "faints": 0,
+   "pots": 1
+  },
+  {
+   "foe": "excadrill",
+   "kind": "guard",
+   "lv": 27,
+   "my": 29,
+   "ch": 4,
+   "t0": 2121.366599998952,
+   "mech": 0,
+   "t": 9,
+   "faints": 0
+  },
+  {
+   "foe": "pupitar",
+   "kind": "guard",
+   "lv": 27,
+   "my": 29,
+   "ch": 4,
+   "t0": 2148.0665999990492,
+   "mech": 0,
+   "t": 6,
+   "faints": 0
+  },
+  {
+   "foe": "aerodactyl",
+   "kind": "wild",
+   "lv": 26,
+   "my": 29,
+   "ch": 4,
+   "t0": 2174.7665999991464,
+   "mech": 0,
+   "t": 23,
+   "faints": 0
+  },
+  {
+   "foe": "tyranitar",
+   "kind": "guard",
+   "lv": 28,
+   "my": 31,
+   "ch": 4,
+   "t0": 2204.2665999992537,
+   "mech": 0,
+   "t": 21,
+   "faints": 0
+  },
+  {
+   "foe": "Roughneck Cole",
+   "kind": "trainer",
+   "lv": 26,
+   "my": 31,
+   "ch": 4,
+   "t0": 2231.2165999993517,
+   "mech": 0,
+   "t": 18,
+   "faints": 0
+  },
+  {
+   "foe": "Hiker Brutus",
+   "kind": "trainer",
+   "lv": 28,
+   "my": 31,
+   "ch": 4,
+   "t0": 2260.2665999994574,
+   "mech": 0,
+   "t": 21,
+   "faints": 0,
+   "pots": 1
+  },
+  {
+   "foe": "gible",
+   "kind": "wild",
+   "lv": 29,
+   "my": 31,
+   "ch": 4,
+   "t0": 2303.4665999996146,
+   "mech": 0,
+   "t": 8,
+   "faints": 0
+  },
+  {
+   "foe": "steelix",
+   "kind": "guard",
+   "lv": 27,
+   "my": 31,
+   "ch": 4,
+   "t0": 2314.9165999996562,
+   "mech": 0,
+   "t": 12,
+   "faints": 0
+  },
+  {
+   "foe": "tyrantrum",
+   "kind": "guard",
+   "lv": 27,
+   "my": 31,
+   "ch": 4,
+   "t0": 2330.0665999997113,
+   "mech": 0,
+   "t": 10,
+   "faints": 0
+  },
+  {
+   "foe": "aggron",
+   "kind": "guard",
+   "lv": 27,
+   "my": 31,
+   "ch": 4,
+   "t0": 2348.7665999997794,
+   "mech": 0,
+   "t": 6,
+   "faints": 0
+  },
+  {
+   "foe": "houndoom",
+   "kind": "guard",
+   "lv": 27,
+   "my": 31,
+   "ch": 4,
+   "t0": 2357.966599999813,
+   "mech": 0,
+   "t": 9,
+   "faints": 0
+  },
+  {
+   "foe": "krookodile",
+   "kind": "guard",
+   "lv": 27,
+   "my": 31,
+   "ch": 4,
+   "t0": 2373.416599999869,
+   "mech": 0,
+   "t": 7,
+   "faints": 0
+  },
+  {
+   "foe": "excadrill",
+   "kind": "guard",
+   "lv": 27,
+   "my": 31,
+   "ch": 4,
+   "t0": 2382.716599999903,
+   "mech": 0,
+   "t": 8,
+   "faints": 0
+  },
+  {
+   "foe": "Foreman Dune",
+   "kind": "trainer",
+   "lv": 28,
+   "my": 32,
+   "ch": 4,
+   "t0": 2409.2165999999993,
+   "mech": 0,
+   "t": 31,
+   "faints": 0,
+   "pots": 1
+  },
+  {
+   "foe": "mewtwo",
+   "kind": "boss",
+   "lv": 31,
+   "my": 32,
+   "ch": 4,
+   "t0": 2467.8166000002125,
+   "mech": 8,
+   "t": 105,
+   "faints": 0,
+   "mechDone": 8,
+   "pots": 6
+  },
+  {
+   "foe": "Channeler Agatha",
+   "kind": "trainer",
+   "lv": 32,
+   "my": 32,
+   "ch": 5,
+   "t0": 2611.5666000007354,
+   "mech": 0,
+   "t": 31,
+   "faints": 0
+  },
+  {
+   "foe": "Psychic Lucien",
+   "kind": "trainer",
+   "lv": 33,
+   "my": 32,
+   "ch": 5,
+   "t0": 2653.6166000008884,
+   "mech": 0,
+   "t": 38,
+   "faints": 0,
+   "pots": 4
+  },
+  {
+   "foe": "chandelure",
+   "kind": "guard",
+   "lv": 32,
+   "my": 33,
+   "ch": 5,
+   "t0": 2710.116600001094,
+   "mech": 0,
+   "t": 18,
+   "faints": 0,
+   "pots": 1
+  },
+  {
+   "foe": "Ace Trainer Noct",
+   "kind": "trainer",
+   "lv": 34,
+   "my": 33,
+   "ch": 5,
+   "t0": 2734.916600001184,
+   "mech": 0,
+   "t": 52,
+   "faints": 0,
+   "pots": 1
+  },
+  {
+   "foe": "chandelure",
+   "kind": "wild",
+   "lv": 32,
+   "my": 34,
+   "ch": 5,
+   "t0": 2796.2666000014074,
+   "mech": 0,
+   "t": 9,
+   "faints": 0,
+   "pots": 1
+  },
+  {
+   "foe": "ceruledge",
+   "kind": "wild",
+   "lv": 33,
+   "my": 34,
+   "ch": 5,
+   "t0": 2811.1666000014616,
+   "mech": 0,
+   "t": 8,
+   "faints": 0
+  },
+  {
+   "foe": "chandelure",
+   "kind": "wild",
+   "lv": 33,
+   "my": 34,
+   "ch": 5,
+   "t0": 2826.0166000015156,
+   "mech": 0,
+   "t": 8,
+   "faints": 0
+  },
+  {
+   "foe": "chandelure",
+   "kind": "wild",
+   "lv": 34,
+   "my": 34,
+   "ch": 5,
+   "t0": 2844.766600001584,
+   "mech": 0,
+   "t": 10,
+   "faints": 0,
+   "pots": 1
+  },
+  {
+   "foe": "mimikyu",
+   "kind": "wild",
+   "lv": 31,
+   "my": 34,
+   "ch": 5,
+   "t0": 2859.5166000016375,
+   "mech": 0,
+   "t": 8,
+   "faints": 0
+  },
+  {
+   "foe": "chandelure",
+   "kind": "wild",
+   "lv": 32,
+   "my": 34,
+   "ch": 5,
+   "t0": 2871.466600001681,
+   "mech": 0,
+   "t": 10,
+   "faints": 0,
+   "pots": 1
+  },
+  {
+   "foe": "absol",
+   "kind": "guard",
+   "lv": 32,
+   "my": 34,
+   "ch": 5,
+   "t0": 2883.6666000017253,
+   "mech": 0,
+   "t": 12,
+   "faints": 0
+  },
+  {
+   "foe": "chandelure",
+   "kind": "guard",
+   "lv": 32,
+   "my": 34,
+   "ch": 5,
+   "t0": 2902.216600001793,
+   "mech": 0,
+   "t": 16,
+   "faints": 0
+  },
+  {
+   "foe": "gengar",
+   "kind": "guard",
+   "lv": 32,
+   "my": 34,
+   "ch": 5,
+   "t0": 2929.9666000018938,
+   "mech": 0,
+   "t": 12,
+   "faints": 0,
+   "pots": 1
+  },
+  {
+   "foe": "annihilape",
+   "kind": "wild",
+   "lv": 33,
+   "my": 35,
+   "ch": 5,
+   "t0": 2980.566600002078,
+   "mech": 0,
+   "t": 15,
+   "faints": 0
+  },
+  {
+   "foe": "dragapult",
+   "kind": "guard",
+   "lv": 33,
+   "my": 35,
+   "ch": 5,
+   "t0": 3005.616600002169,
+   "mech": 0,
+   "t": 35,
+   "faints": 0,
+   "pots": 3
+  },
+  {
+   "foe": "annihilape",
+   "kind": "wild",
+   "lv": 32,
+   "my": 36,
+   "ch": 5,
+   "t0": 3051.1666000023347,
+   "mech": 0,
+   "t": 6,
+   "faints": 0
+  },
+  {
+   "foe": "gengar",
+   "kind": "guard",
+   "lv": 32,
+   "my": 36,
+   "ch": 5,
+   "t0": 3060.1666000023674,
+   "mech": 0,
+   "t": 9,
+   "faints": 0
+  },
+  {
+   "foe": "absol",
+   "kind": "guard",
+   "lv": 32,
+   "my": 36,
+   "ch": 5,
+   "t0": 3071.566600002409,
+   "mech": 0,
+   "t": 9,
+   "faints": 0
+  },
+  {
+   "foe": "chandelure",
+   "kind": "guard",
+   "lv": 32,
+   "my": 36,
+   "ch": 5,
+   "t0": 3083.8166000024535,
+   "mech": 0,
+   "t": 13,
+   "faints": 0,
+   "pots": 1
+  },
+  {
+   "foe": "annihilape",
+   "kind": "guard",
+   "lv": 32,
+   "my": 36,
+   "ch": 5,
+   "t0": 3099.4666000025104,
+   "mech": 0,
+   "t": 6,
+   "faints": 0
+  },
+  {
+   "foe": "ceruledge",
+   "kind": "guard",
+   "lv": 32,
+   "my": 36,
+   "ch": 5,
+   "t0": 3115.2166000025677,
+   "mech": 0,
+   "t": 8,
+   "faints": 0
+  },
+  {
+   "foe": "mimikyu",
+   "kind": "guard",
+   "lv": 32,
+   "my": 36,
+   "ch": 5,
+   "t0": 3125.5666000026054,
+   "mech": 0,
+   "t": 12,
+   "faints": 0,
+   "pots": 1
+  },
+  {
+   "foe": "Keeper Vesper",
+   "kind": "trainer",
+   "lv": 33,
+   "my": 36,
+   "ch": 5,
+   "t0": 3148.1166000026874,
+   "mech": 0,
+   "t": 40,
+   "faints": 0,
+   "pots": 3
+  },
+  {
+   "foe": "Kai",
+   "kind": "rival",
+   "lv": 35,
+   "my": 36,
+   "ch": 5,
+   "t0": 3196.616600002864,
+   "mech": 0,
+   "t": 76,
+   "faints": 0,
+   "pots": 5
+  },
+  {
+   "foe": "giratina",
+   "kind": "boss",
+   "lv": 37,
+   "my": 36,
+   "ch": 5,
+   "t0": 3322.7166000033226,
+   "mech": 9,
+   "t": 136,
+   "faints": 1,
+   "mechDone": 9,
+   "pots": 8
+  },
+  {
+   "foe": "annihilape",
+   "kind": "wild",
+   "lv": 32,
+   "my": 38,
+   "ch": 5,
+   "t0": 3467.916600003851,
+   "mech": 0,
+   "t": 5,
+   "faints": 0
+  },
+  {
+   "foe": "trevenant",
+   "kind": "wild",
+   "lv": 20,
+   "my": 38,
+   "ch": 6,
+   "t0": 3500.5666000039696,
+   "mech": 0,
+   "t": 4,
+   "faints": 0
+  },
+  {
+   "foe": "Skier Sven",
+   "kind": "trainer",
+   "lv": 37,
+   "my": 38,
+   "ch": 6,
+   "t0": 3536.7666000041013,
+   "mech": 0,
+   "t": 22,
+   "faints": 0
+  },
+  {
+   "foe": "weavile",
+   "kind": "guard",
+   "lv": 37,
+   "my": 38,
+   "ch": 6,
+   "t0": 3570.216600004223,
+   "mech": 0,
+   "t": 8,
+   "faints": 0
+  },
+  {
+   "foe": "weavile",
+   "kind": "wild",
+   "lv": 35,
+   "my": 38,
+   "ch": 6,
+   "t0": 3590.1666000042956,
+   "mech": 0,
+   "t": 7,
+   "faints": 0
+  },
+  {
+   "foe": "Ace Trainer Elsa",
+   "kind": "trainer",
+   "lv": 38,
+   "my": 39,
+   "ch": 6,
+   "t0": 3600.0666000043316,
+   "mech": 0,
+   "t": 40,
+   "faints": 0,
+   "pots": 2
+  },
+  {
+   "foe": "abomasnow",
+   "kind": "wild",
+   "lv": 34,
+   "my": 39,
+   "ch": 6,
+   "t0": 3663.716600004563,
+   "mech": 0,
+   "t": 4,
+   "faints": 0
+  },
+  {
+   "foe": "froslass",
+   "kind": "wild",
+   "lv": 35,
+   "my": 39,
+   "ch": 6,
+   "t0": 3673.7166000045995,
+   "mech": 0,
+   "t": 6,
+   "faints": 0
+  },
+  {
+   "foe": "weavile",
+   "kind": "wild",
+   "lv": 38,
+   "my": 39,
+   "ch": 6,
+   "t0": 3685.8666000046437,
+   "mech": 0,
+   "t": 7,
+   "faints": 0,
+   "pots": 1
+  },
+  {
+   "foe": "ursaluna",
+   "kind": "wild",
+   "lv": 38,
+   "my": 39,
+   "ch": 6,
+   "t0": 3700.016600004695,
+   "mech": 0,
+   "t": 6,
+   "faints": 0
+  },
+  {
+   "foe": "weavile",
+   "kind": "wild",
+   "lv": 38,
+   "my": 39,
+   "ch": 6,
+   "t0": 3708.766600004727,
+   "mech": 0,
+   "t": 5,
+   "faints": 0
+  },
+  {
+   "foe": "riolu",
+   "kind": "wild",
+   "lv": 36,
+   "my": 39,
+   "ch": 6,
+   "t0": 3720.4666000047696,
+   "mech": 0,
+   "t": 5,
+   "faints": 0
+  },
+  {
+   "foe": "froslass",
+   "kind": "guard",
+   "lv": 37,
+   "my": 39,
+   "ch": 6,
+   "t0": 3739.9666000048405,
+   "mech": 0,
+   "t": 10,
+   "faints": 0
+  },
+  {
+   "foe": "abomasnow",
+   "kind": "guard",
+   "lv": 37,
+   "my": 40,
+   "ch": 6,
+   "t0": 3760.8166000049164,
+   "mech": 0,
+   "t": 6,
+   "faints": 0
+  },
+  {
+   "foe": "weavile",
+   "kind": "guard",
+   "lv": 37,
+   "my": 40,
+   "ch": 6,
+   "t0": 3775.866600004971,
+   "mech": 0,
+   "t": 10,
+   "faints": 0
+  },
+  {
+   "foe": "sneasel",
+   "kind": "wild",
+   "lv": 36,
+   "my": 40,
+   "ch": 6,
+   "t0": 3862.916600005288,
+   "mech": 0,
+   "t": 11,
+   "faints": 0
+  },
+  {
+   "foe": "baxcalibur",
+   "kind": "wild",
+   "lv": 39,
+   "my": 40,
+   "ch": 6,
+   "t0": 3877.816600005342,
+   "mech": 0,
+   "t": 11,
+   "faints": 0
+  },
+  {
+   "foe": "Dragon Tamer Rhys",
+   "kind": "trainer",
+   "lv": 39,
+   "my": 40,
+   "ch": 6,
+   "t0": 3896.166600005409,
+   "mech": 0,
+   "t": 30,
+   "faints": 0,
+   "pots": 2
+  },
+  {
+   "foe": "baxcalibur",
+   "kind": "guard",
+   "lv": 38,
+   "my": 41,
+   "ch": 6,
+   "t0": 3963.7666000056547,
+   "mech": 0,
+   "t": 21,
+   "faints": 0
+  },
+  {
+   "foe": "froslass",
+   "kind": "guard",
+   "lv": 37,
+   "my": 41,
+   "ch": 6,
+   "t0": 3998.3166000057804,
+   "mech": 0,
+   "t": 9,
+   "faints": 0
+  },
+  {
+   "foe": "glaceon",
+   "kind": "guard",
+   "lv": 37,
+   "my": 41,
+   "ch": 6,
+   "t0": 4010.516600005825,
+   "mech": 0,
+   "t": 9,
+   "faints": 0
+  },
+  {
+   "foe": "aurorus",
+   "kind": "guard",
+   "lv": 37,
+   "my": 41,
+   "ch": 6,
+   "t0": 4024.566600005876,
+   "mech": 0,
+   "t": 7,
+   "faints": 0
+  },
+  {
+   "foe": "ursaluna",
+   "kind": "guard",
+   "lv": 37,
+   "my": 41,
+   "ch": 6,
+   "t0": 4034.3666000059116,
+   "mech": 0,
+   "t": 7,
+   "faints": 0
+  },
+  {
+   "foe": "weavile",
+   "kind": "guard",
+   "lv": 37,
+   "my": 41,
+   "ch": 6,
+   "t0": 4054.066600005983,
+   "mech": 0,
+   "t": 8,
+   "faints": 0
+  },
+  {
+   "foe": "abomasnow",
+   "kind": "guard",
+   "lv": 37,
+   "my": 41,
+   "ch": 6,
+   "t0": 4065.0666000060232,
+   "mech": 0,
+   "t": 6,
+   "faints": 0
+  },
+  {
+   "foe": "Warden Bjorn",
+   "kind": "trainer",
+   "lv": 38,
+   "my": 41,
+   "ch": 6,
+   "t0": 4077.2666000060676,
+   "mech": 0,
+   "t": 32,
+   "faints": 0,
+   "pots": 1
+  },
+  {
+   "foe": "articuno",
+   "kind": "boss",
+   "lv": 42,
+   "my": 42,
+   "ch": 6,
+   "t0": 4131.866600006266,
+   "mech": 3,
+   "t": 64,
+   "faints": 0,
+   "mechDone": 2,
+   "pots": 1
+  },
+  {
+   "foe": "Kindler Blaze",
+   "kind": "trainer",
+   "lv": 42,
+   "my": 43,
+   "ch": 7,
+   "t0": 4224.316600006602,
+   "mech": 0,
+   "t": 20,
+   "faints": 0
+  },
+  {
+   "foe": "houndoom",
+   "kind": "guard",
+   "lv": 42,
+   "my": 43,
+   "ch": 7,
+   "t0": 4254.1166000067105,
+   "mech": 0,
+   "t": 7,
+   "faints": 0
+  },
+  {
+   "foe": "Scientist Vex",
+   "kind": "trainer",
+   "lv": 43,
+   "my": 44,
+   "ch": 7,
+   "t0": 4270.51660000677,
+   "mech": 0,
+   "t": 44,
+   "faints": 0,
+   "pots": 3
+  },
+  {
+   "foe": "quilava",
+   "kind": "wild",
+   "lv": 40,
+   "my": 44,
+   "ch": 7,
+   "t0": 4332.766600006997,
+   "mech": 0,
+   "t": 5,
+   "faints": 0
+  },
+  {
+   "foe": "skeledirge",
+   "kind": "wild",
+   "lv": 43,
+   "my": 44,
+   "ch": 7,
+   "t0": 4342.216600007031,
+   "mech": 0,
+   "t": 5,
+   "faints": 0
+  },
+  {
+   "foe": "volcarona",
+   "kind": "wild",
+   "lv": 46,
+   "my": 44,
+   "ch": 7,
+   "t0": 4350.616600007062,
+   "mech": 0,
+   "t": 4,
+   "faints": 0
+  },
+  {
+   "foe": "volcarona",
+   "kind": "wild",
+   "lv": 45,
+   "my": 44,
+   "ch": 7,
+   "t0": 4359.766600007095,
+   "mech": 0,
+   "t": 4,
+   "faints": 0
+  },
+  {
+   "foe": "larvesta",
+   "kind": "wild",
+   "lv": 43,
+   "my": 44,
+   "ch": 7,
+   "t0": 4370.166600007133,
+   "mech": 0,
+   "t": 5,
+   "faints": 0
+  },
+  {
+   "foe": "volcarona",
+   "kind": "wild",
+   "lv": 45,
+   "my": 44,
+   "ch": 7,
+   "t0": 4385.016600007187,
+   "mech": 0,
+   "t": 4,
+   "faints": 0
+  },
+  {
+   "foe": "typhlosion",
+   "kind": "guard",
+   "lv": 42,
+   "my": 45,
+   "ch": 7,
+   "t0": 4393.016600007216,
+   "mech": 0,
+   "t": 9,
+   "faints": 0
+  },
+  {
+   "foe": "volcarona",
+   "kind": "guard",
+   "lv": 42,
+   "my": 45,
+   "ch": 7,
+   "t0": 4418.466600007308,
+   "mech": 0,
+   "t": 7,
+   "faints": 0
+  },
+  {
+   "foe": "armarouge",
+   "kind": "guard",
+   "lv": 42,
+   "my": 45,
+   "ch": 7,
+   "t0": 4432.7666000073605,
+   "mech": 0,
+   "t": 7,
+   "faints": 0
+  },
+  {
+   "foe": "armarouge",
+   "kind": "wild",
+   "lv": 42,
+   "my": 45,
+   "ch": 7,
+   "t0": 4452.066600007431,
+   "mech": 0,
+   "t": 9,
+   "faints": 0
+  },
+  {
+   "foe": "delphox",
+   "kind": "wild",
+   "lv": 44,
+   "my": 46,
+   "ch": 7,
+   "t0": 4489.416600007567,
+   "mech": 0,
+   "t": 8,
+   "faints": 0
+  },
+  {
+   "foe": "volcarona",
+   "kind": "guard",
+   "lv": 43,
+   "my": 46,
+   "ch": 7,
+   "t0": 4505.316600007624,
+   "mech": 0,
+   "t": 14,
+   "faints": 0
+  },
+  {
+   "foe": "Black Belt Inferno",
+   "kind": "trainer",
+   "lv": 44,
+   "my": 47,
+   "ch": 7,
+   "t0": 4526.2166000077,
+   "mech": 0,
+   "t": 36,
+   "faints": 0,
+   "pots": 1
+  },
+  {
+   "foe": "armarouge",
+   "kind": "guard",
+   "lv": 42,
+   "my": 47,
+   "ch": 7,
+   "t0": 4576.8166000078845,
+   "mech": 0,
+   "t": 6,
+   "faints": 0
+  },
+  {
+   "foe": "delphox",
+   "kind": "guard",
+   "lv": 42,
+   "my": 47,
+   "ch": 7,
+   "t0": 4585.0666000079145,
+   "mech": 0,
+   "t": 5,
+   "faints": 0
+  },
+  {
+   "foe": "houndoom",
+   "kind": "guard",
+   "lv": 42,
+   "my": 47,
+   "ch": 7,
+   "t0": 4593.216600007944,
+   "mech": 0,
+   "t": 6,
+   "faints": 0
+  },
+  {
+   "foe": "typhlosion",
+   "kind": "guard",
+   "lv": 42,
+   "my": 47,
+   "ch": 7,
+   "t0": 4602.166600007977,
+   "mech": 0,
+   "t": 7,
+   "faints": 0
+  },
+  {
+   "foe": "aggron",
+   "kind": "guard",
+   "lv": 42,
+   "my": 47,
+   "ch": 7,
+   "t0": 4612.066600008013,
+   "mech": 0,
+   "t": 8,
+   "faints": 0
+  },
+  {
+   "foe": "charizard",
+   "kind": "guard",
+   "lv": 42,
+   "my": 47,
+   "ch": 7,
+   "t0": 4627.466600008069,
+   "mech": 0,
+   "t": 4,
+   "faints": 0
+  },
+  {
+   "foe": "chandelure",
+   "kind": "guard",
+   "lv": 42,
+   "my": 47,
+   "ch": 7,
+   "t0": 4634.566600008095,
+   "mech": 0,
+   "t": 13,
+   "faints": 0,
+   "pots": 1
+  },
+  {
+   "foe": "Forgemaster Ember",
+   "kind": "trainer",
+   "lv": 43,
+   "my": 47,
+   "ch": 7,
+   "t0": 4656.066600008173,
+   "mech": 0,
+   "t": 26,
+   "faints": 0
+  },
+  {
+   "foe": "groudon",
+   "kind": "boss",
+   "lv": 47,
+   "my": 48,
+   "ch": 7,
+   "t0": 4699.716600008332,
+   "mech": 6,
+   "t": 119,
+   "faints": 0,
+   "mechDone": 5,
+   "pots": 1
+  },
+  {
+   "foe": "Hiker Doran",
+   "kind": "trainer",
+   "lv": 14,
+   "my": 49,
+   "ch": 8,
+   "t0": 4848.416600008873,
+   "mech": 0,
+   "t": 17,
+   "faints": 0
+  },
+  {
+   "foe": "arcanine",
+   "kind": "guard",
+   "lv": 47,
+   "my": 49,
+   "ch": 8,
+   "t0": 4872.916600008962,
+   "mech": 0,
+   "t": 14,
+   "faints": 0
+  },
+  {
+   "foe": "Black Belt Kenji",
+   "kind": "trainer",
+   "lv": 16,
+   "my": 50,
+   "ch": 8,
+   "t0": 4900.816600009063,
+   "mech": 0,
+   "t": 11,
+   "faints": 0
+  },
+  {
+   "foe": "lucario",
+   "kind": "guard",
+   "lv": 47,
+   "my": 50,
+   "ch": 8,
+   "t0": 4926.516600009157,
+   "mech": 0,
+   "t": 8,
+   "faints": 0,
+   "pots": 1
+  },
+  {
+   "foe": "tyranitar",
+   "kind": "guard",
+   "lv": 47,
+   "my": 50,
+   "ch": 8,
+   "t0": 4950.966600009246,
+   "mech": 0,
+   "t": 9,
+   "faints": 0
+  },
+  {
+   "foe": "salamence",
+   "kind": "guard",
+   "lv": 47,
+   "my": 50,
+   "ch": 8,
+   "t0": 4963.0166000092895,
+   "mech": 0,
+   "t": 13,
+   "faints": 0
+  },
+  {
+   "foe": "metagross",
+   "kind": "guard",
+   "lv": 47,
+   "my": 50,
+   "ch": 8,
+   "t0": 4978.766600009347,
+   "mech": 0,
+   "t": 13,
+   "faints": 0
+  },
+  {
+   "foe": "garchomp",
+   "kind": "guard",
+   "lv": 47,
+   "my": 50,
+   "ch": 8,
+   "t0": 4996.966600009413,
+   "mech": 0,
+   "t": 7,
+   "faints": 0
+  },
+  {
+   "foe": "lucario",
+   "kind": "guard",
+   "lv": 47,
+   "my": 50,
+   "ch": 8,
+   "t0": 5006.666600009448,
+   "mech": 0,
+   "t": 8,
+   "faints": 0,
+   "pots": 1
+  },
+  {
+   "foe": "dragonite",
+   "kind": "guard",
+   "lv": 47,
+   "my": 50,
+   "ch": 8,
+   "t0": 5017.916600009489,
+   "mech": 0,
+   "t": 9,
+   "faints": 0,
+   "pots": 1
+  },
+  {
+   "foe": "Veteran Gale",
+   "kind": "trainer",
+   "lv": 46,
+   "my": 50,
+   "ch": 8,
+   "t0": 5036.016600009555,
+   "mech": 0,
+   "t": 34,
+   "faints": 0,
+   "pots": 1
+  },
+  {
+   "foe": "Veteran Aria",
+   "kind": "trainer",
+   "lv": 47,
+   "my": 50,
+   "ch": 8,
+   "t0": 5077.3666000097055,
+   "mech": 0,
+   "t": 40,
+   "faints": 0,
+   "pots": 1
+  },
+  {
+   "foe": "Kai",
+   "kind": "rival",
+   "lv": 49,
+   "my": 51,
+   "ch": 8,
+   "t0": 5129.216600009894,
+   "mech": 0,
+   "t": 72,
+   "faints": 0,
+   "pots": 8
+  },
+  {
+   "foe": "rayquaza",
+   "kind": "boss",
+   "lv": 51,
+   "my": 51,
+   "ch": 8,
+   "t0": 5213.916600010202,
+   "mech": 7,
+   "t": 174,
+   "faints": 0,
+   "mechDone": 7,
+   "pots": 1
+  },
+  {
+   "foe": "eternatus",
+   "kind": "boss",
+   "lv": 53,
+   "my": 52,
+   "ch": 9,
+   "t0": 5419.116600010949,
+   "mech": 12,
+   "t": 193,
+   "faints": 1,
+   "mechDone": 12,
+   "pots": 10
+  }
+ ],
+ "events": [],
+ "stuck": [],
+ "evos": [
+  {
+   "to": "raichu",
+   "lv": 14,
+   "ch": 2,
+   "starter": true
+  },
+  {
+   "to": "charmeleon",
+   "lv": 16,
+   "ch": 2,
+   "starter": true
+  },
+  {
+   "to": "wartortle",
+   "lv": 16,
+   "ch": 2,
+   "starter": false
+  },
+  {
+   "to": "frogadier",
+   "lv": 16,
+   "ch": 2,
+   "starter": false
+  },
+  {
+   "to": "raichu",
+   "lv": 20,
+   "ch": 3,
+   "starter": false
+  },
+  {
+   "to": "gabite",
+   "lv": 30,
+   "ch": 4,
+   "starter": false
+  },
+  {
+   "to": "charizard",
+   "lv": 36,
+   "ch": 5,
+   "starter": true
+  },
+  {
+   "to": "blastoise",
+   "lv": 36,
+   "ch": 5,
+   "starter": false
+  },
+  {
+   "to": "garchomp",
+   "lv": 40,
+   "ch": 6,
+   "starter": false
+  },
+  {
+   "to": "tyranitar",
+   "lv": 40,
+   "ch": 6,
+   "starter": false
+  }
+ ],
+ "talk": 781.6111111111093,
+ "team": [
+  {
+   "id": "raichu",
+   "lv": 53,
+   "moves": [
+    "thunder",
+    "thunderbolt",
+    "playRough",
+    "wildCharge"
+   ]
+  },
+  {
+   "id": "charizard",
+   "lv": 53,
+   "moves": [
+    "flareBlitz",
+    "hurricane",
+    "flamethrower",
+    "fireBlast"
+   ]
+  },
+  {
+   "id": "aerodactyl",
+   "lv": 53,
+   "moves": [
+    "braveBird",
+    "stoneEdge",
+    "dualWingbeat",
+    "rockSlide"
+   ]
+  },
+  {
+   "id": "blastoise",
+   "lv": 52,
+   "moves": [
+    "hydroPump",
+    "auraSphere",
+    "aquaTail",
+    "waveCrash"
+   ]
+  },
+  {
+   "id": "garchomp",
+   "lv": 52,
+   "moves": [
+    "outrage",
+    "earthPower",
+    "dragonPulse",
+    "stoneEdge"
+   ]
+  },
+  {
+   "id": "tyranitar",
+   "lv": 52,
+   "moves": [
+    "stoneEdge",
+    "highHorsepower",
+    "heavySlam",
+    "foulPlay"
+   ]
+  }
+ ],
+ "dex": 44,
+ "ev": {
+  "talk": 58,
+  "catch": 29,
+  "perfect": 260,
+  "teamup": 160,
+  "win": 118,
+  "win_valley": 13,
+  "learn": 40,
+  "counter": 241,
+  "trainer": 31,
+  "forage": 9,
+  "berry": 6,
+  "rival": 4,
+  "evolve": 10,
+  "sell": 8,
+  "buy": 61,
+  "win_coast": 14,
+  "win_swamp": 18,
+  "boss": 7,
+  "win_canyon": 18,
+  "win_grave": 19,
+  "win_snow": 18,
+  "win_volcano": 18
+ },
+ "beaten": 26,
+ "nopath": 4,
+ "wall": 25,
+ "errors": []
+}

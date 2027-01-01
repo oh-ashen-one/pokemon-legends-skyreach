@@ -1,5 +1,6 @@
 import './ui.css';
-import { SPECIES, DEX_ORDER, MOVES, TYPE_COLORS, BALLS, GOODS, STATUS, RARITY, REGIONS, BEHAVIORS, effectiveness, expToNext } from './data.js';
+import { INPUT, glyph, padFor, padName, label as keyLabel } from './input.js';
+import { EVOS, evoLine, evoText, STONES, SPECIES, DEX_ORDER, MOVES, TYPE_COLORS, BALLS, GOODS, STATUS, RARITY, REGIONS, BEHAVIORS, effectiveness, expToNext } from './data.js';
 
 /* ------------------------------------------------------------------ helpers */
 
@@ -93,6 +94,8 @@ const ICONS = {
   target: '<path d="M12 2 22 12 12 22 2 12z"/>',
   lake: '<path fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" d="M2.5 9c2.4-3 4.7-3 7 0s4.7 3 7 0 3.5-2.5 5-1M2.5 16c2.4-3 4.7-3 7 0s4.7 3 7 0 3.5-2.5 5-1"/>',
   pin: '<path fill-rule="evenodd" d="M12 2a7.5 7.5 0 0 1 7.5 7.5C19.5 15 12 22 12 22S4.5 15 4.5 9.5A7.5 7.5 0 0 1 12 2zm0 4.5a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/>',
+  goal: '<path d="m12 2 3 6.5 7 .8-5.2 4.8 1.4 7L12 17.6 5.8 21.1l1.4-7L2 9.3l7-.8z"/>',
+  side: '<path d="M9.5 3h5l-1 12h-3zM12 17a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z"/>',
   // ui
   ball: '<path fill-rule="evenodd" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM4.1 13h3.5a4.5 4.5 0 0 0 8.8 0h3.5a8 8 0 0 1-15.8 0zM12 9.6a2.4 2.4 0 1 1 0 4.8 2.4 2.4 0 0 1 0-4.8z"/>',
   dex: '<path fill-rule="evenodd" d="M6 2h12a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm3 2.5a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM7 11v8h10v-8z"/>',
@@ -181,7 +184,9 @@ function itemArt(k, c = '') {
 }
 const isBall = k => !!BALLS[k] || ['poke', 'great', 'ultra', 'master'].includes(itemKey(k));
 
-const key = k => `<kbd class="pk-key">${esc(k)}</kbd>`;
+const rawKey = k => `<kbd class="pk-key">${esc(k)}</kbd>`;
+const key = (k, ctx = 'menu') => INPUT.pad && padFor(k, ctx) ? glyph(padFor(k, ctx)) : rawKey(k);
+const fixKey = (k, ctx) => `<span class="pk-fk" data-fk="${k}" data-ctx="${ctx}">${key(k, ctx)}</span>`;
 const mouseKey = side => `<kbd class="pk-key mouse ${side}"><i></i></kbd>`;
 
 /* ------------------------------------------------------------------ static content */
@@ -189,18 +194,24 @@ const mouseKey = side => `<kbd class="pk-key mouse ${side}"><i></i></kbd>`;
 const CONTROLS = [
   { title: 'Exploration', icon: 'map', rows: [
     [['W', 'A', 'S', 'D'], 'Move'], [['Mouse'], 'Look around'], [['Shift'], 'Sprint / boost'], [['C'], 'Crouch / sneak', 'Descend while flying'], [['Space'], 'Jump', 'Climb while flying'],
-    [['E'], 'Interact / ride / land'], [['V'], 'Take flight'], [['B'], 'Switch mount'], [['T'], 'Skip time']] },
+    [['E'], 'Talk / interact / ride / land'], [['V'], 'Take flight'], [['B'], 'Switch mount'], [['T'], 'Skip time']] },
   { title: 'Catching', icon: 'ball', rows: [
     [['RMB'], 'Aim (hold)'], [['LMB'], 'Throw ball'], [['G'], 'Cycle ball'], [['Q'], 'Send out / recall partner']] },
   { title: 'Battle', icon: 'fighting', rows: [
-    [['1', '2', '3', '4'], 'Use moves'], [['Space'], 'Dodge'], [['F'], 'Lock on'], [['R'], 'Switch party member'], [['H'], 'Use Potion'], [['Q'], 'Run away']] },
+    [['1', '2', '3', '4'], 'Use moves'], [['Space'], 'Dodge', 'Dodge at the last instant to counter'], [['K'], 'Team-up attack'], [['F'], 'Lock on'], [['R'], 'Switch party member'], [['H'], 'Use Potion'], [['Q'], 'Run away']] },
   { title: 'Menus', icon: 'dex', rows: [
     [['Tab'], 'Open menu'], [['P'], 'Pokédex'], [['M'], 'Map & fast travel'], [['J'], 'Journal & mounts'], [['/'], 'Search in menus'], [['Q', 'R'], 'Switch menu tab'], [['Esc'], 'Back / close']] },
 ];
-const keyAny = k => (k === 'LMB' ? mouseKey('l') + '<span class="pk-kl">Left</span>' : k === 'RMB' ? mouseKey('r') + '<span class="pk-kl">Right</span>' : key(k));
+const PAD_CONTROLS = [
+  { title: 'Exploration', icon: 'map', rows: [[['LS'], 'Move'], [['RS'], 'Look around'], [['L3'], 'Sprint', 'Or hold RB while riding'], [['X'], 'Crouch / sneak'], [['B'], 'Jump'], [['A'], 'Talk / interact / ride'], [['Y'], 'Take flight', 'A climb, LT descend, RT boost, B land'], [['Down'], 'Switch mount'], [['Up'], 'Skip time']] },
+  { title: 'Catching', icon: 'ball', rows: [[['LT'], 'Aim (hold)'], [['RT'], 'Throw ball'], [['LB'], 'Cycle ball'], [['RB'], 'Send out / recall partner']] },
+  { title: 'Battle', icon: 'fighting', rows: [[['X', 'Y', 'B', 'A'], 'Use moves'], [['RB'], 'Dodge', 'Dodge at the last instant to counter'], [['LB'], 'Team-up attack'], [['R3'], 'Lock on'], [['Right'], 'Switch party member'], [['Left'], 'Use Potion'], [['Down'], 'Run away']] },
+  { title: 'Menus', icon: 'dex', rows: [[['Start'], 'Open menu'], [['Back'], 'Map & fast travel'], [['Dpad'], 'Navigate'], [['A'], 'Select'], [['B'], 'Back / close'], [['LB', 'RB'], 'Switch menu tab'], [['Y'], 'Filters & sorting']] },
+];
+const keyAny = k => INPUT.pad ? glyph(k) : (k === 'LMB' ? mouseKey('l') + '<span class="pk-kl">Left</span>' : k === 'RMB' ? mouseKey('r') + '<span class="pk-kl">Right</span>' : rawKey(k));
 const cgroup = g => `<section class="pk-cgroup"><h3>${ic(g.icon)}${g.title}</h3>${g.rows.map(([ks, l, sub]) =>
   `<div class="pk-crow"><span class="pk-ckeys">${ks.map(keyAny).join('')}</span><span class="pk-clabel">${l}${sub ? `<small>${sub}</small>` : ''}</span></div>`).join('')}</section>`;
-const controlsHTML = () => `<div class="pk-controls"><div>${cgroup(CONTROLS[0])}${cgroup(CONTROLS[1])}</div><div>${cgroup(CONTROLS[2])}${cgroup(CONTROLS[3])}</div></div>`;
+const controlsHTML = () => { const C = INPUT.pad ? PAD_CONTROLS : CONTROLS; return `<div class="pk-controls"><div>${cgroup(C[0])}${cgroup(C[1])}</div><div>${cgroup(C[2])}${cgroup(C[3])}</div></div>`; };
 
 const HINTS = {
   explore: [[['Shift'], 'Sprint'], [['C'], 'Sneak'], [['RMB'], 'Aim'], [['Q'], 'Partner'], [['E'], 'Ride'], [['V'], 'Fly'], [['J'], 'Journal'], [['Tab'], 'Menu']],
@@ -210,14 +221,14 @@ const HINTS = {
   arcanine: [[['Shift'], 'Gallop'], [['Space'], 'Jump'], [['B'], 'Switch'], [['V'], 'Fly'], [['E'], 'Dismount'], [['M'], 'Map']],
   lapras: [[['Shift'], 'Swim faster'], [['E'], 'Dismount'], [['M'], 'Map']],
 };
-const hintKey = k => (k === 'LMB' ? mouseKey('l') : k === 'RMB' ? mouseKey('r') : key(k));
+const hintKey = (k, ctx) => INPUT.pad && padFor(k, ctx) ? glyph(padFor(k, ctx)) : (k === 'LMB' ? mouseKey('l') : k === 'RMB' ? mouseKey('r') : rawKey(k));
 
 const TABS = [['party', 'Party', 'ball'], ['box', 'Box', 'box'], ['dex', 'Pokédex', 'dex'], ['bag', 'Bag', 'bag'], ['journal', 'Journal', 'target'], ['map', 'Map', 'map'], ['settings', 'Settings', 'gear'], ['help', 'Controls', 'help']];
 const WEATHERS = ['auto', 'clear', 'rain', 'storm', 'fog'];
 const TIMES = [['Dawn', 6, 'sun'], ['Noon', 12, 'sun'], ['Dusk', 18.5, 'sun'], ['Night', 22, 'moon']];
 const STAT_NAMES = ['HP', 'Attack', 'Defense', 'Sp. Atk', 'Sp. Def', 'Speed'];
 const KIND_NAMES = { dash: 'Melee', shot: 'Shot', beam: 'Beam', strike: 'Strike', nova: 'Area', volley: 'Volley' };
-const POI_NAMES = { boss: 'Boss', camp: 'Camp', target: 'Legendary', lake: 'Water', pin: 'Landmark' };
+const POI_NAMES = { goal: 'Objective', side: 'Quest', boss: 'Boss', camp: 'Camp', target: 'Legendary', lake: 'Water', pin: 'Landmark' };
 const TYPE_OPTS = [['', 'All types'], ...Object.keys(TYPE_COLORS).sort().map(t => [t, cap(t)])];
 const RAR_OPTS = [['', 'Any rarity'], ...Object.keys(RARITY).map(k => [k, RARITY[k].name])];
 const REG_OPTS = [['', 'All regions'], ...Object.keys(REGIONS).map(k => [k, REGIONS[k].name])];
@@ -388,8 +399,8 @@ export class UI {
     // bottom-right stack
     const br = this.br = h('div', 'pk-br', null, hud);
     const brow = h('div', 'pk-brow', null, br);
-    this.items = h('div', 'pk-items', `<div class="pk-potion"><span class="ia">${itemArt('potion')}</span><b></b>${key('H')}</div>
-      <div class="pk-ballsel"><div class="pk-ballname"><span></span>${key('G')}</div><div class="pk-ballrow"><div class="side prev"></div><div class="main"><div class="ia"></div><b class="cnt"></b></div><div class="side next"></div></div></div>`, brow);
+    this.items = h('div', 'pk-items', `<div class="pk-potion"><span class="ia">${itemArt('potion')}</span><b></b>${fixKey('H', 'world')}</div>
+      <div class="pk-ballsel"><div class="pk-ballname"><span></span>${fixKey('G', 'world')}</div><div class="pk-ballrow"><div class="side prev"></div><div class="main"><div class="ia"></div><b class="cnt"></b></div><div class="side next"></div></div></div>`, brow);
     this.potEl = $(this.items, '.pk-potion'); this.potN = $(this.potEl, 'b');
     this.ballName = $(this.items, '.pk-ballname span'); this.ballMain = $(this.items, '.main'); this.ballArt = $(this.ballMain, '.ia'); this.ballCnt = $(this.ballMain, '.cnt');
     this.ballPrev = $(this.items, '.prev'); this.ballNext = $(this.items, '.next');
@@ -402,7 +413,7 @@ export class UI {
         <div class="mb"><div class="mn"></div><div class="ms"><span class="mt"></span><span class="me"></span></div></div>`, this.movesEl);
       this.moves.push({ el: m, ring: $(m, '.fg'), name: $(m, '.mn'), type: $(m, '.mt'), eff: $(m, '.me'), cd: $(m, '.mcd'), v: -1 });
     }
-    this.dodge = h('div', 'pk-dodge', `<div class="dk"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="17" class="bg"/><circle cx="20" cy="20" r="17" class="fg" pathLength="100"/></svg>${ic('dodge')}</div><span>Dodge</span>${key('Space')}`);
+    this.dodge = h('div', 'pk-dodge', `<div class="dk"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="17" class="bg"/><circle cx="20" cy="20" r="17" class="fg" pathLength="100"/></svg>${ic('dodge')}</div><span>Dodge</span>${fixKey('Space', 'battle')}`);
     brow.prepend(this.dodge); show(this.dodge, false);
     this.dodgeRing = $(this.dodge, '.fg');
     show(this.movesEl, false);
@@ -450,7 +461,7 @@ export class UI {
   }
   _setFighter(f, m, alpha) {
     if (!m) return;
-    const id = m.uid || m.id;
+    const id = (m.uid || '') + m.id;
     const fresh = id !== f.id;
     if (fresh) { f.id = id; src(f.img, iconOf(m)); f.img.style.filter = hueCss(m); cssv(f.el, '--tc', tcol(typesOf(m)[0])); }
     txt(f.nm, nameOf(m)); txt(f.lv, m.level ?? '');
@@ -500,10 +511,10 @@ export class UI {
   _buildTitle() {
     this.title = h('div', 'pk-layer pk-title', `<div class="veil"></div>
       <div class="pk-logo">${logoSVG()}<div class="pk-sub"><i class="wing l"></i><div class="st"><span class="l1">Legends:</span><span class="l2">Skyreach</span></div><i class="wing r"></i></div></div>
-      <div class="pk-press"><span>Press <kbd class="pk-key">Enter</kbd></span></div>
+      <div class="pk-press"><span>Press ${fixKey('Enter', 'menu')}</span></div>
       <div class="pk-tmenu"></div>
-      <div class="pk-thelp" hidden><div class="pk-thelp-in"><header><h2>${ic('help')}Controls</h2><button class="pk-btn" data-act="closehelp">${key('Esc')}Back</button></header>${controlsHTML()}</div></div>
-      <div class="pk-tfoot">Fan-made project · Not affiliated with Nintendo, Game Freak or The Pokémon Company</div>`, this.el);
+      <div class="pk-thelp" hidden><div class="pk-thelp-in"><header><h2>${ic('help')}Controls</h2><button class="pk-btn" data-act="closehelp">${fixKey('Esc', 'menu')}Back</button></header>${controlsHTML()}</div></div>
+      <div class="pk-tfoot">A free, unofficial fan game made for fun and never for profit. Not affiliated with or endorsed by Nintendo, Creatures Inc., GAME FREAK or The Pokémon Company.<br>Pokémon and all related names are trademarks of their respective owners.</div>`, this.el);
     this.tmenu = $(this.title, '.pk-tmenu'); this.thelp = $(this.title, '.pk-thelp');
     show(this.title, false);
     this.title.addEventListener('click', e => {
@@ -570,7 +581,7 @@ export class UI {
       const s = this.slots[i], m = party[i];
       cls(s.el, 'empty', !m);
       if (!m) { s.id = null; continue; }
-      const id = m.uid || m.id, fresh = s.id !== id;
+      const id = (m.uid || '') + m.id, fresh = s.id !== id;
       if (fresh) { s.id = id; src(s.img, iconOf(m)); s.img.style.filter = hueCss(m); }
       txt(s.lv, m.level);
       const f = hpFrac(m);
@@ -670,13 +681,14 @@ export class UI {
     show(this.prompt, text);
     if (!text) return;
     if (this.promptTxt._t !== text) replay(this.prompt, 'pop');
-    txt(this.promptTxt, text); txt(this.promptKey, k || 'E');
+    txt(this.promptTxt, text);
+    const pk = INPUT.pad ? 'pad' + (padFor(k || 'E') || 'A') : k || 'E'; if (this.promptKey._k !== pk) { this.promptKey._k = pk; this.promptKey.outerHTML = INPUT.pad ? glyph(padFor(k || 'E') || 'A', 'big') : `<kbd class="pk-key big">${esc(k || 'E')}</kbd>`; this.promptKey = $(this.prompt, 'kbd'); this.promptKey._k = pk; }
   }
 
   setBattle(b) {
     const on = !!b;
     if (on !== this._battle) {
-      this._battle = on;
+      this._battle = on; if (INPUT.pad) this.el.querySelectorAll('.pk-fk[data-fk=G]').forEach(e => e.innerHTML = key('G', on ? 'battle' : 'world'));
       cls(this.el, 'in-battle', on);
       show(this.ally.el, on); show(this.movesEl, on); show(this.dodge, on);
       this._syncTop(); this._syncHints();
@@ -797,7 +809,7 @@ export class UI {
       if (M.kind !== kind) { M.kind = kind; attr(M.el, 'data-k', kind); M.g.innerHTML = ic(ICONS[kind] ? kind : 'pin'); }
       let deg = -wrap(num(m.angle) - hd) * 180 / Math.PI;
       const lim = COMPASS_SPAN / 2 - 4, out = Math.abs(deg) > lim;
-      const sticky = kind === 'boss' || kind === 'target';
+      const sticky = kind === 'boss' || kind === 'target' || kind === 'goal';
       show(M.el, !out || sticky);
       if (out && !sticky) continue;
       deg = clamp(deg, -lim, lim);
@@ -813,10 +825,30 @@ export class UI {
 
   _syncHints() {
     const k = this._battle ? 'battle' : this._mount ? (HINTS[this._mountMode] ? this._mountMode : HINTS[this._mount] ? this._mount : 'arcanine') : this._reticle === 'aim' ? 'aim' : 'explore';
-    if (k === this._hintK) return;
-    this._hintK = k;
+    const sig = k + (this._hintOff || '') + (this._deep ? 1 : 0); if (sig === this._hintK) return;
+    this._hintK = sig;
     this.hints.dataset.k = k;
-    this.hints.innerHTML = HINTS[k].map(([ks, l]) => `<span class="pk-hint">${ks.map(hintKey).join('')}<span>${l}</span></span>`).join('');
+    const ctx = k === 'battle' || k === 'fly' ? k : 'world'; let list = HINTS[k];
+    if (this._hintOff) list = list.filter(([ks]) => !this._hintOff.includes(ks[0]));
+    if (this._deep && k === 'battle') list = [...list.slice(0, 1), [['K'], 'Team-up'], ...list.slice(1)];
+    this.hints.innerHTML = list.map(([ks, l]) => `<span class="pk-hint">${ks.map(q => hintKey(q, ctx)).join('')}<span>${l}</span></span>`).join('');
+  }
+  setHintMode(deep, off) { if (deep !== this._deep || off !== this._hintOff) { this._deep = deep; this._hintOff = off; this._syncHints(); } }
+  // Redraw every prompt after switching between keyboard and controller.
+  refreshKeys() {
+    this._hintK = null; this._syncHints(); this.promptKey._k = null;
+    this.el.querySelectorAll('.pk-fk').forEach(e => e.innerHTML = key(e.dataset.fk, this._battle && e.dataset.ctx === 'world' ? 'battle' : e.dataset.ctx));
+    this.moves.forEach((M, i) => { const b = $(M.el, '.mk b'); b.textContent = INPUT.pad ? padName(padFor(String(i + 1), 'battle')) : i + 1; M.el.dataset.pad = INPUT.pad ? padFor(String(i + 1), 'battle') : ''; });
+    $(this.thelp, '.pk-controls').outerHTML = controlsHTML();
+    if (this._end) { const b = $(this.endEl, '.pk-btn'); if (b) b.innerHTML = key('Enter') + 'Continue'; }
+    if (this._open) this._render();
+  }
+  // Controller access to the filter and sort menus.
+  padFilter() {
+    if (!this._open || this._mode || this._ms.forceSwitch || !FILTERS[this._tab]) return;
+    const tab = this._tab, f = this._f[tab];
+    this._call('onFilter', { items: [...FILTERS[tab].map(([k, opts]) => ({ t: k === 'sort' ? 'Sort' : opts[0][1], right: (opts.find(o => o[0] === (f[k] || '')) || opts[0])[1], v: k, opts })), ...(filtering(f) ? [{ t: 'Clear filters', v: '' }] : [])],
+      apply: (k, v) => { if (!k) this._f[tab] = {}; else f[k] = v; this._refilter(); } });
   }
 
   /* ---------------------------------------------------------- transient */
@@ -829,10 +861,10 @@ export class UI {
 
   clearTransient() { clearTimeout(this._timers.banner); show(this.banner, false); [...this.toasts.children].forEach(e => this._dropToast(e)); this.pops.replaceChildren(); this.say(''); }
 
-  toast(text, { icon, kind } = {}) {
+  toast(text, { icon, kind, label: lab } = {}) {
     kind = kind || 'info';
     const glyph = { info: 'info', catch: 'ball', dex: 'dex', warn: 'warn', level: 'up' }[kind] || 'info';
-    const label = { catch: 'Caught', dex: 'Pokédex', warn: 'Warning', level: 'Level Up' }[kind];
+    const label = lab || { catch: 'Caught', dex: 'Pokédex', warn: 'Warning', level: 'Level Up' }[kind];
     const t = h('div', 'pk-toast k-' + kind, `<div class="ti">${icon ? `<img src="${esc(icon)}" alt="" class="${/\.png$/i.test(icon) ? 'px' : ''}">` : ic(glyph)}</div><div class="tt">${label ? `<small>${label}</small>` : ''}<span>${esc(text)}</span></div>`);
     this.toasts.prepend(t);
     const live = [...this.toasts.children].filter(e => !e._out);
@@ -1012,7 +1044,7 @@ export class UI {
 
   _buildMenu() {
     const m = this.menu = h('div', 'pk-layer pk-menu', `<div class="bg">${ic('ball', 'wm')}</div><div class="frame">
-      <header class="pk-mhead">${key('Q')}<nav class="pk-tabs">${TABS.map(([id, l, i]) => `<button class="pk-tab" data-tab="${id}"><span>${ic(i)}${l}</span></button>`).join('')}</nav>${key('R')}
+      <header class="pk-mhead">${fixKey('Q', 'menu')}<nav class="pk-tabs">${TABS.map(([id, l, i]) => `<button class="pk-tab" data-tab="${id}"><span>${ic(i)}${l}</span></button>`).join('')}</nav>${fixKey('R', 'menu')}
       <div class="pk-ptime">${ic('clock')}<span></span></div><button class="pk-close" data-close>${ic('cross')}</button></header>
       <main class="pk-mbody"></main><footer class="pk-mfoot"></footer></div>`, this.el);
     show(m, false);
@@ -1023,6 +1055,7 @@ export class UI {
       const t = e.target.closest('.pk-tab');
       if (t) return this._setTab(t.dataset.tab);
       if (e.target.closest('[data-close]')) return this._userClose();
+      const ev = e.target.closest('[data-evo]'); if (ev) { this._f.dex = {}; this._sfx('uiSelect'); this._focus('d:' + DEX_ORDER.indexOf(ev.dataset.evo), true); return; }
       const pin = e.target.closest('[data-pin]'); if (pin) return this._focus('m:' + pin.dataset.pin);
       if (e.target.closest('[data-clear]')) { this._f[this._tab] = {}; this._sfx('uiBack'); return this._refilter(); }
       const o = e.target.closest('[data-opt]');
@@ -1184,7 +1217,7 @@ export class UI {
   }
 
   _renderFoot() {
-    const H = (ks, l) => `<span class="pk-hint">${ks.map(key).join('')}<span>${l}</span></span>`;
+    const H = (ks, l) => `<span class="pk-hint">${INPUT.pad && ks.length > 1 && ks[0] !== 'Q' ? glyph('Dpad') : ks.map(k => key(k)).join('')}<span>${INPUT.pad && l === 'Search' ? 'Filter' : l}</span></span>`;
     let left = '', right = H(['W', 'A', 'S', 'D'], 'Move');
     const f = this._ms.forceSwitch;
     if (this._note) left = `<span class="note warn">${ic('warn')}${esc(this._note)}</span>`;
@@ -1301,6 +1334,7 @@ export class UI {
           const G = GOODS[mode.k]; if (!G.use(m)) return this._deny(`It won't have any effect on ${nameOf(m)}.`);
           if (this._call('onUse', mode.k, i) === false) return this._deny("Can't use that right now.");
           this._sfx('uiSelect');
+          if (!this._open) return;
           if (!(this._ms.x?.inv[mode.k] > 0) || !this._party().some(q => G.use(q))) { this._mode = null; this._fid = mode.from; }
         } else if (mode.kind === 'heal') {
           if (!this._canHeal(m)) return;
@@ -1362,6 +1396,7 @@ export class UI {
         return this._render();
       }
       if (v === 'cry') { this._call('onCry', m.id); return; }
+      if (v === 'evolve' || v === 'relearn') { if (this._ms.x?.inBattle) return this._deny("Can't do that during battle."); if (v === 'evolve' && m.hp <= 0) return this._deny(`${nameOf(m)} has fainted.`); this._sfx('uiSelect'); return this._call(v === 'evolve' ? 'onEvolve' : 'onRelearn', si); }
       if (v === 'deposit' || v === 'withdraw') {
         if (this._ms.x?.inBattle) return this._deny("Can't do that during battle.");
         if (v === 'deposit' && party.length < 2) return this._deny('You need at least one Pokémon in your party.');
@@ -1393,7 +1428,7 @@ export class UI {
         this._fid = 'p:' + t;
       } else if (GOODS[it.k]?.use) {
         const t = party.findIndex(m => GOODS[it.k].use(m));
-        if (t < 0) return this._deny(`None of your Pokémon need a ${it.name}.`);
+        if (t < 0) return this._deny(GOODS[it.k].stone ? `None of your party reacts to the ${it.name}.` : `None of your Pokémon need a ${it.name}.`);
         this._sfx('uiSelect');
         this._mode = { kind: 'use', k: it.k, from: id, msg: `Choose a Pokémon to use a ${it.name} on` };
         this._fid = 'p:' + t;
@@ -1407,8 +1442,9 @@ export class UI {
       if (this._ms.x?.inBattle) return this._deny("Can't travel during battle.");
       this._sfx('uiSelect'); return this._call('onTravel', p.id);
     }
+    if (g === 'q' && v.startsWith('side_')) { const q = this._ms.adv?.sides.find(q => q.id === v); return this._deny(q?.done ? 'That quest is already complete.' : 'Village quests are always shown on your HUD.'); }
     if (g === 'q') { const q = this._ms.x?.quests.find(q => q.id === v); if (!q || q.done) return this._deny('That objective is already complete.'); this._sfx('uiSelect'); return this._call('onTrack', v); }
-    if (g === 'mt') { const mt = this._ms.x?.mounts.find(q => q.id === v); if (!mt?.open) return this._deny(`Catch ${SPECIES[v].name} to ride it.`); this._sfx('uiSelect'); return this._call('onMount', v); }
+    if (g === 'mt') { const mt = this._ms.x?.mounts.find(q => q.id === v); if (!mt?.open) return this._deny(mt?.hint?.startsWith('Story') ? `Unlock ${SPECIES[v].name} in Chapter ${mt.hint.split(' ').pop()}, or catch one.` : `Catch ${SPECIES[v].name} to ride it.`); this._sfx('uiSelect'); return this._call('onMount', v); }
     if (g === 'go') return this._activate('p:' + this._psel.i);
     if (g === 'use') return this._activate('b:' + this._bsel);
     if (g === 's') return this._setActivate(v, mouse);
@@ -1502,15 +1538,18 @@ export class UI {
     const force = !!this._ms.forceSwitch, lock = force || this._mode;
     const pots = this._potions();
     const A = (id, icon, label, off) => `<button class="pk-btn${off ? ' off' : ''}" ${lock ? 'disabled' : `data-nav="act:${id}"`}>${icon}<span>${label}</span></button>`;
-    const inv = this._ms.x?.inv || {}; const extra = ['hyper', 'revive', 'candy'].filter(k => inv[k] > 0 && (k === 'candy' || GOODS[k].use(m)));
+    const inv = this._ms.x?.inv || {}; const extra = ['hyper', 'revive', 'candy', ...STONES.map(k => 'st_' + k), 'sitrus', 'oran'].filter(k => inv[k] > 0 && (k === 'candy' || GOODS[k].use(m)));
+    const G = this._ms.grow, evoTo = G && !box ? G.evo[i] : null; const evos = EVOS[m.id] || [];
+    const grow = G && !box ? (evoTo ? A('evolve', ic('up'), `Evolve into ${esc(SPECIES[evoTo].name)}`, m.hp <= 0).replace('pk-btn', 'pk-btn evo') : '') + A('relearn', ic('auto'), 'Relearn Moves') : '';
+    const evoHint = G && evos.length && !evoTo ? `<div class="pk-evohint">${ic('up')} Evolves ${evos.length > 2 ? 'with stones, or at ' + evoText(evos.find(e => e.lv)) : evos.map(e => (e.stone ? 'with a ' : 'at ') + evoText(e)).join(' or ')}</div>` : '';
     const acts = force ? `<button class="pk-btn primary${m.hp > 0 ? '' : ' off'}" data-nav="go" data-skip="1" data-nohover="1">${ic('ball')}<span>Go, ${esc(nameOf(m))}!</span></button>` : box ? (this._party().length < 6 ? A('withdraw', ic('plus'), 'Add to Party') : '') + A('toParty', ic('swap'), 'Swap into Party', !this._party().length) + A('cry', ic('sound'), 'Play Cry')
-      : A('lead', ic('star'), i === this._lead() ? 'In the Lead' : 'Make Lead', i === this._lead() || m.hp <= 0) + A('swap', ic('swap'), 'Swap', this._party().length < 2)
-        + A('heal', itemArt('potion'), `Potion <em>×${pots}</em>`, pots <= 0 || m.hp >= m.maxHp) + (this._ms.x ? A('deposit', ic('box'), 'To Box', this._party().length < 2) : '') + extra.map(k => A('use-' + k, itemArt(k), `${GOODS[k].name} <em>×${inv[k]}</em>`)).join('');
+      : (evoTo ? grow : '') + A('lead', ic('star'), i === this._lead() ? 'In the Lead' : 'Make Lead', i === this._lead() || m.hp <= 0) + A('swap', ic('swap'), 'Swap', this._party().length < 2)
+        + A('heal', itemArt('potion'), `Potion <em>×${pots}</em>`, pots <= 0 || m.hp >= m.maxHp) + (this._ms.x ? A('deposit', ic('box'), 'To Box', this._party().length < 2) : '') + extra.map(k => A('use-' + k, itemArt(k), `${GOODS[k].name} <em>×${inv[k]}</em>`)).join('') + (evoTo ? '' : grow);
     const statMax = Math.max(20, num(m.level, 1) * 2.6 + 8);
     const stat = (l, v, c) => `<div class="pk-stat"><span>${l}</span><div class="sb"><i style="width:${(clamp(v / statMax) * 100).toFixed(1)}%;background:${c}"></i></div><b>${Math.round(num(v))}</b></div>`;
     const moves = (m.moves || s.moves || []).map(moveOf).filter(Boolean).map(mv => `<div class="pk-mv" style="--tc:${tcol(mv.type)}">${tdot(mv.type)}<div class="mi"><b>${esc(mv.name)}</b><small>${esc(cap(mv.type))} · ${mvNote(mv) || KIND_NAMES[mv.kind] || ''}</small></div>
       <div class="mn"><small>Power</small><b>${mv.power || '—'}</b></div><div class="mn"><small>Cooldown</small><b>${mv.cd != null ? (+mv.cd).toFixed(1) + 's' : '—'}</b></div></div>`).join('');
-    return `<div class="pk-panel pk-detail" style="--tc:${tcol(ts[0])};--tc2:${tcol(ts[1] || ts[0])}">
+    return `<div class="pk-panel pk-detail${G ? ' grow' : ''}" style="--tc:${tcol(ts[0])};--tc2:${tcol(ts[1] || ts[0])}">
       <div class="hero">${ic('ball', 'wm')}<img class="art" src="${artOf(m)}"${hueAttr(m, true)} alt="" draggable="false">
         <div class="hd"><div class="no">${box ? 'In Box · ' : ''}${s.dex ? dexNo(s) : ''} ${rar(s)}</div><h2 class="${nameOf(m).length > 12 ? 'long' : ''}">${esc(nameOf(m))}</h2><div class="types">${pills(ts)}</div>
         <div class="biglv"><small>Lv.</small>${esc(m.level)}</div></div></div>
@@ -1518,7 +1557,7 @@ export class UI {
         <div class="gauges"><div class="g"><div class="gl"><span class="hpl">HP</span><b>${hpInt(m.hp)}<small> / ${hpInt(m.maxHp)}</small></b></div>${barHTML(f, 'big')}</div>
         <div class="g"><div class="gl"><span class="exl">EXP</span><span class="nx">${Math.ceil(need - ex)} to next level</span></div><div class="pk-exp"><i style="width:${(ex / need * 100).toFixed(1)}%"></i></div></div></div>
         <div class="pk-stats three">${stat('Attack', num(m.atk), '#f0803c')}${stat('Defense', num(m.def), '#e8b923')}${stat('Speed', num(m.spd), '#ef5f8f')}</div>
-        <div class="pk-mvs">${moves}</div>
+        <div class="pk-mvs">${moves}</div>${evoHint}
         ${acts ? `<div class="pk-acts">${acts}</div>` : ''}
       </div></div>`;
   }
@@ -1538,23 +1577,25 @@ export class UI {
     const tot = DEX_ORDER.length;
     const id = DEX_ORDER[this._dsel] || DEX_ORDER[0], s = SPECIES[id], d = this._dex(id);
     let det;
+    const line = evoLine(id), many = line.length > 3 || line.some((n, i) => i && n.d <= line[i - 1].d);
+    const evoHTML = line.length ? `<div class="pk-evo-line${many ? ' many' : ''}"><h4>Evolution</h4><div class="ch">${line.map(n => { const q = SPECIES[n.id], kn = this._dex(n.id).seen || n.id === id; return (n.e ? `<span class="ar">${esc(evoText(n.e))}</span>` : '') + `<span class="ev${n.id === id ? ' cur' : ''}${kn ? '' : ' unk'}" data-evo="${n.id}"><img src="${q.icon}" alt="" draggable="false">${kn ? esc(q.name) : '???'}${n.e ? `<small>${esc(evoText(n.e))}</small>` : ''}</span>`; }).join('')}</div></div>` : '';
     if (d.caught) {
       const max = 160;
       const col = v => (v < 50 ? '#f0643c' : v < 80 ? '#f5a623' : v < 100 ? '#e6c619' : v < 120 ? '#7cc63e' : '#22b8a0');
-      det = `<div class="pk-panel pk-ddetail caught" style="--tc:${tcol(s.types[0])};--tc2:${tcol(s.types[1] || s.types[0])}">
+      det = `<div class="pk-panel pk-ddetail caught${evoHTML ? ' hasevo' : ''}" style="--tc:${tcol(s.types[0])};--tc2:${tcol(s.types[1] || s.types[0])}">
         <div class="hero">${ic('ball', 'wm')}<div class="pk-dart"><img src="${s.art}" alt="" draggable="false"></div>
           <div class="hd"><div class="no">${dexNo(s)} ${rar(s)}</div><h2 class="${s.name.length > 10 ? 'long' : ''}">${esc(s.name)}</h2><div class="genus">${esc(s.genus)}</div><div class="types">${pills(s.types)}</div>
           <button class="pk-btn cry" data-nav="cry" data-skip="1" data-nohover="1">${ic('sound')}<span>Play Cry</span></button></div></div>
         <div class="dbody"><p class="flavor">${esc(s.flavor)}</p>
           <div class="facts"><div>${ic('height')}<span>Height</span><b>${num(s.height).toFixed(1)} m</b></div><div>${ic('weight')}<span>Weight</span><b>${num(s.weight).toFixed(1)} kg</b></div><div>${ic('ball')}<span>Caught</span><b>${d.count}</b></div>
           <div class="wide">${ic('pin')}<span>Habitat</span><b>${esc(s.habitat)}</b></div><div class="wide">${ic('eye')}<span>Behavior</span><b>${esc(BEHAVIORS[s.behavior] || '')}</b></div></div>
-          <div class="cols"><div><h4>Base Stats</h4><div class="pk-stats">${s.stats.map((v, k) => `<div class="pk-stat"><span>${STAT_NAMES[k]}</span><b>${v}</b><div class="sb"><i style="width:${(clamp(v / max) * 100).toFixed(1)}%;background:${col(v)}"></i></div></div>`).join('')}</div></div>
+          ${evoHTML}<div class="cols"><div><h4>Base Stats</h4><div class="pk-stats">${s.stats.map((v, k) => `<div class="pk-stat"><span>${STAT_NAMES[k]}</span><b>${v}</b><div class="sb"><i style="width:${(clamp(v / max) * 100).toFixed(1)}%;background:${col(v)}"></i></div></div>`).join('')}</div></div>
           <div><h4>Moves</h4><div class="dmv">${s.moves.map(moveOf).filter(Boolean).map(mv => `<div class="pk-chip" style="--tc:${tcol(mv.type)}">${tdot(mv.type)}<span>${esc(mv.name)}</span></div>`).join('')}</div></div></div></div></div>`;
     } else {
-      det = `<div class="pk-panel pk-ddetail ${d.seen ? 'seen' : 'unseen'}"><div class="hero">${ic('ball', 'wm')}<div class="pk-dart"><img src="${s.art}" alt="" draggable="false"></div>
+      det = `<div class="pk-panel pk-ddetail ${d.seen ? 'seen' : 'unseen'}${d.seen && evoHTML ? ' hasevo' : ''}"><div class="hero">${ic('ball', 'wm')}<div class="pk-dart"><img src="${s.art}" alt="" draggable="false"></div>
         <div class="hd"><div class="no">${dexNo(s)} ${rar(s)}</div><h2>${d.seen || this._f.dex.q ? esc(s.name) : '???'}</h2><div class="genus">${d.seen ? 'Seen in the wild' : 'Unknown Pokémon'}</div></div></div>
         <div class="dbody locked"><div class="facts"><div class="wide">${ic('pin')}<span>${d.seen ? 'Habitat' : 'Rumored habitat'}</span><b>${esc(s.habitat)}</b></div>${d.seen ? `<div class="wide">${ic('eye')}<span>Behavior</span><b>${esc(BEHAVIORS[s.behavior] || '')}</b></div>` : ''}</div>
-        <div class="lockmsg">${ic('ball')}<p>${d.seen ? `Catch ${esc(s.name)} to complete this Pokédex entry.` : 'You haven\'t encountered this Pokémon yet. Keep exploring Skyreach!'}</p></div></div></div>`;
+        ${d.seen ? evoHTML : ''}<div class="lockmsg">${ic('ball')}<p>${d.seen ? `Catch ${esc(s.name)} to complete this Pokédex entry.` : 'You haven\'t encountered this Pokémon yet. Keep exploring Skyreach!'}</p></div></div></div>`;
     }
     return `<div class="pk-dtab"><div class="left"><div class="pk-dprog"><div class="cnt">${ballSVG('poke')}<div><small>Caught</small><b>${caught}<em>/${tot}</em></b></div></div>
       <div class="meter"><div class="track"><i class="s" style="width:${seen / tot * 100}%"></i><i class="c" style="width:${caught / tot * 100}%"></i></div><div class="lg"><span><i class="c"></i>Caught ${caught}</span><span><i class="s"></i>Seen ${seen}</span></div></div></div>
@@ -1578,7 +1619,7 @@ export class UI {
     const it = items[this._bsel];
     let list = '', lastCat = '';
     items.forEach((t, i) => {
-      if (t.cat !== lastCat) { lastCat = t.cat; list += `<h3 class="pk-h3">${ic(t.cat === 'Medicine' ? 'plus' : t.cat === 'Treasures' ? 'star' : 'ball')}${t.cat}</h3>`; }
+      if (t.cat !== lastCat) { lastCat = t.cat; list += `<h3 class="pk-h3">${ic(t.cat === 'Medicine' ? 'plus' : t.cat === 'Treasures' || t.cat === 'Valuables' || t.cat === 'Key Items' ? 'star' : t.cat === 'Berries' ? 'grass' : t.cat === 'Evolution Stones' ? 'fairy' : 'ball')}${t.cat}</h3>`; }
       list += `<div class="pk-item${i === this._bsel ? ' sel' : ''}${t.n ? '' : ' none'}" ${mode ? '' : `data-nav="b:${i}"`}><span class="ia">${itemArt(t.k)}</span><span class="nm">${esc(t.name)}</span><b>×${t.n}</b></div>`;
     });
     let right;
@@ -1588,8 +1629,8 @@ export class UI {
       const use = itemKey(it.k) === 'potion' || !!GOODS[it.k]?.use;
       right = `<div class="pk-panel pk-idetail" data-k="${itemKey(it.k)}"><div class="hero">${ic('ball', 'wm')}<div class="big">${itemArt(it.k)}</div></div>
         <div class="dbody"><div class="no">${it.cat}</div><h2>${esc(it.name)}</h2><p>${esc(it.desc)}</p>
-        <div class="facts"><div><span>In bag</span><b>×${it.n}</b></div>${it.mul ? `<div><span>Catch rate</span><b>${it.mul > 100 ? 'Guaranteed' : '×' + it.mul}</b></div>` : ''}${it.k === 'shard' && this._ms.x ? `<div><span>Hidden in all</span><b>${this._ms.x.shards[1]}</b></div>` : ''}</div>
-        ${use ? `<button class="pk-btn primary${it.n ? '' : ' off'}" data-nav="use" data-skip="1" data-nohover="1">${key('Enter')}<span>Use</span></button>` : isBall(it.k) ? `<div class="tip">${key('G')} Cycle balls while exploring</div>` : ''}</div></div>`;
+        <div class="facts"><div><span>In bag</span><b>×${it.n}</b></div>${it.mul ? `<div><span>Catch rate</span><b>${it.mul > 100 ? 'Guaranteed' : '×' + it.mul}</b></div>` : ''}${GOODS[it.k]?.sell ? `<div><span>Sells for</span><b>₽${GOODS[it.k].sell}</b></div>` : ''}${it.k === 'shard' && this._ms.x ? `<div><span>Hidden in all</span><b>${this._ms.x.shards[1]}</b></div>` : ''}</div>
+        ${use ? `<button class="pk-btn primary${it.n ? '' : ' off'}" data-nav="use" data-skip="1" data-nohover="1">${key('Enter')}<span>Use</span></button>` : isBall(it.k) ? `<div class="tip">${key('G', 'world')} Cycle balls while exploring</div>` : ''}</div></div>`;
     }
     return `<div class="pk-btab"><div class="left pk-scroll">${list}</div><div class="right">${right}</div></div>`;
   }
@@ -1619,7 +1660,7 @@ export class UI {
     c.width = c.height = n;
     const g = c.getContext('2d');
     g.imageSmoothingQuality = 'high';
-    try { g.drawImage(s, 0, 0, n, n); } catch (e) { /* ignore unusable source */ }
+    try { g.drawImage(s, 0, 0, n, n); if (this._ms.map.overlay) g.drawImage(this._ms.map.overlay, 0, 0, n, n); } catch (e) { /* ignore unusable source */ }
   }
 
   /* ---------------------------------------------------------- journal tab */
@@ -1627,12 +1668,17 @@ export class UI {
     const X = this._ms.x; if (!X) return '<div class="pk-empty">Nothing in your journal yet.</div>';
     const qs = [...X.quests].sort((a, b) => a.done - b.done || b.tracked - a.tracked);
     const done = qs.filter(q => q.done).length;
-    const rows = qs.map(q => `<div class="pk-quest${q.done ? ' done' : ''}${q.tracked ? ' on' : ''}" data-nav="q:${q.id}"><div class="qi">${ic(q.done ? 'check' : 'target')}</div>
+    const rowOf = q => `<div class="pk-quest${q.done ? ' done' : ''}${q.tracked ? ' on' : ''}" data-nav="q:${q.id}"><div class="qi">${ic(q.done ? 'check' : 'target')}</div>
       <div class="qb"><div class="qt"><b>${esc(q.name)}</b>${q.tracked ? '<em>Tracking</em>' : ''}<span>${q.val}/${q.goal}</span></div><small>${esc(q.desc)}</small><div class="qbar"><i style="width:${(q.val / Math.max(1, q.goal) * 100).toFixed(1)}%"></i></div></div>
-      <div class="qr">${Object.entries(q.reward).map(([k, n]) => `<span title="${esc(itemInfo(k).name)}"><i>${itemArt(k)}</i>×${n}</span>`).join('')}</div></div>`).join('');
-    const grp = (k, l, hint) => `<h4>${l}<small>${hint}</small></h4><div class="pk-mounts">${X.mounts.filter(m => m.kind === k).map(m => `<div class="pk-mnt${m.sel ? ' on' : ''}${m.open ? '' : ' lock'}" data-nav="mt:${m.id}" title="${esc(SPECIES[m.id].name)}"><img src="${iconOf(m.id)}" alt="" draggable="false"><b>${esc(SPECIES[m.id].name)}</b><small>${m.open ? (m.sel ? 'Selected' : m.speed + ' m/s') : 'Catch to ride'}</small></div>`).join('')}</div>`;
-    return `<div class="pk-jtab"><div class="left"><h3 class="pk-h3">${ic('target')}Side Objectives <em>${done}/${qs.length}</em><small>${ic('star')} Star Shards ${X.shards[0]}/${X.shards[1]}</small></h3><div class="pk-quests pk-scroll">${rows}</div></div>
-      <div class="right"><h3 class="pk-h3">${ic('run')}Mounts <em>${X.mounts.filter(m => m.open).length}/${X.mounts.length}</em></h3><div class="pk-scroll pk-mlist">${grp('land', 'Land', 'E to ride')}${grp('fly', 'Flying', 'V to take off')}${grp('water', 'Water', 'E near water')}</div></div></div>`;
+      <div class="qr">${Object.entries(q.reward).map(([k, n]) => `<span title="${esc(itemInfo(k).name)}"><i>${itemArt(k)}</i>×${n}</span>`).join('')}</div></div>`;
+    const rows = qs.map(rowOf).join(''); const ADV = this._ms.adv;
+    const grp = (k, l, hint) => `<h4>${l}<small>${hint}</small></h4><div class="pk-mounts">${X.mounts.filter(m => m.kind === k).map(m => `<div class="pk-mnt${m.sel ? ' on' : ''}${m.open ? '' : ' lock'}" data-nav="mt:${m.id}" title="${esc(SPECIES[m.id].name)}"><img src="${iconOf(m.id)}" alt="" draggable="false"><b>${esc(SPECIES[m.id].name)}</b><small>${m.open ? (m.sel ? 'Selected' : m.speed + ' m/s') : m.hint || 'Catch to ride'}</small></div>`).join('')}</div>`;
+    const head = `<h3 class="pk-h3">${ic('target')}Side Objectives <em>${done}/${qs.length}</em><small>${ic('star')} Star Shards ${X.shards[0]}/${X.shards[1]}</small></h3>`;
+    const S = ADV?.story, sides = ADV ? [...ADV.sides].sort((a, b) => a.done - b.done) : [];
+    const story = S ? `<div class="pk-story"><small>${esc(S.head)}</small><h2>${esc(S.title)}</h2><p>${esc(S.text)}</p><div class="now">${ic('star')}<span>${esc(S.now)}</span></div><div class="steps">${Array.from({ length: S.n }, (_, i) => `<i class="${i < S.at ? 'on' : i === S.at ? 'cur' : ''}"></i>`).join('')}</div></div>` : '';
+    const body = S ? `${story}<div class="pk-quests pk-scroll"><h3 class="pk-h3">${ic('side')}Village Quests <em>${sides.filter(q => q.done).length}/${sides.length}</em><small>₽${ADV.cash.toLocaleString('en-US')}</small></h3>${sides.map(rowOf).join('') || '<div class="pk-empty">Look for villagers marked with a blue ! to find quests.</div>'}${head}${rows}</div>` : `${head}<div class="pk-quests pk-scroll">${rows}</div>`;
+    return `<div class="pk-jtab"><div class="left">${body}</div>
+      <div class="right"><h3 class="pk-h3">${ic('run')}Mounts <em>${X.mounts.filter(m => m.open).length}/${X.mounts.length}</em></h3><div class="pk-scroll pk-mlist">${grp('land', 'Land', keyLabel('E') + ' to ride')}${grp('fly', 'Flying', keyLabel('V') + ' to take off')}${grp('water', 'Water', keyLabel('E') + ' near water')}</div></div></div>`;
   }
 
   /* ---------------------------------------------------------- settings tab */
@@ -1644,7 +1690,7 @@ export class UI {
     const ti = this._tskip ?? 1;
     return `<div class="pk-stab"><div class="pk-panel pk-settings">
       ${row('muted', S.muted ? 'mute' : 'sound', 'Sound', 'Music, effects and Pokémon cries', seg([['false', 'On'], ['true', 'Muted']], !!S.muted))}
-      ${row('quality', 'fairy', 'Graphics Quality', 'Lower this for smoother performance', seg([['high', 'High'], ['medium', 'Medium']], S.quality))}
+      ${row('quality', 'fairy', 'Graphics Quality', 'Lower this for smoother performance', seg([['high', 'High'], ['medium', 'Medium'], ['low', 'Low']], S.quality))}
       ${row('sensitivity', 'eye', 'Camera Sensitivity', 'How quickly the camera turns', `<div class="pk-slider"><div class="tr"><i style="width:${pct}%"></i><b style="left:${pct}%"></b></div></div><span class="val">${sens.toFixed(2)}</span>`)}
       ${row('weather', weatherIcon(S.weather), 'Weather', 'Let the skies change, or hold one forecast', seg(WEATHERS.map(w => [w, cap(w), weatherIcon(w)]), S.weather))}
       ${row('timeSkip', 'clock', 'Time of Day', `Rest until a chosen hour · now ${fmtClock(this._time)}`, `<div class="pk-seg act">${TIMES.map(([l, , i], k) => `<span class="${k === ti ? 'pick' : ''}${this._tskipped === k ? ' on' : ''}" data-opt="${k}" data-tod="${k}">${ic(i)}${l}</span>`).join('')}</div>`)}
@@ -1672,7 +1718,7 @@ export class UI {
     if (k === 'quit') return;
     this._sfx('uiMove');
     if (k === 'muted') this._setting(k, !S.muted);
-    else if (k === 'quality') this._setting(k, cyc(['high', 'medium'], S.quality));
+    else if (k === 'quality') this._setting(k, cyc(['high', 'medium', 'low'], S.quality));
     else if (k === 'weather') this._setting(k, cyc(WEATHERS, S.weather));
     else if (k === 'sensitivity') this._setting(k, Math.round(clamp(num(S.sensitivity, 1) + d * 0.1, 0.3, 2) * 100) / 100);
     else if (k === 'timeSkip') { this._tskip = cyc([0, 1, 2, 3], this._tskip ?? 1); this._render(); }
@@ -1691,3 +1737,4 @@ export class UI {
 
   _r_help() { return `<div class="pk-htab">${controlsHTML()}</div>`; }
 }
+export const UIH = { ic, tdot, mvNote, itemArt };

@@ -5,6 +5,7 @@ import { beamFx, projectileFx, strikeFx, novaFx, meleeFx, palFor, sendOutFx } fr
 import { groundY } from './creature.js';
 import { L, ARENA_R } from './terrain.js';
 import { SPR, pal } from './vfx.js';
+import { Combat } from './combat.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const _a = V(), _b = V();
@@ -33,8 +34,9 @@ export class Battle {
     enemy.cds = [0.5, 1, 2, 3]; enemy.busy = 0.8; enemy.dmgMul = this.boss ? 0.85 : this.alpha ? 1.0 : enemy.legend ? 0.85 : 0.7;
     if (!this.boss) { enemy.flying = false; }
     this.hazards = [];
+    this.cx = game.deep && !game.demo ? new Combat(this) : null;
   }
-  setAlly(a) { this.ally = a; a.side = 'ally'; a.state = 'battle'; a.cds = [0, 0, 0, 0]; a.busy = 0.5; a.dmgMul = this.boss ? 0.065 * clamp(a.mon.level / 28, 0.45, 1.4) * (this.g.bossDmgMul || 1) : this.alpha ? 0.1 * clamp(a.mon.level / this.enemy.mon.level, 0.4, 1.5) : this.enemy.legend ? 0.6 : 1.25; }
+  setAlly(a) { this.ally = a; a.side = 'ally'; a.state = 'battle'; a.cds = [0, 0, 0, 0]; a.busy = 0.5; a.dmgMul = this.boss ? 0.065 * clamp(a.mon.level / 28, 0.45, 1.4) * (this.g.bossDmgMul || 1) : this.alpha ? 0.1 * clamp(a.mon.level / this.enemy.mon.level, 0.4, 1.5) : this.enemy.legend ? 0.6 : 1.25; this.cx?.onAlly(a); }
 
   // ---- status conditions ----
   inflict(c, s, force) {
@@ -77,6 +79,7 @@ export class Battle {
     const wind = isEnemy ? (m.kind === 'dash' ? 0.55 : 0.7) + (this.big ? 0.35 : 0) : (m.power >= 100 ? 0.4 : 0.22);
     att.yaw = Math.atan2(def.pos.x - att.pos.x, def.pos.z - att.pos.z);
     g.onMoveUsed(att, m);
+    this.cx?.onUse(att, def, m, wind, clamp(Math.max(0, att.distTo(def.pos) - def.radius - att.radius * 0.8) / 45, 0.12, 0.4) * (this.big && isEnemy ? 1.6 : 1));
     const target = def.pos.clone(); target.y = groundY(target.x, target.z);
     const valid = () => !this.over && att.alive && att.mon.hp > 0 && this.enemy.state !== 'caught';
     const hit = (frac = 1, at = null, rad = 0) => {
@@ -159,7 +162,7 @@ export class Battle {
       const tgt = isEnemy ? target : def.pos.clone();
       strikeFx(fx, m, tgt, delay, S, (frac, at) => { if (this.over) return; if (isEnemy) hit(frac, at || target, at ? 2.6 * S : rad); else hit(frac); });
       if (this.big && isEnemy && m.fx !== 'meteor') { // extra strikes around the arena
-        for (let k = 0; k < (this.alpha ? this.phase - 1 : this.phase); k++) { const sp = this.alpha ? 9 : 14; const p = k === 0 ? g.player.pos.clone() : target.clone().add(V(rr(-sp, sp), 0, rr(-sp, sp))); p.y = groundY(p.x, p.z); const dl = delay + 0.3 + k * 0.25; fx.telegraph(p, rad * 0.8, dl); strikeFx(fx, m, p, dl, S * 0.8, (frac) => hit(frac * 0.6, p, rad * 0.8)); }
+        for (let k = 0; k < (this.alpha ? this.phase - 1 : this.phase); k++) { const sp = this.alpha ? 9 : 14; const p = k === 0 ? g.player.pos.clone() : target.clone().add(V(rr(-sp, sp), 0, rr(-sp, sp))); p.y = groundY(p.x, p.z); const dl = delay + 0.3 + k * 0.25; fx.telegraph(p, rad * 0.8, dl); this.cx?.threat(dl, p, rad * 0.8); strikeFx(fx, m, p, dl, S * 0.8, (frac) => hit(frac * 0.6, p, rad * 0.8)); }
       }
     } else if (m.kind === 'nova') {
       att.busy = wind + 0.7; att.once(m.fx === 'quake' ? 'attack' : 'roar', { dur: wind + 0.8, start: 0.1 });
@@ -173,11 +176,13 @@ export class Battle {
 
   damage(att, def, m, frac) {
     if (def.mon.hp <= 0 || this.over || this.enemy.state === 'caught') return;
-    if (def.invuln > 0) { if (!def._dodged || this.t - def._dodged > 0.6) { def._dodged = this.t; this.g.popup(def, 'Dodged!', 'dodge'); } return; }
+    if (def.invuln > 0) { this.cx?.onEvaded(def); if (!def._dodged || this.t - def._dodged > 0.6) { def._dodged = this.t; this.g.popup(def, 'Dodged!', 'dodge'); } return; }
     const r = calcDamage(att, def, m); let dmg = Math.max(r.eff === 0 ? 0 : 1, Math.round(r.dmg * frac));
+    if (this.cx) dmg = this.cx.mod(att, def, m, dmg, frac);
     if (this.g.godMode && def.side === 'ally') dmg = Math.min(dmg, Math.max(0, def.mon.hp - Math.ceil(def.mon.maxHp * 0.35)));
     if (this.g.damageHook) dmg = this.g.damageHook(att, def, dmg);
     def.mon.hp = Math.max(0, def.mon.hp - dmg);
+    this.cx?.onHit(att, def, m, dmg, frac);
     const now = this.t; const fresh = !def._lastMsg || now - def._lastMsg > (frac < 1 ? 1.3 : 0.7) || frac === 1;
     def._acc = (def._acc || 0) + dmg;
     if (fresh || frac < 1 && ((def._k = ((def._k || 0) + 1) % 3) === 0 || def.mon.hp <= 0)) {
@@ -205,11 +210,11 @@ export class Battle {
     c.actor.once('faint', { hold: !c.actor.has('down'), cb: () => { if (c.actor.has('down')) c.actor.play('down', 0.1); } });
     if (c.actor.has('down')) c.actor.base = 'down';
     g.audio.cry(c.id, { rate: 0.8 }); g.audio.sfx('faint'); g.slowmo(this.big && c.side !== 'ally' || this.boss ? 2.5 : 0.9, 0.3);
-    g.ui.say(`${c.side === 'ally' ? '' : this.boss ? '' : 'The wild '}${c.mon.name} fainted!`, 2.2);
-    if (c.side === 'ally') g.after(1.8, () => g.onAllyFainted(this)); else { this.over = true; this.cleanup(); g.after(this.big ? 3 : 1.6, () => g.onEnemyFainted(this)); }
+    g.ui.say(`${c.side === 'ally' ? '' : this.boss ? '' : c.trainer ? `The opposing ` : 'The wild '}${c.mon.name} fainted!`, 2.2);
+    if (c.side === 'ally') g.after(1.8, () => g.onAllyFainted(this)); else { this.over = true; this.cleanup(); if (this.cx?.foeDown()) return; g.after(this.big ? 3 : 1.6, () => g.onEnemyFainted(this)); }
   }
   cleanup() { for (const p of this.projectiles) p.fx.kill(); this.projectiles.length = 0; }
-  end() { this.over = true; this.cleanup(); for (const c of [this.ally, this.enemy]) if (c) { c.lunge = null; c.beaming = false; c.busy = 0; c.status = null; c.thawT = 0; } }
+  end() { this.over = true; this.cleanup(); this.cx?.end(); for (const c of [this.ally, this.enemy]) if (c) { c.lunge = null; c.beaming = false; c.busy = 0; c.status = null; c.thawT = 0; } }
 
   dodge(dx, dz) {
     const a = this.ally; if (!a || a.mon.hp <= 0 || (a.dodgeCd || 0) > 0 || this.over) return false;
@@ -218,6 +223,7 @@ export class Battle {
     if (a.beaming || a.status === 'freeze') return false;
     a.lunge = null; a.dodgeV = dir.multiplyScalar(20); a.dodgeT = 0.3; a.invuln = 0.55; a.dodgeCd = 0.9; a.busy = Math.min(a.busy, 0.3); a.actor.stopOnce();
     this.g.vfx.trail(o => a.centerV(o), 'flying', 0.45, a.height * 0.4, 1.5); this.g.vfx.smoke(a.pos, 4, { size: 1, a: 0.3, color: 0xc8b898 });
+    this.cx?.onDodge();
     return true;
   }
 
@@ -237,7 +243,7 @@ export class Battle {
     this.t += dt; const g = this.g, a = this.ally, e = this.enemy, P = g.player;
     // projectiles
     for (let i = this.projectiles.length - 1; i >= 0; i--) {
-      const p = this.projectiles[i]; p.life -= dt; p.t += dt; const tgt = p.def.centerV(_b); const sp = p.vel.length();
+      const p = this.projectiles[i]; if (!p) continue; p.life -= dt; p.t += dt; const tgt = p.def.centerV(_b); const sp = p.vel.length();
       _a.subVectors(tgt, p.pos); const d = _a.length(); _a.normalize().multiplyScalar(sp);
       if (p.def.invuln <= 0 || p.att.side === 'ally') p.vel.lerp(_a, 1 - Math.exp(-p.home * dt * (p.t > 0.15 ? 1.5 : 0.3))).setLength(sp);
       p.pos.addScaledVector(p.vel, dt).addScaledVector(p.side, dt * Math.max(0, 1 - p.t * 3));
@@ -245,11 +251,13 @@ export class Battle {
       if (d < p.def.radius + 0.6 + sp * dt) { if (p.def.invuln > 0 && p.att.side !== 'ally') { if (!p.passed) { p.passed = true; this.damage(p.att, p.def, p.m, p.frac); } } else { this.damage(p.att, p.def, p.m, p.frac); done = true; } }
       else if (p.att.side !== 'ally' && Math.hypot(p.pos.x - P.pos.x, p.pos.z - P.pos.z) < 0.9 && Math.abs(p.pos.y - P.pos.y - 1) < 1.2) { g.hurtPlayer(p.m); done = true; }
       if (p.pos.y < groundY(p.pos.x, p.pos.z) || p.life <= 0) done = true;
-      if (done) { p.fx.kill(); this.projectiles.splice(i, 1); }
+      if (done) { p.fx.kill(); if (this.projectiles[i] === p) this.projectiles.splice(i, 1); }
     }
     if (!this.big && e.alt > 0) e.alt = Math.max(0, e.alt - dt * 15);
     this.updateFighter(e, a || P, dt);
     if (a) this.updateFighter(a, e, dt);
+    this.cx?.update(dt);
+    if (this.enemy !== e) return;
     if (this.over || e.mon.hp <= 0) { e.sync(dt); a?.sync(dt); return; }
     if (e.state === 'caught') { if (a) { a.play('battle'); a.sync(dt); } return; }
 
@@ -282,6 +290,7 @@ export class Battle {
     const tgt = a && a.mon.hp > 0 ? a : null;
     if (this.boss) this.bossAI(dt, tgt);
     else if (this.alpha) this.alphaAI(dt, tgt);
+    else if (tgt && this.cx) this.cx.ai(dt, tgt);
     else if (tgt) {
       const d = e.distTo(tgt.pos);
       if (e.busy <= 0) {
@@ -312,6 +321,7 @@ export class Battle {
     const e = this.enemy, g = this.g, A = this.alpha, fx = g.vfx; const frac = e.mon.hp / e.mon.maxHp;
     const ph = frac > 0.66 ? 1 : frac > 0.33 ? 2 : 3;
     if (ph > this.phase) { this.phase = ph; e.busy = 2.2; e.once('roar', { dur: 2.2 }); g.x.onAlphaPhase(this, ph); }
+    if (this.hold) return;
     e.alt = damp(e.alt, A.hover ? (e.lunge ? 0.3 : A.hover + Math.sin(this.t * 1.2) * 0.5) : 0, 3, dt);
     if (rand() < 0.5) { const r = e.radius + 1; fx.P(fx.add, e.pos, { ox: rr(-r, r), oy: rr(0, e.height), oz: rr(-r, r), vy: rr(2, 4), c0: pal(A.pal)[2], c1: pal(A.pal)[1], k: 3, s0: 0.6, s1: 0, life: 1.3, spr: SPR.glow }); }
     const P = g.player.pos;
@@ -325,7 +335,7 @@ export class Battle {
     }
     if (!tgt || g.passive) return;
     this.hazT = (this.hazT ?? 5) - dt;
-    if (this.hazT <= 0 && (this.phase >= 2 || this.t > 8)) { this.hazT = [0, 9, 6, 4.2][this.phase]; this.alphaHazard(tgt); }
+    if (this.hazT <= 0 && (this.phase >= 2 || this.t > 8)) { this.hazT = [0, 9, 6, 4.2][this.phase] * (this.cx?.mech ? 1.5 : 1); if (!this.cx?.mech || this.cx.mech.state === 'idle') this.alphaHazard(tgt); }
     if (e.busy > 0) return;
     this.aiT -= dt;
     if (this.aiT <= 0) {
@@ -338,7 +348,7 @@ export class Battle {
   alphaHazard(tgt) {
     const e = this.enemy, g = this.g, A = this.alpha, fx = g.vfx; const mv = MOVES[A.haz]; const n = this.phase + 1;
     const blast = (p, r, delay) => {
-      p = clampTo(groundP(p), A, A.r); p.y = groundY(p.x, p.z); fx.telegraph(p, r, delay);
+      p = clampTo(groundP(p), A, A.r); p.y = groundY(p.x, p.z); fx.telegraph(p, r, delay); this.cx?.threat(delay, p, r);
       g.after(delay, () => { if (this.over || e.state === 'caught') return;
         if (A.style === 'spikes') { fx.spikes(p, A.pal, 7, r * 0.8, 4.5, { glowK: 1.2, dur: 1.4 }); fx.decal(p, A.pal, r, 2); }
         else if (A.style === 'orb') { fx.shellFx(p.clone().setY(p.y + 1), A.pal, 0.5, r * 1.3, 0.5, 2); fx.ringFx(p, A.pal, r * 1.6, 0.6, 2); }
@@ -357,6 +367,7 @@ export class Battle {
     const e = this.enemy, g = this.g; const frac = e.mon.hp / e.mon.maxHp;
     const ph = frac > 0.66 ? 1 : frac > 0.33 ? 2 : 3;
     if (ph > this.phase) { this.phase = ph; this.roarT = 2.2; e.busy = 2.2; e.once('roar', { dur: 2.2 }); g.onBossPhase(ph); }
+    if (this.hold) return;
     this.orbitA = (this.orbitA ?? Math.atan2(e.pos.z - L.summit.z, e.pos.x - L.summit.x));
     if (!e.lunge) {
       if (e.busy <= 0) {
@@ -374,9 +385,9 @@ export class Battle {
     this.aiT -= dt;
     // ambient hazard rain in later phases
     this.hazT = (this.hazT ?? 4) - dt;
-    if (this.phase >= 2 && this.hazT <= 0) {
+    if (this.phase >= 2 && this.hazT <= 0 && (!this.cx?.mech || this.cx.mech.state === 'idle')) {
       this.hazT = this.phase === 3 ? 3.5 : 5;
-      for (let k = 0; k < 3; k++) { const p = (k === 0 ? g.player.pos : tgt.pos).clone().add(V(k ? rr(-8, 8) : 0, 0, k ? rr(-8, 8) : 0)); p.y = L.summit.y; g.vfx.telegraph(p, 4, 1.3, 'ascent');
+      for (let k = 0; k < 3; k++) { const p = (k === 0 ? g.player.pos : tgt.pos).clone().add(V(k ? rr(-8, 8) : 0, 0, k ? rr(-8, 8) : 0)); p.y = L.summit.y; g.vfx.telegraph(p, 4, 1.3, 'ascent'); this.cx?.threat(1.3, p, 4);
         g.after(1.3, () => { if (this.over || e.state === 'caught') return; g.vfx.pillar(p, 'ascent', 3.5, 40, 0.7, 2); g.vfx.impact(p.clone().setY(p.y + 1), 'ascent', 2, p); g.audio.sfx('explosion', { volume: 0.4 }); g.shake(0.2);
           if (this.ally && this.ally.distTo(p) < 4.5) this.damage(e, this.ally, MOVES.dragonPulse, 0.5); this.hitPlayerCheck(e, MOVES.dragonPulse, p, 4); }); }
     }

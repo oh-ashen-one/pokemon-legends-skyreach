@@ -5,6 +5,7 @@ import { Sky } from './sky.js';
 import { Post } from './post.js';
 import { Water } from './water.js';
 import { buildGrass, buildVegetation } from './foliage.js';
+import { presetFor } from './quality.js';
 
 export async function loadTextures() {
   const tl = new THREE.TextureLoader(); const out = {};
@@ -36,6 +37,7 @@ export class World {
     this.scene = new THREE.Scene(); this.fxScene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.25, 7000);
     this.post = new Post(r); this.quality = 'high'; this.dynScale = 1;
+    this.lodScale = 1; this.detail = null; // lodScale: multiplier for draw distances (1 high, 0.8 medium, 0.6 low)
     this.focus = new THREE.Vector3();
     U.uNoise.value = makeNoiseTexture(256);
     this.resize(); addEventListener('resize', () => this.resize());
@@ -54,19 +56,33 @@ export class World {
     this.grass = buildGrass(1); this.scene.add(this.grass);
     this.water = new Water(this.scene, this.sky); this.water.hideInReflection.push(this.grass);
     this.sky.update(0, this.focus);
+    if (this.pendingQ) { const q = this.pendingQ; this.pendingQ = null; this.setQuality(q); }
   }
   setQuality(q) {
-    this.quality = q; const hi = q === 'high';
+    const Q = presetFor(q);
+    this.quality = q; this.lodScale = Q.lodScale;
     this.dynScale = 1;
-    this.post.rays = hi; this.water.reflect = hi;
-    const s = hi ? 4096 : 2048; if (this.sky.sun.shadow.mapSize.x !== s) { this.sky.sun.shadow.mapSize.set(s, s); this.sky.sun.shadow.map?.dispose(); this.sky.sun.shadow.map = null; }
+    if (!this.water) { this.pendingQ = q; this.resize(); return; } // applied once build() finishes
+    this.post.rays = Q.rays; this.water.reflect = Q.reflect; this.post.setQuality(Q);
+    const s = Q.shadowMap; if (this.sky.sun.shadow.mapSize.x !== s) { this.sky.sun.shadow.mapSize.set(s, s); this.sky.sun.shadow.map?.dispose(); this.sky.sun.shadow.map = null; }
     this.resize();
+    if (Q.detail !== this.detail) {
+      const D = this.detail = Q.detail, cam = this.camera;
+      if (!D) this.scene.updateMatrixWorld(true);
+      this.sky.setDetail(D); this.water.setDetail(D);
+      this.terrain.userData.setDetail(D); this.veg.userData.setDetail(D, cam); this.grass.userData.setDetail(D);
+      // The settings menu pauses update(), so refresh culling right away.
+      cam.updateMatrixWorld();
+      this.terrain.userData.update(cam.position); this.veg.userData.update(cam.position, true); this.grass.userData.update(cam.position);
+      this.onDetail?.();
+      U.uShadowC.value.set(this.focus.x, this.focus.y, this.focus.z, this.sky.shadowR);
+    }
   }
   resize() {
-    const w = innerWidth, h = innerHeight; const hi = this.quality === 'high';
+    const w = innerWidth, h = innerHeight; const Q = presetFor(this.quality);
     // Cap the internal resolution near 1080p-1440p so high-DPI screens stay smooth.
-    const cap = Math.sqrt((hi ? 2.6e6 : 1.2e6) / Math.max(1, w * h));
-    this.pixelRatio = Math.max(0.5, Math.min(devicePixelRatio, hi ? 1.5 : 1, cap) * this.dynScale); this.renderer.setPixelRatio(this.pixelRatio); this.renderer.setSize(w, h, false);
+    const cap = Math.sqrt(Q.pixels / Math.max(1, w * h));
+    this.pixelRatio = Math.max(Q.minRatio, Math.min(devicePixelRatio, Q.maxRatio, cap) * this.dynScale); this.renderer.setPixelRatio(this.pixelRatio); this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h; this.camera.updateProjectionMatrix();
     const v = this.renderer.getDrawingBufferSize(new THREE.Vector2()); this.post.setSize(v.x, v.y);
     if (this.water) this.water.rt.setSize(v.x >> 1, v.y >> 1);
@@ -108,6 +124,13 @@ export class World {
   }
   render() {
     this.water.update(this.renderer, this.scene, this.camera);
+    if (this.detail) {
+      // Low: hidden creatures hold thousands of bones; skip their matrices. getWorldPosition() still resolves them on demand.
+      const ch = this.scene.children;
+      for (let i = 0; i < ch.length; i++) { const o = ch[i]; if (o.visible) { o.updateMatrixWorld(o._stale || undefined); o._stale = false; } else o._stale = true; }
+      this.scene.matrixWorldAutoUpdate = false; this.post.render(this.scene, this.fxScene, this.camera, this.sky); this.scene.matrixWorldAutoUpdate = true;
+      return;
+    }
     this.post.render(this.scene, this.fxScene, this.camera, this.sky);
   }
 }

@@ -101,5 +101,15 @@ export function buildBackdrop(tex, getHeight, HALF) {
     fLight: 'reflectedLight.indirectDiffuse *= gAO; reflectedLight.directDiffuse *= mix(0.75, 1.0, gAO);',
   });
   const m = new THREE.Mesh(g, mat); m.matrixAutoUpdate = false; m.name = 'backdrop';
+  // Low preset: a quarter of the triangles over the same vertices.
+  let liteG = null;
+  m.userData.setDetail = D => {
+    if (D && !liteG) {
+      const li = [], flip = idx[1] !== 1;
+      for (let k = 0; k < RINGS; k += 2) for (let s = 0; s < SEG; s += 2) { const a = k * W + s, b = a + 2, c = a + 2 * W, d = c + 2; if (flip) li.push(a, c, b, b, c, d); else li.push(a, b, c, b, d, c); }
+      liteG = new THREE.BufferGeometry(); for (const k in g.attributes) liteG.setAttribute(k, g.attributes[k]); liteG.setIndex(li);
+    }
+    m.geometry = D ? liteG : g;
+  };
   return m;
 }

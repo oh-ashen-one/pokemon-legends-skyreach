@@ -7,10 +7,11 @@ const only = process.env.ONLY?.split(',');
 const scenes = [
   ['Dense forest (Whisperwood)', 'forest'], ['Crowded spawns (30+ Pokémon)', 'crowd'], ['Mirror Lake', 'lake'], ['Thunderstorm', 'storm'],
   ['Boss fight (Rayquaza)', 'boss'], ['Alpha boss fight (Groudon)', 'groudon'], ['Mirefen Marsh', 'swamp'], ['Frostfang Heights', 'snow'], ['Sunspire Harbor', 'coast'], ['Flying over the region', 'fly'],
+  ['Crowded village (Sunspire Harbor)', 'village'], ['Trainer battle', 'trainer'], ['Final boss (Eternatus)', 'final'],
 ];
-fs.mkdirSync('artifacts/x2/bench', { recursive: true });
+fs.mkdirSync('artifacts/x3/bench', { recursive: true });
 await withBrowser(async ({ page, url, errors }) => {
-  await page.goto(url + '/?play=1&fixedres=1'); await waitReady(page, errors, 'window.ready && game.mode === "play"');
+  await page.goto(url + '/?play=1&fixedres=1&quality=' + (process.env.Q || 'high')); await waitReady(page, errors, 'window.ready && game.mode === "play"');
   const info = await page.evaluate(() => { const gl = game.world.renderer.getContext(); const e = gl.getExtension('WEBGL_debug_renderer_info'); return { gpu: e ? gl.getParameter(e.UNMASKED_RENDERER_WEBGL) : '', w: game.canvas.width, h: game.canvas.height, dyn: game.world.dynScale, q: game.world.quality }; });
   console.log(JSON.stringify(info));
   await page.evaluate(() => {
@@ -18,7 +19,7 @@ await withBrowser(async ({ page, url, errors }) => {
     window.drive = { on: false };
     const P = game.player, orig = P.update.bind(P);
     P.update = (dt, y) => { const D = window.drive; if (D.on && !game.battle && !game.cine) { D.t += dt; game.cam.yaw = D.yaw + Math.sin(D.t * 0.35) * 0.9; P.input = { x: 0, y: D.still ? 0 : 1, world: false, sprint: false }; } orig(dt, y); };
-    window.bot = setInterval(() => { const b = game.battle; if (!b || !game.ally) return; for (const i of [3, 1, 0, 2]) if (game.ally.cds[i] <= 0) { b.command(i); break; } if (b.enemy.mon.hp < b.enemy.mon.maxHp * 0.3) b.enemy.mon.hp = b.enemy.mon.maxHp * 0.6; }, 400);
+    window.bot = setInterval(() => { const b = game.battle; if (!b || !game.ally) return; for (const i of [3, 1, 0, 2]) if (game.ally.cds[i] <= 0) { b.command(i); break; } if (b.enemy.mon.hp < b.enemy.mon.maxHp * 0.3) b.enemy.mon.hp = b.enemy.mon.maxHp * 0.6; if (b.cx && game.bond >= 1) b.cx.teamUp(); }, 400);
   });
   const out = [];
   for (const [name, id] of scenes) {
@@ -44,10 +45,16 @@ await withBrowser(async ({ page, url, errors }) => {
       if (id === 'snow') await go(-480, -207, 0.95);
       if (id === 'coast') await go(30, 430, Math.PI);
       if (id === 'fly') { await X.jump('fly'); await dbg.load('salamence'); P.clearMount(); dbg.tp(-250, 250, -2.2); P.toggleMount('salamence'); P.takeoff = 0; P.pos.y += 40; D.yaw = -2.2; D.on = true; }
+      if (id === 'village') { // the busiest settlement, topped up with extra strolling villagers
+        await g.adv.jump('village'); g.adv.noAggro = true; g.timers = []; const A = g.adv, N = A.npcs[0].constructor, models = Object.keys(dbg.NPCS); await dbg.loadAll(models.map(m => '../npc/' + m));
+        for (let i = 0; i < 20; i++) { const a = g.cam.yaw + Math.PI + ((i % 7) - 3) * 0.22, r = 6 + i * 1.2; const p = A.freeNear(P.pos.x + Math.sin(a) * r, P.pos.z + Math.cos(a) * r), q = A.freeNear(p[0] + 5, p[1] + 3); A.addNpc(new N(A, { id: 'x' + i, name: 'Villager', model: models[i % models.length], at: 'harbor', role: 'folk', lines: [''] }, { p: [p[0], p[1], a], w: [q] })); }
+        D.yaw = g.cam.yaw; D.on = true; D.still = true; }
+      if (id === 'trainer') { await g.adv.jump('trainer'); g.timers = []; const n = g.adv.byId.t9; await g.adv.startTrainer(n, g.adv.team(n.def.team, 40)); g.bond = 0.9; }
+      if (id === 'final') { await g.adv.jump('eternatus'); X.startAlpha(g.adv.finalA); }
       for (const c of g.creatures) c.graceT = 999;
-      return { near: g.creatures.filter(c => c.distTo(P.pos) < 170).length };
+      return { near: g.creatures.filter(c => c.distTo(P.pos) < 170).length, ...(id === 'village' ? { people: 26 } : {}) };
     }, id);
-    if (id === 'boss' || id === 'groudon') { await page.waitForFunction('!!game.battle', null, { timeout: 15000 }); await page.evaluate(() => { const e = game.battle.enemy; e.mon.hp = e.mon.maxHp * 0.6; }); }
+    if (id === 'boss' || id === 'groudon' || id === 'final') { await page.waitForFunction('!!game.battle', null, { timeout: 15000 }); await page.evaluate(() => { const e = game.battle.enemy; e.mon.hp = e.mon.maxHp * 0.6; }); }
     await page.waitForTimeout(2500);
     const r = await page.evaluate(secs => new Promise(res => {
       const ts = []; let last = performance.now(); const t0 = last; const iv = setInterval(() => { for (const c of game.creatures) c.graceT = 999; }, 500);
@@ -55,10 +62,10 @@ await withBrowser(async ({ page, url, errors }) => {
         res({ avg: +(1000 * ts.length / tot).toFixed(1), low1: +(1000 / low).toFixed(1), worstMs: +s[0].toFixed(1), frames: ts.length, calls: game.world.post.stats?.calls, tris: game.world.post.stats?.tris ?? game.world.post.stats?.triangles, res: game.canvas.width + 'x' + game.canvas.height }); } };
       requestAnimationFrame(f);
     }), SECS);
-    await page.screenshot({ path: `artifacts/x2/bench/${id}.jpg`, quality: 80 });
+    await page.screenshot({ path: `artifacts/x3/bench/${id}.jpg`, quality: 80 });
     const row = { name, id, ...setup, ...r }; out.push(row); console.log(`${r.avg >= 30 ? 'PASS' : 'FAIL'}  ${name}: avg ${r.avg} fps, 1% low ${r.low1} fps`, JSON.stringify(row));
     if (r.avg < 30) process.exitCode = 1;
   }
-  if (!only) fs.writeFileSync('artifacts/x2/fps.json', JSON.stringify({ ...info, secs: SECS, date: new Date().toISOString(), scenes: out }, null, 1));
+  if (!only || process.env.SAVE) fs.writeFileSync('artifacts/x3/fps.json', JSON.stringify({ ...info, secs: SECS, date: new Date().toISOString(), scenes: out }, null, 1));
   if (errors.length) console.log('errors', errors.length);
 }, { width: 1920, height: 1080 });

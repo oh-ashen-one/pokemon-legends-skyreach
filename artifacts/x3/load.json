@@ -1,0 +1,38 @@
+{
+ "mb": 25.2,
+ "files": 162,
+ "top": [
+  [
+   "/assets/models/charizard.glb",
+   2303874
+  ],
+  [
+   "/assets/models/lucario.glb",
+   1737882
+  ],
+  [
+   "/assets/models/corviknight.glb",
+   1654074
+  ],
+  [
+   "/assets/game.js",
+   1602539
+  ],
+  [
+   "/assets/models/pikachu.glb",
+   1560478
+  ],
+  [
+   "/assets/models/rayquaza.glb",
+   1528726
+  ],
+  [
+   "/assets/audio/music/title.mp3",
+   1355194
+  ],
+  [
+   "/assets/models/charmander.glb",
+   1291654
+  ]
+ ]
+}

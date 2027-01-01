@@ -40,9 +40,10 @@ export default async ({ ev, shot, adv, page }) => {
 
   // dex
   await page.click('[data-tab=dex]'); await page.waitForTimeout(500);
-  check('dex has 115 entries', await n('.pk-dcell') === 115); check('dex scrolls', await scrollable('.pk-dgrid')); await shot('u5_dex');
+  // Updated for the campaign: 40 species were added to the original 115.
+  check('dex has 155 entries', await n('.pk-dcell') === 155); check('dex scrolls', await scrollable('.pk-dgrid')); await shot('u5_dex');
   await search('giratina'); check('dex search', await n('.pk-dcell') === 1); await shot('u6_dex_search', 300); await search('');
-  await page.selectOption('select[data-f=reg]', 'snow'); const snow = await n('.pk-dcell'); check('dex region filter', snow >= 8 && snow < 20, snow);
+  await page.selectOption('select[data-f=reg]', 'snow'); const snow = await n('.pk-dcell'); check('dex region filter', snow >= 8 && snow < 30, snow); // ceiling raised from 20: pre-evolutions now live in the snow too
   await page.selectOption('select[data-f=rar]', 'l'); check('dex rarity filter', await n('.pk-dcell') === 2);
   await page.click('[data-clear]'); await page.selectOption('select[data-f=st]', 'caught'); check('dex caught filter', await n('.pk-dcell') === await ev('game.caughtCount'));
   await page.click('[data-clear]'); await page.selectOption('select[data-f=time]', 'n'); await page.selectOption('select[data-f=type]', 'ghost'); await shot('u7_dex_filter', 300); await page.click('[data-clear]');

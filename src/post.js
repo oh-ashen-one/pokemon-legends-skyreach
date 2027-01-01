@@ -12,11 +12,82 @@ float linZ(float d){ float z = d * 2.0 - 1.0; return 2.0 * uNF.x * uNF.y / (uNF.
 float softFade(float dist){ float s = linZ(texture2D(tDepth, gl_FragCoord.xy / uRes).x); float f = linZ(gl_FragCoord.z); return clamp((s - f) / dist, 0.0, 1.0); }
 `;
 
+// 'Distortion world' look, compiled into a separate variant of the final pass so the idle path costs nothing.
+const DISTORT_GLSL = `
+      uniform float uDistort, uDT; uniform sampler2D tNoise;
+      float dKeep = 0.0; // glowing teal gameplay beacons pass through untouched
+      float dEdge(vec2 uv){ return length((uv - 0.5) * vec2(1.0, 1.08)) * 1.414; }
+      vec2 dWarp(vec2 uv){
+        float k = uDistort, e = dEdge(uv), amt = k * mix(0.3, 1.0, smoothstep(0.2, 0.95, e));
+        vec2 p = (uv - 0.5) * vec2(uAspect, 1.0); float r = length(p);
+        // slow breathing swirl
+        float a = (sin(uDT * 0.7) * 0.14 + 0.08) * smoothstep(0.2, 1.1, r) * k;
+        float ca = cos(a), sa = sin(a); p = mat2(ca, sa, -sa, ca) * p;
+        vec2 n = textureLod(tNoise, uv * 0.35 + vec2(uDT * 0.021, -uDT * 0.017), 2.0).rg - 0.5;
+        vec2 w = vec2(sin(uv.y * 10.0 + uDT * 1.9 + n.x * 5.0), sin(uv.x * 8.0 - uDT * 1.5 + n.y * 5.0));
+        w += 0.4 * vec2(sin(uv.y * 25.0 - uDT * 3.1), sin(uv.x * 21.0 + uDT * 2.6));
+        p += (w * 0.02 + n * 0.05) * amt;
+        p += p / max(r, 1e-3) * sin(r * 14.0 - uDT * 2.4) * 0.01 * amt;
+        p *= 1.0 - 0.05 * k; // slight zoom hides the borders
+        vec2 o = p / vec2(uAspect, 1.0) + 0.5;
+        return 1.0 - abs(1.0 - abs(o)); // mirror anything past the edge
+      }
+      vec3 dHue(vec3 c, float a){ const vec3 ax = vec3(0.57735); float ca = cos(a), sa = sin(a); return c * ca + cross(ax, c) * sa + ax * dot(ax, c) * (1.0 - ca); }
+      vec3 dGrade(vec3 c, vec2 uv){
+        float k = uDistort, e = dEdge(uv);
+        vec2 n = textureLod(tNoise, uv * vec2(0.45, 0.28) + vec2(-uDT * 0.015, uDT * 0.02), 1.0).rg;
+        float flow = smoothstep(0.35, 0.65, n.x + 0.12 * sin(uDT * 0.5 + uv.y * 3.0));
+        vec3 s = sqrt(max(c, 0.0)); // work in a perceptual space
+        const vec3 W = vec3(0.299, 0.587, 0.114);
+        float l = dot(s, W);
+        // rotate hues (green -> teal/blue, blue -> violet), keeping brightness
+        vec3 h = max(dHue(s, 1.7 + flow * 1.2), 0.0);
+        h *= clamp((l + 0.05) / (dot(h, W) + 0.05), 0.6, 1.6);
+        // violet shadows, teal highlights
+        float t = clamp(l + (flow - 0.5) * 0.45, 0.0, 1.0);
+        vec3 duo = mix(vec3(0.10, 0.03, 0.20), vec3(0.50, 0.24, 0.78), smoothstep(0.0, 0.5, t));
+        duo = mix(duo, vec3(0.30, 0.92, 0.88), smoothstep(0.4, 0.95, t));
+        duo *= clamp((l + 0.05) / (dot(duo, W) + 0.05), 0.7, 1.3);
+        vec3 g = mix(h, duo, 0.6) * 0.9;
+        float mid = smoothstep(0.15, 0.75, e);
+        vec3 o = mix(s, g, k * mix(0.45, 0.85, mid));
+        // partial inversion creeping in from the edges
+        vec2 b = abs(uv - 0.5) * 2.0; float box = mix(max(b.x, b.y), length(b) * 0.85, 0.5);
+        float wisp = textureLod(tNoise, uv * vec2(0.9, 0.5) + vec2(uDT * 0.02, -uDT * 0.03), 1.0).r;
+        float inv = smoothstep(0.74, 1.1, box + (wisp - 0.5) * 0.5 + (n.y - 0.5) * 0.25) * k;
+        vec3 iv = smoothstep(0.15, 0.85, 1.0 - clamp(o, 0.0, 1.0)) * vec3(0.78, 0.6, 1.0) + vec3(0.07, 0.02, 0.13);
+        o = mix(o, iv, inv * 0.7);
+        o = mix(o, s, dKeep);
+        o = clamp(o, 0.0, 1.0);
+        return o * o;
+      }
+`;
+function distortSource(src) {
+  return src.replace('void main(){', DISTORT_GLSL + 'void main(){')
+    .replace('vec2 uv = vUv;', 'vec2 uv = dWarp(vUv);')
+    .replace('c += texture2D(tBloom, uv).rgb * uBloom;', `{ vec2 o = (uv - 0.5) * 0.022 * uDistort * smoothstep(0.25, 1.0, dEdge(vUv));
+          dKeep = smoothstep(0.55, 0.8, 1.0 - c.r / max(c.g, 1e-3)) * smoothstep(0.35, 0.5, c.b / max(c.g, 1e-3)) * smoothstep(1.05, 0.85, c.b / max(c.g, 1e-3)) * smoothstep(0.5, 1.2, c.g);
+          c.r = mix(c.r, texture2D(tSrc, uv + o).r, 0.8 * (1.0 - dKeep)); c.b = mix(c.b, texture2D(tSrc, uv - o).b, 0.8 * (1.0 - dKeep)); }
+        c += texture2D(tBloom, uv).rgb * uBloom;`)
+    .replace('vec2 q = vUv - 0.5;', 'c = dGrade(c, vUv);\n        vec2 q = vUv - 0.5;');
+}
+// Low preset: analytic stand-in for the volumetric light shafts, folded into the composite pass.
+function liteCompSource(src) {
+  return src.replace('if (uRayOn > 0.5) {', `if (uRay > 0.01) {
+          float g = 0.6; float ph = min((1.0 - g*g) / pow(max(1.0 + g*g - 2.0*g*mu, 1e-3), 1.5) * 0.08, 1.0);
+          float amt = 0.7 * min(len, 120.0) / 120.0;
+          col += uRayCol * amt * (ph + uIso) * uRay * (sky ? 0.5 : 1.0);
+        }
+        if (uRayOn > 0.5) {`);
+}
+
 export class Post {
   constructor(renderer) {
     this.r = renderer;
-    this.fx = { flash: 0, flashCol: new THREE.Color(1, 1, 1), aberr: 0, shock: 0, shockC: new THREE.Vector2(0.5, 0.5), shockR: 0, radial: 0, desat: 0, impact: 0, vignette: 0.35, tint: new THREE.Color(1, 1, 1), sat: 1.2 };
-    const rt = (o = {}) => new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false, ...o });
+    this.fx = { flash: 0, flashCol: new THREE.Color(1, 1, 1), aberr: 0, shock: 0, shockC: new THREE.Vector2(0.5, 0.5), shockR: 0, radial: 0, desat: 0, impact: 0, vignette: 0.35, tint: new THREE.Color(1, 1, 1), sat: 1.2, distort: 0 };
+    // GPUs that cannot render to half float would show a black screen; fall back to 8-bit targets.
+    this.hdr = renderer.extensions.has('EXT_color_buffer_float') || renderer.extensions.has('EXT_color_buffer_half_float');
+    const rt = (o = {}) => new THREE.WebGLRenderTarget(4, 4, { type: this.hdr ? THREE.HalfFloatType : THREE.UnsignedByteType, depthBuffer: false, ...o });
     this.sceneRT = rt({ depthBuffer: true, samples: 4 });
     this.sceneRT.depthTexture = new THREE.DepthTexture(4, 4, THREE.UnsignedIntType);
     this.volRT = rt(); this.volRT2 = rt(); this.aoRT = rt(); this.aoRT2 = rt();
@@ -151,7 +222,16 @@ export class Post {
         gl_FragColor = vec4(c, 1.0);
       }`, { tSrc: { value: this.compRT.texture }, tBloom: { value: this.ups[0].texture }, uExp: { value: 1 }, uFade: { value: 0 }, uBloom: { value: 0.06 }, uVig: { value: 0.35 }, uSat: { value: 1.1 }, uFlash: { value: 0 }, uAb: { value: 0 }, uShock: { value: 0 }, uShockR: { value: 0 }, uRadial: { value: 0 }, uDesat: { value: 0 }, uImpact: { value: 0 }, uAspect: { value: 1.7 }, uTime: { value: 0 }, uFlashCol: { value: this.fx.flashCol }, uTint: { value: this.fx.tint }, uShockC: { value: this.fx.shockC } });
     this.quad = new FullScreenQuad(this.final);
-    this.rays = true; this.frame = 0;
+    this.rays = true; this.frame = 0; this.bloomLevels = 6; this.lite = false;
+    this.dU = { uDistort: { value: 0 }, uDT: { value: 0 }, tNoise: U.uNoise };
+  }
+  setQuality({ msaa = 4, bloom = 6, lite = false } = {}) {
+    if (this.sceneRT.samples !== msaa) { this.sceneRT.dispose(); this.sceneRT.samples = msaa; }
+    this.bloomLevels = bloom; this.lite = lite;
+    // a shorter chain sums fewer levels, so scale up to keep a similar glow
+    this.final.uniforms.uBloom.value = 0.06 * (bloom < 6 ? 1.4 : 1);
+    this.final.uniforms.tBloom.value = this.ups[lite ? 1 : 0].texture;
+    if (lite) this.compLite ||= mat(liteCompSource(this.comp.fragmentShader), this.comp.uniforms, { depthTest: true, depthWrite: true, depthFunc: THREE.AlwaysDepth });
   }
   setSize(w, h) {
     this.w = w; this.h = h;
@@ -172,7 +252,7 @@ export class Post {
     DEPTH_U.uNF.value.set(camera.near, camera.far);
     const cu = this.comp.uniforms;
     const sm = sky.sun.shadow.map;
-    const raysOn = this.rays && sm && sm.depthTexture && cu.uRay.value > 0.01;
+    const raysOn = this.rays && this.hdr && sm && sm.depthTexture && cu.uRay.value > 0.01;
     cu.uRayOn.value = raysOn ? 1 : 0;
     if (raysOn) {
       const vu = this.vol.uniforms; vu.tShadow.value = sm.depthTexture; vu.uShadowM.value.copy(sky.sun.shadow.matrix); vu.uHasShadow.value = 1; vu.uFrame.value = this.frame % 16;
@@ -180,21 +260,24 @@ export class Post {
       this.blur.uniforms.tSrc.value = this.volRT.texture; this.blur.uniforms.uDir.value.set(1.5 / this.volRT.width, 0); this.pass(this.blur, this.volRT2);
       this.blur.uniforms.tSrc.value = this.volRT2.texture; this.blur.uniforms.uDir.value.set(0, 1.5 / this.volRT.height); this.pass(this.blur, this.volRT);
     }
-    cu.uAO.value = this.rays ? 0.65 : 0;
-    if (this.rays) {
+    cu.uAO.value = this.rays && this.hdr ? 0.65 : 0;
+    if (this.rays && this.hdr) {
       this.ao.uniforms.uProj.value.copy(camera.projectionMatrix); this.ao.uniforms.uInvProj.value.copy(camera.projectionMatrixInverse);
       this.pass(this.ao, this.aoRT);
       this.blur.uniforms.tSrc.value = this.aoRT.texture; this.blur.uniforms.uDir.value.set(1.2 / this.aoRT.width, 0); this.pass(this.blur, this.aoRT2);
       this.blur.uniforms.tSrc.value = this.aoRT2.texture; this.blur.uniforms.uDir.value.set(0, 1.2 / this.aoRT.height); this.pass(this.blur, this.aoRT);
     }
-    this.pass(this.comp, this.compRT);
+    this.pass(this.lite ? this.compLite : this.comp, this.compRT);
     if (fxScene) { r.shadowMap.autoUpdate = false; r.setRenderTarget(this.compRT); r.render(fxScene, camera); r.shadowMap.autoUpdate = true; }
-    let src = this.compRT;
-    for (let i = 0; i < 6; i++) { const u = this.down.uniforms; u.tSrc.value = src.texture; u.uPx.value.set(1 / src.width, 1 / src.height); u.uFirst.value = i === 0 ? 1 : 0; this.pass(this.down, this.mips[i]); src = this.mips[i]; }
-    for (let i = 4; i >= 0; i--) { const u = this.up.uniforms; u.tSrc.value = src.texture; u.tBase.value = this.mips[i].texture; u.uPx.value.set(1 / src.width, 1 / src.height); this.pass(this.up, this.ups[i]); src = this.ups[i]; }
+    let src = this.compRT; const nb = this.bloomLevels, b0 = this.lite ? 1 : 0; // lite bloom starts at quarter resolution
+    for (let i = b0; i < nb + b0; i++) { const u = this.down.uniforms; u.tSrc.value = src.texture; u.uPx.value.set((i === b0 && b0 ? 2 : 1) / src.width, (i === b0 && b0 ? 2 : 1) / src.height); u.uFirst.value = i === b0 ? 1 : 0; this.pass(this.down, this.mips[i]); src = this.mips[i]; }
+    for (let i = nb + b0 - 2; i >= b0; i--) { const u = this.up.uniforms; u.tSrc.value = src.texture; u.tBase.value = this.mips[i].texture; u.uPx.value.set(1 / src.width, 1 / src.height); this.pass(this.up, this.ups[i]); src = this.ups[i]; }
     const f = this.final.uniforms, x = this.fx;
     f.uExp.value = sky.exposure; f.uFade.value = x.fade || 0; f.uVig.value = x.vignette; f.uSat.value = x.sat; f.uFlash.value = x.flash; f.uAb.value = x.aberr; f.uShock.value = x.shock; f.uShockR.value = x.shockR; f.uRadial.value = x.radial; f.uDesat.value = x.desat; f.uImpact.value = x.impact; f.uTime.value = (this.frame % 60) * 0.1;
-    this.pass(this.final, null);
+    if (x.distort > 0.001) {
+      this.dU.uDistort.value = Math.min(1, x.distort); this.dU.uDT.value = U.uTime.value % 3600;
+      this.pass(this.finalD ||= mat(distortSource(this.final.fragmentShader), { ...this.final.uniforms, ...this.dU }), null);
+    } else this.pass(this.final, null);
     r.autoClear = true;
     this.stats = { calls, tris, totalCalls: r.info.render.calls };
   }

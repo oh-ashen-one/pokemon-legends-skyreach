@@ -6,15 +6,29 @@
 <title>Pokémon Legends: Skyreach</title>
 <link rel="icon" href="assets/img/poke-ball.png">
 <link rel="stylesheet" href="assets/game.css">
-<style>html,body{margin:0;height:100%;overflow:hidden;background:#0b1020}#game{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none}#err{position:fixed;inset:auto 0 0 0;padding:16px;color:#fff;background:#a00;font:14px sans-serif;display:none;z-index:99999}</style>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#0b1020}#game{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none}#gate{position:fixed;inset:0;display:none;place-items:center;align-content:center;gap:14px;padding:32px;text-align:center;color:#fff;background:radial-gradient(circle at 50% 30%,#27407a,#0b1020 70%);font:16px/1.5 system-ui,sans-serif;z-index:100000}#gate img{width:64px;height:64px;image-rendering:pixelated}#gate h1{margin:0;font-size:26px}#gate p{margin:0;max-width:420px;color:#c9d4ee}#gate button{margin-top:10px;padding:10px 20px;border:0;border-radius:20px;background:#ffd23a;color:#14213f;font-weight:700;font-size:15px}
+#err{position:fixed;inset:auto 0 0 0;padding:16px;color:#fff;background:#a00;font:14px sans-serif;display:none;z-index:99999}</style>
 </head>
 <body>
 <canvas id="game" tabindex="0"></canvas>
 <div id="ui"></div>
 <div id="err"></div>
+<div id="gate"><img src="assets/img/poke-ball.png" alt=""><h1></h1><p></p></div>
 <script>
 if (location.protocol === 'file:') { const e = document.getElementById('err'); e.style.display = 'block'; e.textContent = 'Please run this through a local server: ./start.sh  (or: python3 -m http.server 8765) and open http://localhost:8765'; }
 </script>
-<script src="assets/game.js"></script>
+<script>
+(function () {
+  var gate = document.getElementById('gate');
+  function show(t, m, more) { gate.style.display = 'grid'; gate.querySelector('h1').textContent = t; gate.querySelector('p').textContent = m; window.gated = t; if (more) { var b = document.createElement('button'); b.textContent = 'Try anyway'; b.onclick = function () { location.search = (location.search ? location.search + '&' : '?') + 'force=1'; }; gate.appendChild(b); } }
+  var ua = navigator.userAgent, small = Math.min(screen.width, screen.height) < 600;
+  var phone = /iPhone|iPod|Android.*Mobile|Windows Phone|Mobi/i.test(ua) && (small || /iPhone|iPod|Android.*Mobile/i.test(ua));
+  var gl = null; try { gl = document.createElement('canvas').getContext('webgl2'); } catch (e) {}
+  if (phone && !/[?&]force=1/.test(location.search)) return show('Best played on a computer', 'Pokémon Legends: Skyreach is a big open world built for a desktop or laptop with a keyboard and mouse or a controller. Open this link on a computer to play.', true);
+  if (!gl) return show('WebGL 2 is not available', 'This game needs WebGL 2 to draw its 3D world. Try the latest Chrome, Firefox, Edge or Safari, and make sure hardware acceleration is turned on in your browser settings.');
+  var ext = gl.getExtension('WEBGL_lose_context'); if (ext) ext.loseContext();
+  document.write('<script src="assets/game.js"><\/script>');
+})();
+</script>
 </body>
 </html>

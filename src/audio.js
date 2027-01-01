@@ -1,6 +1,8 @@
 // Game audio: music, jingles, cries, sound effects and ambience on one WebAudio graph.
 // Assets live in assets/audio/ and are produced by tools/build_audio.py.
 
+import MUSIC3 from './music3.json';
+
 const BASE = 'assets/audio/';
 
 // [loopStart, loopEnd] in seconds. Written by tools/build_audio.py.
@@ -18,7 +20,8 @@ const AMB_LOOPS = /*@AMB_LOOPS*/{
   rain: [0.5, 25.5],
 }/*@end*/;
 
-const JINGLES = ['caught', 'victory'];
+Object.assign(MUSIC_LOOPS, MUSIC3.loops);
+const JINGLES = ['caught', 'victory', ...MUSIC3.jingles];
 const CRIES = ['pikachu', 'snorlax', 'charizard', 'magikarp', 'gengar', 'arcanine', 'lapras', 'rayquaza',
   'bulbasaur', 'charmander', 'squirtle', 'eevee', 'lucario', 'psyduck', 'garchomp'];
 const MOVES = ['electric', 'fire', 'water', 'grass', 'ice', 'psychic', 'ghost', 'fighting', 'dragon', 'rock',
@@ -69,7 +72,8 @@ const MIX = { master: 0.9, music: 0.5, jingle: 0.62, sfx: 0.8, cry: 0.62, amb: 0
 const AMB_GAIN = { wind: 0.7, birds: 0.8, crickets: 0.6, rain: 0.9 };
 const DUCK = 0.12;          // music level while a jingle plays
 const MAX_VOICES = 28;
-const RESUME = new Set(['explore', 'night']); // overworld themes pick up where they left off
+const RESUME = new Set(['explore', 'night', 'snow', 'volcano', 'swamp', 'canyon', 'coast', 'grave', 'village']);
+const QUICK = new Set(['battle', 'boss', 'trainer', 'rival', 'alpha', 'final']); // overworld themes pick up where they left off
 const JITTER = new Set(['step', 'splash', 'hit', 'hitWeak', 'hitSuper', 'ballDrop', 'wobble', ...MOVES]);
 
 const has = (o, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k);
@@ -314,11 +318,15 @@ export class GameAudio {
       if (name === this._want) return;
       this._want = name; this._fade = fade;
       if (!this.ctx) return;
+      // Between overworld themes, hold the old track until the new one is ready so the two truly crossfade.
+      if (name && this._track && RESUME.has(name) && RESUME.has(this._track.name) && !this._bufs.has(`music/${name}.mp3`)) { this._load(`music/${name}.mp3`).then(() => { if (this._want === name) { this._stopMusic(fade); this._startMusic(name, fade); } }); return; }
       this._stopMusic(fade);
       if (name) this._startMusic(name, fade);
     } catch (e) {}
   }
 
+  get track() { return this._want; }
+  hasMusic(n) { return has(MUSIC_LOOPS, n) || JINGLES.includes(n); }
   _startMusic(name, fade) {
     const path = `music/${name}.mp3`;
     this._load(path).then(buf => {
@@ -331,7 +339,7 @@ export class GameAudio {
         s.connect(g); g.connect(this._duck);
         const off = RESUME.has(name) && this._pos[name] ? this._pos[name] : 0;
         // battle themes should hit immediately
-        const fin = Math.max(0.01, (name === 'battle' || name === 'boss') ? Math.min(fade, 0.25) : fade);
+        const fin = Math.max(0.01, QUICK.has(name) ? Math.min(fade, 0.25) : fade);
         g.gain.setValueAtTime(0, t);
         g.gain.linearRampToValueAtTime(1, t + fin);
         s.start(t, off);

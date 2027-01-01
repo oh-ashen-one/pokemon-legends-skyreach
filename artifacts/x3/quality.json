@@ -1,0 +1,384 @@
+{
+ "date": "2027-01-01T17:49:04.128Z",
+ "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M3 Ultra, Unspecified Version)",
+ "timerQuery": true,
+ "width": 1920,
+ "height": 1080,
+ "bundle": "work/x3/gfx/b/main.js",
+ "frames": 24,
+ "rounds": 5,
+ "required": 0.5,
+ "pass": true,
+ "scenes": [
+  {
+   "id": "forest",
+   "name": "Dense forest",
+   "at": [
+    -215,
+    112,
+    1
+   ],
+   "presets": {
+    "high": {
+     "tris": 3087392,
+     "calls": 365,
+     "res": "1920x1080",
+     "msaa": 4,
+     "shadowMap": 4096,
+     "lodScale": 1,
+     "frameMs": 3.93,
+     "cpuMs": 3.68,
+     "gpuMs": 3.77
+    },
+    "medium": {
+     "tris": 3087392,
+     "calls": 365,
+     "res": "1460x821",
+     "msaa": 4,
+     "shadowMap": 2048,
+     "lodScale": 0.8,
+     "frameMs": 3.81,
+     "cpuMs": 3.52,
+     "gpuMs": 1.73
+    },
+    "low": {
+     "tris": 598725,
+     "calls": 297,
+     "res": "1154x649",
+     "msaa": 0,
+     "shadowMap": 1024,
+     "lodScale": 0.6,
+     "frameMs": 1.95,
+     "cpuMs": 1.86,
+     "gpuMs": 0.99
+    }
+   },
+   "reduction": {
+    "tris": 0.806,
+    "time": 0.737,
+    "metric": "gpuMs",
+    "frame": 0.504,
+    "gpu": 0.737
+   },
+   "pass": true
+  },
+  {
+   "id": "meadow",
+   "name": "Meadow start",
+   "at": [
+    -8,
+    242,
+    0
+   ],
+   "presets": {
+    "high": {
+     "tris": 2652779,
+     "calls": 431,
+     "res": "1920x1080",
+     "msaa": 4,
+     "shadowMap": 4096,
+     "lodScale": 1,
+     "frameMs": 4.9,
+     "cpuMs": 4.29,
+     "gpuMs": 3.74
+    },
+    "medium": {
+     "tris": 2652779,
+     "calls": 431,
+     "res": "1460x821",
+     "msaa": 4,
+     "shadowMap": 2048,
+     "lodScale": 0.8,
+     "frameMs": 3.07,
+     "cpuMs": 2.89,
+     "gpuMs": 1.99
+    },
+    "low": {
+     "tris": 561194,
+     "calls": 348,
+     "res": "1154x649",
+     "msaa": 0,
+     "shadowMap": 1024,
+     "lodScale": 0.6,
+     "frameMs": 1.92,
+     "cpuMs": 1.74,
+     "gpuMs": 0.97
+    }
+   },
+   "reduction": {
+    "tris": 0.788,
+    "time": 0.741,
+    "metric": "gpuMs",
+    "frame": 0.608,
+    "gpu": 0.741
+   },
+   "pass": true
+  },
+  {
+   "id": "lake",
+   "name": "Mirror Lake",
+   "at": [
+    120,
+    125,
+    -1.57
+   ],
+   "presets": {
+    "high": {
+     "tris": 2251182,
+     "calls": 276,
+     "res": "1920x1080",
+     "msaa": 4,
+     "shadowMap": 4096,
+     "lodScale": 1,
+     "frameMs": 4.34,
+     "cpuMs": 4.07,
+     "gpuMs": 4.33
+    },
+    "medium": {
+     "tris": 2251182,
+     "calls": 276,
+     "res": "1460x821",
+     "msaa": 4,
+     "shadowMap": 2048,
+     "lodScale": 0.8,
+     "frameMs": 2.25,
+     "cpuMs": 2.1,
+     "gpuMs": 1.73
+    },
+    "low": {
+     "tris": 444558,
+     "calls": 192,
+     "res": "1154x649",
+     "msaa": 0,
+     "shadowMap": 1024,
+     "lodScale": 0.6,
+     "frameMs": 1.19,
+     "cpuMs": 0.97,
+     "gpuMs": 0.93
+    }
+   },
+   "reduction": {
+    "tris": 0.803,
+    "time": 0.785,
+    "metric": "gpuMs",
+    "frame": 0.726,
+    "gpu": 0.785
+   },
+   "pass": true
+  },
+  {
+   "id": "swamp",
+   "name": "Mirefen Marsh",
+   "at": [
+    -470,
+    452,
+    1
+   ],
+   "presets": {
+    "high": {
+     "tris": 2383548,
+     "calls": 213,
+     "res": "1920x1080",
+     "msaa": 4,
+     "shadowMap": 4096,
+     "lodScale": 1,
+     "frameMs": 4.26,
+     "cpuMs": 4.08,
+     "gpuMs": 4.96
+    },
+    "medium": {
+     "tris": 2383548,
+     "calls": 213,
+     "res": "1460x821",
+     "msaa": 4,
+     "shadowMap": 2048,
+     "lodScale": 0.8,
+     "frameMs": 2.36,
+     "cpuMs": 2.21,
+     "gpuMs": 1.97
+    },
+    "low": {
+     "tris": 424386,
+     "calls": 171,
+     "res": "1154x649",
+     "msaa": 0,
+     "shadowMap": 1024,
+     "lodScale": 0.6,
+     "frameMs": 1.04,
+     "cpuMs": 0.75,
+     "gpuMs": 0.89
+    }
+   },
+   "reduction": {
+    "tris": 0.822,
+    "time": 0.821,
+    "metric": "gpuMs",
+    "frame": 0.756,
+    "gpu": 0.821
+   },
+   "pass": true
+  },
+  {
+   "id": "coast",
+   "name": "Sunspire coast",
+   "at": [
+    30,
+    430,
+    3.14
+   ],
+   "presets": {
+    "high": {
+     "tris": 2298170,
+     "calls": 336,
+     "res": "1920x1080",
+     "msaa": 4,
+     "shadowMap": 4096,
+     "lodScale": 1,
+     "frameMs": 3.52,
+     "cpuMs": 3.32,
+     "gpuMs": 3.06
+    },
+    "medium": {
+     "tris": 2298170,
+     "calls": 336,
+     "res": "1460x821",
+     "msaa": 4,
+     "shadowMap": 2048,
+     "lodScale": 0.8,
+     "frameMs": 2.54,
+     "cpuMs": 2.41,
+     "gpuMs": 1.58
+    },
+    "low": {
+     "tris": 492916,
+     "calls": 289,
+     "res": "1154x649",
+     "msaa": 0,
+     "shadowMap": 1024,
+     "lodScale": 0.6,
+     "frameMs": 1.25,
+     "cpuMs": 1.12,
+     "gpuMs": 0.87
+    }
+   },
+   "reduction": {
+    "tris": 0.786,
+    "time": 0.716,
+    "metric": "gpuMs",
+    "frame": 0.645,
+    "gpu": 0.716
+   },
+   "pass": true
+  },
+  {
+   "id": "snow",
+   "name": "Frostfang Heights",
+   "at": [
+    -480,
+    -207,
+    -2.2
+   ],
+   "presets": {
+    "high": {
+     "tris": 2366422,
+     "calls": 529,
+     "res": "1920x1080",
+     "msaa": 4,
+     "shadowMap": 4096,
+     "lodScale": 1,
+     "frameMs": 3.47,
+     "cpuMs": 3.25,
+     "gpuMs": 3.09
+    },
+    "medium": {
+     "tris": 2366422,
+     "calls": 529,
+     "res": "1460x821",
+     "msaa": 4,
+     "shadowMap": 2048,
+     "lodScale": 0.8,
+     "frameMs": 3.17,
+     "cpuMs": 3,
+     "gpuMs": 1.88
+    },
+    "low": {
+     "tris": 580487,
+     "calls": 370,
+     "res": "1154x649",
+     "msaa": 0,
+     "shadowMap": 1024,
+     "lodScale": 0.6,
+     "frameMs": 1.64,
+     "cpuMs": 1.44,
+     "gpuMs": 1.02
+    }
+   },
+   "reduction": {
+    "tris": 0.755,
+    "time": 0.67,
+    "metric": "gpuMs",
+    "frame": 0.527,
+    "gpu": 0.67
+   },
+   "pass": true
+  }
+ ],
+ "switching": [
+  {
+   "from": "high",
+   "to": "low",
+   "diff": 0,
+   "tris": true,
+   "lodScale": 0.6
+  },
+  {
+   "from": "low",
+   "to": "high",
+   "diff": 0.065,
+   "tris": true,
+   "lodScale": 1
+  },
+  {
+   "from": "high",
+   "to": "medium",
+   "diff": 0.075,
+   "tris": true,
+   "lodScale": 0.8
+  },
+  {
+   "from": "medium",
+   "to": "low",
+   "diff": 0,
+   "tris": true,
+   "lodScale": 0.6
+  },
+  {
+   "from": "low",
+   "to": "medium",
+   "diff": 0.075,
+   "tris": true,
+   "lodScale": 0.8
+  },
+  {
+   "from": "medium",
+   "to": "high",
+   "diff": 0.065,
+   "tris": true,
+   "lodScale": 1
+  }
+ ],
+ "distort": {
+  "high": {
+   "def": 0,
+   "on": 38.02,
+   "half": 26.46,
+   "off": 0
+  },
+  "low": {
+   "def": 0,
+   "on": 37.5,
+   "half": 25.87,
+   "off": 0
+  }
+ }
+}

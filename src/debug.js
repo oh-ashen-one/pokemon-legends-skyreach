@@ -4,15 +4,16 @@ import { L, getHeight, ascentPath } from './terrain.js';
 import { groundY } from './creature.js';
 import { loadModel, loadModels, MODELS, Actor } from './models.js';
 import * as DATA from './data.js'; import * as TER from './terrain.js'; import * as X from './expansion.js'; import { MOUNTS } from './player.js';
+import * as ADV from './adventure.js'; import * as STORY from './story.js'; import * as GROW from './growth.js'; import * as CX from './combat.js'; import * as MECH from './bossmech.js'; import * as Q from './quality.js'; import * as IN from './input.js'; import * as UTIL from './util.js'; import { nearCollider, collide } from './foliage.js'; import SPOTS from './spots.json'; import NPCS from './npcs.json'; import MUSIC3 from './music3.json';
 
 // Test & inspection hooks (used by the automated playtests in tools/).
 export function installDebug(g) {
   const D = window.dbg = {
-    L, g, ascent: ascentPath, load: loadModel, loadAll: loadModels, MODELS, Actor, DATA, TER, X, MOUNTS,
+    L, g, ADV, STORY, GROW, CX, MECH, Q, IN, UTIL, nearCollider, collide, SPOTS, NPCS, MUSIC3, ascent: ascentPath, load: loadModel, loadAll: loadModels, MODELS, Actor, DATA, TER, X, MOUNTS,
     noWild() { g.x.clear(); g.x.enabled = false; for (const c of [...g.creatures]) if (c.wild2) g.removeCreature(c); },
     advance(sec, fps = 30, render = true) { g.manual = true; const n = Math.round(sec * fps); for (let i = 0; i < n; i++) g.step(1 / fps, 1 / fps); if (render) g.world.render(); },
     resume() { g.manual = false; g.last = performance.now(); },
-    tp(x, z, yaw = 0) { g.player.place(x, z, yaw + Math.PI); g.cam.yaw = yaw; g.snapCam = true; if (g.ally) { g.ally.pos.set(x + 1.5, 0, z); g.ally.sync(0); } g.world.forestAmt = undefined; },
+    tp(x, z, yaw = 0) { g.player.place(x, z, yaw + Math.PI); g.adv.safe = [x, z]; g.cam.yaw = yaw; g.snapCam = true; if (g.ally) { g.ally.pos.set(x + 1.5, 0, z); g.ally.sync(0); } g.world.forestAmt = undefined; },
     time(h) { g.skipTo(h); },
     weather(w) { g.world.sky.auto = false; g.world.sky.setWeather(w, true); },
     freeze() { g.world.sky.speed = 0; g.world.sky.auto = false; },

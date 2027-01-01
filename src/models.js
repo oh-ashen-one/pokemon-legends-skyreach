@@ -6,7 +6,7 @@ import { patch, U, canvasTex } from './util.js';
 
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 export const MODELS = {};
-const LOOPS = new Set(['idle', 'battle', 'walk', 'run', 'sleep', 'eat', 'beam', 'down', 'fly', 'flyFast', 'hover', 'hoverBattle', 'flyBeam', 'swim', 'swimIdle', 'rideIdle', 'rideMove', 'crouch', 'sit', 'sit2', 'sit3', 'aim', 'look', 'sad', 'happy', 'flop', 'leap']);
+const LOOPS = new Set(['idle', 'battle', 'walk', 'run', 'sleep', 'eat', 'beam', 'down', 'fly', 'flyFast', 'hover', 'hoverBattle', 'flyBeam', 'swim', 'swimIdle', 'rideIdle', 'rideMove', 'crouch', 'sit', 'sit2', 'sit3', 'aim', 'look', 'sad', 'happy', 'flop', 'leap', 'talk', 'wave', 'think', 'angry', 'surprised', 'lose', 'laugh', 'idle2']);
 
 const pending = {};
 export let modelBase = 'assets/models/';

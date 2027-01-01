@@ -376,7 +376,7 @@ float farShadow(vec3 p, float v){ float d = length(p - uShadowC.xyz); return mix
 export function buildTerrainMesh(tex) {
   const group = new THREE.Group();
   const mat = new THREE.MeshStandardMaterial({ roughness: 0.95, metalness: 0 });
-  patch(mat, 'terrain', {
+  const P0 = {
     uniforms: { tGrass: { value: tex.grass }, tDirt: { value: tex.dirt }, tCrag: { value: tex.crag }, tCrag2: { value: tex.crag2 }, tSand: { value: tex.sand }, tDirtN: { value: tex.dirt_n }, tGrassN: { value: tex.grass_n } },
     vHead: 'varying vec3 vWN;', vBegin: 'vWN = normal;',
     fHead: `${TERRAIN_GLSL}${GRASS_COL_GLSL}${CLOUD_SHADOW}${TLIGHT_GLSL}
@@ -515,7 +515,20 @@ export function buildTerrainMesh(tex) {
       reflectedLight.directSpecular *= gSun;
       reflectedLight.indirectDiffuse *= gAO * (1.0 + rockM * 0.25); reflectedLight.indirectSpecular *= gAO;
       if (vWPos.y < 0.0) { float c = texture2D(uNoise, vWPos.xz*0.15 + uTime*0.03).b * texture2D(uNoise, vWPos.xz*0.11 - uTime*0.025).b; reflectedLight.directDiffuse += uSunCol * c * 0.3 * smoothstep(-8.0, -0.5, vWPos.y); }`,
-  });
+  };
+  patch(mat, 'terrain', P0);
+  // Low preset: same look with fewer texture fetches (two-plane crag, no ground normal maps).
+  let liteMat = null;
+  const getLite = () => liteMat ||= patch(new THREE.MeshStandardMaterial({ roughness: 0.95, metalness: 0 }), 'terrainL', { ...P0,
+    fHead: P0.fHead.replace(/vec4 crag\([\s\S]*?\n      \}/, `vec4 crag(sampler2D t, vec3 p, vec3 bw, float s){
+        bool sx = bw.x > bw.z; float ws = max(bw.x, bw.z), k = bw.y / (bw.y + ws);
+        vec3 a = texture2D(t, (sx ? p.zy : p.xy) * s).rgb, b = texture2D(t, p.xz * s).rgb;
+        vec2 na = a.xy * 2.0 - 1.0, nb = b.xy * 2.0 - 1.0;
+        return vec4((sx ? vec3(0.0, na.y, na.x) : vec3(na.x, na.y, 0.0)) * (1.0 - k) + vec3(nb.x, 0.0, nb.y) * k, mix(a.z, b.z, k) - 0.5);
+      }`),
+    fColor: P0.fColor.replace('vec3 dn = mix(texture2D(tGrassN, P.xz * 0.23).xyz, texture2D(tDirtN, P.xz * 0.3).xyz, pathM) * 2.0 - 1.0;', 'vec3 dn = vec3(0.0);')
+      .replace('vec3 d2 = texture2D(tDirt, P.xz * 0.071).rgb;', 'vec3 d2 = d1;')
+      .replace('gSun = farShadow(P, tl.b);', 'gSun = tl.b;') });
 
   const CH = 10, per = N / CH;
   const nrmAt = (i, j) => {
@@ -544,11 +557,21 @@ export function buildTerrainMesh(tex) {
   for (let cj = 0; cj < CH; cj++) for (let ci = 0; ci < CH; ci++) {
     const hi = build(ci, cj, 1), lo = build(ci, cj, 4);
     const mesh = new THREE.Mesh(hi, mat); mesh.receiveShadow = true; mesh.castShadow = true; mesh.matrixAutoUpdate = false;
-    group.add(mesh); chunks.push({ mesh, hi, lo, c: new THREE.Vector3((ci + 0.5) * per * CELL - HALF, 0, (cj + 0.5) * per * CELL - HALF) });
+    group.add(mesh); chunks.push({ mesh, hi, lo, ci, cj, c: new THREE.Vector3((ci + 0.5) * per * CELL - HALF, 0, (cj + 0.5) * per * CELL - HALF) });
   }
   // distant mountain ring
-  group.add(buildBackdrop(tex, getHeight, HALF));
-  group.userData.update = (cam) => { for (const c of chunks) { const d = Math.hypot(c.c.x - cam.x, c.c.z - cam.z); c.mesh.geometry = d < 520 ? c.hi : c.lo; c.mesh.castShadow = d < 300; } };
+  const backdrop = buildBackdrop(tex, getHeight, HALF); group.add(backdrop);
+  let D = null; const half = per * CELL / 2;
+  group.userData.setDetail = d => { D = d; const m = D ? getLite() : mat; for (const c of chunks) c.mesh.material = m; backdrop.userData.setDetail(D); };
+  group.userData.update = (cam) => {
+    if (D) { // measured from the chunk edge: full detail underfoot, half detail nearby, quarter beyond
+      for (const c of chunks) {
+        const d = Math.hypot(Math.max(0, Math.abs(c.c.x - cam.x) - half), Math.max(0, Math.abs(c.c.z - cam.z) - half));
+        c.mesh.geometry = d < D.terrainNear ? c.hi : d < D.terrainMid ? (c.mid ||= build(c.ci, c.cj, 2)) : c.lo; c.mesh.castShadow = D.terrainShadow && d < 60;
+      }
+      return;
+    }
+    for (const c of chunks) { const d = Math.hypot(c.c.x - cam.x, c.c.z - cam.z); c.mesh.geometry = d < 520 ? c.hi : c.lo; c.mesh.castShadow = d < 300; } };
   return group;
 }
 

@@ -1,0 +1,481 @@
+{
+ "url": "local",
+ "date": "2027-01-01T18:06:46.828Z",
+ "results": [
+  {
+   "browser": "chromium",
+   "checks": [
+    {
+     "name": "WebGL2 available",
+     "ok": true,
+     "info": {
+      "mode": "headless",
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M3 Ultra, Unspecified Version)",
+      "maxTex": 16384,
+      "units": 16,
+      "floatRT": true
+     }
+    },
+    {
+     "name": "game loads",
+     "ok": true,
+     "info": {
+      "loadMs": 3590
+     }
+    },
+    {
+     "name": "title screen",
+     "ok": true
+    },
+    {
+     "name": "title canvas not black",
+     "ok": true,
+     "info": {
+      "w": 1280,
+      "h": 720,
+      "mean": 126.9,
+      "sd": 30.4,
+      "lit": 1,
+      "colors": 215,
+      "ok": true
+     }
+    },
+    {
+     "name": "title menu opens",
+     "ok": true
+    },
+    {
+     "name": "new game starts",
+     "ok": true
+    },
+    {
+     "name": "player walks",
+     "ok": true,
+     "info": {
+      "moved": 4.1
+     }
+    },
+    {
+     "name": "play canvas not black",
+     "ok": true,
+     "info": {
+      "w": 1280,
+      "h": 720,
+      "mean": 109.2,
+      "sd": 34.1,
+      "lit": 0.999,
+      "colors": 351,
+      "ok": true
+     }
+    },
+    {
+     "name": "Tab opens menu",
+     "ok": true
+    },
+    {
+     "name": "menu closes",
+     "ok": true
+    },
+    {
+     "name": "canvas ok after quality switch",
+     "ok": true,
+     "info": {
+      "w": 1280,
+      "h": 720,
+      "mean": 109.2,
+      "sd": 34.2,
+      "lit": 0.999,
+      "colors": 363,
+      "ok": true
+     }
+    },
+    {
+     "name": "dialogue opens",
+     "ok": true
+    },
+    {
+     "name": "campaign scenes and boss mechanics render",
+     "ok": true,
+     "info": [
+      true,
+      true,
+      true,
+      true
+     ]
+    },
+    {
+     "name": "boss canvas not black",
+     "ok": true,
+     "info": {
+      "w": 1280,
+      "h": 720,
+      "mean": 114.8,
+      "sd": 62,
+      "lit": 1,
+      "colors": 314,
+      "ok": true
+     }
+    },
+    {
+     "name": "no page errors",
+     "ok": true
+    },
+    {
+     "name": "no shader errors",
+     "ok": true
+    },
+    {
+     "name": "no console errors",
+     "ok": true
+    }
+   ],
+   "pageErrors": [],
+   "shaderErrors": [],
+   "consoleErrors": [],
+   "warnings": [],
+   "httpErrors": [],
+   "attempts": [
+    {
+     "mode": "headless",
+     "ok": true
+    }
+   ],
+   "mode": "headless",
+   "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M3 Ultra, Unspecified Version)",
+   "version": "161.0.8219.4",
+   "loadMs": 3590,
+   "quality": "high",
+   "fps": 60.3,
+   "audio": {
+    "state": "running",
+    "decoded": 75,
+    "failed": 0
+   },
+   "tris": {
+    "low": 639391,
+    "medium": 2762153,
+    "high": 2780855
+   },
+   "programs": 112,
+   "ok": true
+  },
+  {
+   "browser": "firefox",
+   "checks": [
+    {
+     "name": "WebGL2 available",
+     "ok": true,
+     "info": {
+      "mode": "headless",
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1), or similar",
+      "maxTex": 8192,
+      "units": 16,
+      "floatRT": true
+     }
+    },
+    {
+     "name": "game loads",
+     "ok": true,
+     "info": {
+      "loadMs": 4796
+     }
+    },
+    {
+     "name": "title screen",
+     "ok": true
+    },
+    {
+     "name": "title canvas not black",
+     "ok": true,
+     "info": {
+      "w": 1280,
+      "h": 720,
+      "mean": 126.5,
+      "sd": 30.5,
+      "lit": 1,
+      "colors": 219,
+      "ok": true
+     }
+    },
+    {
+     "name": "title menu opens",
+     "ok": true
+    },
+    {
+     "name": "new game starts",
+     "ok": true
+    },
+    {
+     "name": "player walks",
+     "ok": true,
+     "info": {
+      "moved": 4.54
+     }
+    },
+    {
+     "name": "play canvas not black",
+     "ok": true,
+     "info": {
+      "w": 1280,
+      "h": 720,
+      "mean": 109,
+      "sd": 34.3,
+      "lit": 0.999,
+      "colors": 358,
+      "ok": true
+     }
+    },
+    {
+     "name": "Tab opens menu",
+     "ok": true
+    },
+    {
+     "name": "menu closes",
+     "ok": true
+    },
+    {
+     "name": "canvas ok after quality switch",
+     "ok": true,
+     "info": {
+      "w": 1280,
+      "h": 720,
+      "mean": 109.1,
+      "sd": 34.4,
+      "lit": 0.999,
+      "colors": 366,
+      "ok": true
+     }
+    },
+    {
+     "name": "dialogue opens",
+     "ok": true
+    },
+    {
+     "name": "campaign scenes and boss mechanics render",
+     "ok": true,
+     "info": [
+      true,
+      true,
+      true,
+      true
+     ]
+    },
+    {
+     "name": "boss canvas not black",
+     "ok": true,
+     "info": {
+      "w": 1280,
+      "h": 720,
+      "mean": 138.9,
+      "sd": 57.4,
+      "lit": 1,
+      "colors": 348,
+      "ok": true
+     }
+    },
+    {
+     "name": "no page errors",
+     "ok": true
+    },
+    {
+     "name": "no shader errors",
+     "ok": true
+    },
+    {
+     "name": "no console errors",
+     "ok": true
+    }
+   ],
+   "pageErrors": [],
+   "shaderErrors": [],
+   "consoleErrors": [],
+   "warnings": [
+    "[JavaScript Warning: \"WebGL context was lost.\" {file: \"http://127.0.0.1:54933/\" line: 29}]",
+    "[JavaScript Warning: \"WebGL warning: drawElementsInstanced: Depth texture comparison requests (e.g. `LINEAR`) Filtering, but behavior is implementation-defined, and so on some systems will sometimes behave as `NEAREST`. (warns once)\"]",
+    "[JavaScript Warning: \"Request for pointer lock was denied because the document is not focused.\" {file: \"http://127.0.0.1:54933/assets/game.js\" line: 5197}]"
+   ],
+   "httpErrors": [],
+   "attempts": [
+    {
+     "mode": "headless",
+     "ok": true
+    }
+   ],
+   "mode": "headless",
+   "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1), or similar",
+   "version": "162.0.1",
+   "loadMs": 4796,
+   "quality": "high",
+   "fps": 73.9,
+   "audio": {
+    "state": "running",
+    "decoded": 75,
+    "failed": 0
+   },
+   "tris": {
+    "low": 636316,
+    "medium": 2752708,
+    "high": 2775358
+   },
+   "programs": 113,
+   "ok": true
+  },
+  {
+   "browser": "webkit",
+   "checks": [
+    {
+     "name": "WebGL2 available",
+     "ok": true,
+     "info": {
+      "mode": "headless",
+      "gpu": "Apple GPU",
+      "maxTex": 16384,
+      "units": 16,
+      "floatRT": true
+     }
+    },
+    {
+     "name": "game loads",
+     "ok": true,
+     "info": {
+      "loadMs": 3885
+     }
+    },
+    {
+     "name": "title screen",
+     "ok": true
+    },
+    {
+     "name": "title canvas not black",
+     "ok": true,
+     "info": {
+      "w": 1280,
+      "h": 720,
+      "mean": 127.1,
+      "sd": 30.8,
+      "lit": 1,
+      "colors": 227,
+      "ok": true
+     }
+    },
+    {
+     "name": "title menu opens",
+     "ok": true
+    },
+    {
+     "name": "new game starts",
+     "ok": true
+    },
+    {
+     "name": "player walks",
+     "ok": true,
+     "info": {
+      "moved": 4.4
+     }
+    },
+    {
+     "name": "play canvas not black",
+     "ok": true,
+     "info": {
+      "w": 1024,
+      "h": 576,
+      "mean": 108.4,
+      "sd": 34.9,
+      "lit": 0.999,
+      "colors": 364,
+      "ok": true
+     }
+    },
+    {
+     "name": "Tab opens menu",
+     "ok": true
+    },
+    {
+     "name": "menu closes",
+     "ok": true
+    },
+    {
+     "name": "canvas ok after quality switch",
+     "ok": true,
+     "info": {
+      "w": 1280,
+      "h": 720,
+      "mean": 109.2,
+      "sd": 35,
+      "lit": 0.999,
+      "colors": 365,
+      "ok": true
+     }
+    },
+    {
+     "name": "dialogue opens",
+     "ok": true
+    },
+    {
+     "name": "campaign scenes and boss mechanics render",
+     "ok": true,
+     "info": [
+      true,
+      true,
+      true,
+      true
+     ]
+    },
+    {
+     "name": "boss canvas not black",
+     "ok": true,
+     "info": {
+      "w": 1152,
+      "h": 648,
+      "mean": 120.9,
+      "sd": 64.1,
+      "lit": 0.999,
+      "colors": 308,
+      "ok": true
+     }
+    },
+    {
+     "name": "no page errors",
+     "ok": true
+    },
+    {
+     "name": "no shader errors",
+     "ok": true
+    },
+    {
+     "name": "no console errors",
+     "ok": true
+    }
+   ],
+   "pageErrors": [],
+   "shaderErrors": [],
+   "consoleErrors": [],
+   "warnings": [],
+   "httpErrors": [],
+   "attempts": [
+    {
+     "mode": "headless",
+     "ok": true
+    }
+   ],
+   "mode": "headless",
+   "gpu": "Apple GPU",
+   "version": "27.2",
+   "loadMs": 3885,
+   "quality": "high",
+   "fps": 30.4,
+   "audio": {
+    "state": "running",
+    "decoded": 75,
+    "failed": 0
+   },
+   "tris": {
+    "low": 640983,
+    "medium": 2764247,
+    "high": 2782897
+   },
+   "programs": 112,
+   "ok": true
+  }
+ ]
+}

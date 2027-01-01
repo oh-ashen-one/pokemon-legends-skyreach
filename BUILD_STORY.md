@@ -4,7 +4,7 @@ A full account of the build for whoever edits the video. It covers what was made
 
 All paths are relative to the root of this repository. Screenshots mentioned below are kept in `artifacts/`. The `work/` and `backup/` folders held raw downloads and scratch files during development and are not included here.
 
-**Update, January 1, 2027:** the Frontier expansion added six biomes and 100 Pokémon. See [section 11](#11-the-frontier-expansion-january-1-2027).
+**Update, January 1, 2027:** the Frontier expansion added six biomes and 100 Pokémon. See [section 11](#11-the-frontier-expansion-january-1-2027). The story campaign followed that afternoon. See [section 12](#12-the-story-campaign-january-1-2027).
 
 ---
 
@@ -689,6 +689,158 @@ A three-minute scripted showcase of the expansion: [pokemon-expansion-playthroug
 - Only two species depend on weather.
 - The cinematic demo still shows only the original content.
 - Balance was tested by bots only.
+
+---
+
+## 12. The story campaign (January 1, 2027)
+
+The third brief asked for a complete adventure inside the same map: evolution, people, a story, deeper combat, music, and a public link. Work began at 12:30 PM, after `src/` and `assets/` were backed up again. Four subagents gathered evolution assets, character models, and music, and built the Low graphics preset, while the main session wrote the game systems.
+
+**Play it:** https://oh-ashen-one.github.io/pokemon-legends-skyreach/
+
+### At a glance
+
+| | Before | After |
+|---|---|---|
+| Species | 115 | 155 |
+| Evolutions | none | 55, across 26 newly filled-in lines plus Eevee, Pikachu, and Magikarp |
+| People | none | 41 villagers, 27 trainers, and a rival |
+| Side quests from villagers | none | 10 |
+| Bosses | 6 | 7, each with a signature mechanic |
+| Music loops | 5 | 18 |
+| Graphics presets | High, Medium | High, Medium, Low, chosen automatically |
+| Controls | Keyboard and mouse | Plus full controller support |
+| Meshy generations | | 0 new |
+
+### The story
+
+A crimson star falls behind Skyreach Summit and storms of red light wall off the frontier. Professor Linden sends the player out with Pikachu and a starter. At an altar on Tide Shrine Isle they learn that six guardians once chained Eternatus, and that it is now feeding on them. The player frees Zygarde, Mewtwo, Giratina, Articuno, Groudon, and finally Rayquaza, then faces Eternatus itself. Kai, the rival, battles the player four times and grows from a show-off into an ally.
+
+Each guardian chapter mixes clue hunting, calming wild Pokémon, guarded Storm Cores, catching, a rampaging giant, trainer battles, rifts that release waves of enemies, and a trial against the local warden. Every victory lifts the storm over the next region, and most also grant a mount. The storms are walls that stop walking, swimming, and flying alike.
+
+### How it fits with the old game
+
+- Story progress lives inside the existing save. Saves from before the campaign keep their party, all four original free mounts, every mount they unlocked, and every boss they beat. Veterans skip the tutorial and keep access to regions they had visited.
+- `?play=1`, the classic jump links, the demo, and the video scripts still run the original sandbox, so the older tests and recordings behave as before. New combat and growth switch on with the story.
+
+### Evolution and moves
+
+39 earlier stages and Eternatus were added: Ivysaur, Charmeleon, Wartortle, Growlithe, Riolu, Gastly, Haunter, Gible, Gabite, Dratini, Dragonair, Larvitar, Pupitar, Abra, Kadabra, Ralts, Kirlia, Froakie, Frogadier, Scyther, Vulpix, Shinx, Luxio, Mareep, Flaaffy, Bagon, Shelgon, Beldum, Metang, Machop, Machoke, Houndour, Zorua, Sneasel, Cyndaquil, Quilava, Charcadet, Larvesta, Slowpoke, Eternatus.
+
+Models came from the same Nostalgia64 collection as before (27 from Scarlet and Violet, 12 from Legends: Z-A, 1 from Let's Go). Where one game's model had too few animations, another game's was used. Munchlax had no usable model and was dropped.
+
+Evolutions trigger by level, by one of eight stones, or by time of day. Late evolutions were pulled forward (Dragonite at 40 instead of 55) and trade evolutions became level evolutions, so every line can finish during the story. The sequence alternates glowing silhouettes and can be cancelled. Learnsets for all 155 species come from PokeAPI, spaced out over levels 1 to 50. Forgotten moves can be relearned from the Party menu.
+
+### People
+
+The 26 character models all come from Pokémon: Let's Go, so the cast shares one art style. `tools/x3_spots.mjs` samples the actual triangles of every building and prop to find clear ground for each person and each walking route. Gloomhollow had no settlement, so a small lantern camp called Lantern Rest was added there.
+
+### Combat
+
+- A dodge in the last half second before a hit slows time and powers up the next attack.
+- Fighting fills a meter. A second party member then joins for one of 282 named combinations, 28 of them unique pairings.
+- Sixteen fighting styles cover the 18 types. Trainers switch out of bad matchups.
+- Bosses: Zygarde recalls healing cells, Mewtwo splits into decoys, Giratina drags the fight into the Distortion World, Articuno calls a whiteout, Groudon floods the floor with lava, Rayquaza sends walls of wind with one gap, and Eternatus sweeps a rotating beam and hides behind a barrier.
+
+### Playthrough bots
+
+`tools/bot.js` plays from a new save to the credits through the same inputs and menus a player uses. It finds paths over the terrain, picks counters, dodges, shops, heals at nurses, and answers each boss mechanic. Only the simulation speed and the dialogue timing were changed.
+
+| Bot | Starter | Time | Losses | Final team |
+|---|---|---|---|---|
+| ember | Charmander | 1h 34m | 0 | Raichu 53, Charizard 53, Aerodactyl 53, Blastoise 52, Garchomp 52, Tyranitar 52 |
+| tide | Squirtle | 1h 37m | 0 | Groudon 52, Blastoise 52, Zygarde 52, Mewtwo 53, Articuno 52, Giratina 52 |
+| leaf | Bulbasaur | 1h 36m | 0 | Raichu 52, Venusaur 52, Zoroark 51, Gallade 52, Steelix 52, Krookodile 52 |
+
+Minutes per chapter and level reached (losses in brackets where any):
+
+| Chapter | ember | tide | leaf |
+|---|---|---|---|
+| 1. The Fallen Star | 7.8 min, Lv 14 | 6.2 min, Lv 14 | 6.7 min, Lv 14 |
+| 2. Tidings on the Tide | 10.3 min, Lv 20 | 11.6 min, Lv 20 | 10.6 min, Lv 20 |
+| 3. Heart of the Mire | 12.8 min, Lv 27 | 14.9 min, Lv 26 | 14.3 min, Lv 25 |
+| 4. Mind over Redrock | 12.2 min, Lv 32 | 12.3 min, Lv 32 | 13.2 min, Lv 31 |
+| 5. The Rift Below | 14.9 min, Lv 38 | 15.8 min, Lv 37 | 13.8 min, Lv 37 |
+| 6. Crown of Frost | 12.3 min, Lv 42 | 13.5 min, Lv 42 | 13 min, Lv 42 |
+| 7. The Waking Earth | 10.3 min, Lv 49 | 12.9 min, Lv 48 | 11.4 min, Lv 48 |
+| 8. Sovereign of the Sky | 9.2 min, Lv 52 | 7.6 min, Lv 51 | 10.1 min, Lv 51 |
+| 9. The Darkest Night | 3.8 min, Lv 53 | 2.4 min, Lv 53 | 2.7 min, Lv 52 |
+
+Seconds per boss and rival fight:
+
+| Fight | ember | tide | leaf |
+|---|---|---|
+| Kai, chapter 1 | 34s | 45s | 34s |
+| Kai, chapter 2 | 42s | 76s | 50s |
+| Zygarde | 109s | 116s | 135s |
+| Mewtwo | 105s | 107s | 106s |
+| Kai, chapter 5 | 76s | 99s | 87s |
+| Giratina | 136s | 141s | 87s |
+| Articuno | 64s | 105s | 155s |
+| Groudon | 119s | 96s | 118s |
+| Kai, chapter 8 | 72s | 63s | 85s |
+| Rayquaza | 174s | 80s | 178s |
+| Eternatus | 193s | 113s | 132s |
+
+The first full run took 39 minutes and reached level 63. Roaming legendaries attacked new players, Rare Candies were everywhere, and bosses fell in 25 seconds. Clue hunts, rampages, rifts, and warden trials were added, experience was tied to the level gap, and fights were lengthened.
+
+A later pass found that rival battles averaged under 30 seconds and that a toughness setting for trainers did nothing, because damage is a share of max HP. Trainers, wardens, and Kai now take reduced damage, each boss has its own tuning, the counter bonus applies to one move, and healing items share a four-second cooldown in battle. Two bugs turned up along the way: a wild Pokémon could ambush the player during a boss intro and leave the boss stuck, and an alpha kept its damage after the player lost. Both are fixed and covered by tests. The final rival battle moved to open ground after screenshots showed trees blocking the camera.
+
+Each run covers about 180 battles, and every starter reached its final form in chapter 5. Full logs, including potions used and Pokémon fainted in each fight, are in `artifacts/x3/playthrough/`.
+
+### Performance
+
+Measured in real time at 1920×1080 on High with dynamic resolution off. Headless Chrome caps at 60 fps.
+
+| Scene | Average fps | 1% low fps |
+|---|---|---|
+| Dense forest (Whisperwood) | 59.9 | 53.7 |
+| Crowded spawns (30+ Pokémon) | 60 | 59.5 |
+| Mirror Lake | 60 | 59.5 |
+| Thunderstorm | 60 | 59.5 |
+| Boss fight (Rayquaza) | 60 | 59.5 |
+| Alpha boss fight (Groudon) | 60 | 59.5 |
+| Mirefen Marsh | 60 | 59.5 |
+| Frostfang Heights | 60 | 59.5 |
+| Sunspire Harbor | 60 | 59.5 |
+| Flying over the region | 60 | 59.5 |
+| Crowded village (Sunspire Harbor) | 60 | 59.5 |
+| Trainer battle | 60 | 59.5 |
+| Final boss (Eternatus) | 60 | 59.5 |
+
+The Low preset renders at a lower internal resolution and uses lighter terrain and vegetation, shorter draw distances, smaller shadows, and no antialiasing, reflections, or light shafts. On average it cuts triangles by 79% and GPU frame time by 75%.
+
+| Scene | High | Low | Triangles | GPU time |
+|---|---|---|---|---|
+| Dense forest | 3.09M, 3.77 ms | 0.60M, 0.99 ms | -81% | -74% |
+| Meadow start | 2.65M, 3.74 ms | 0.56M, 0.97 ms | -79% | -74% |
+| Mirror Lake | 2.25M, 4.33 ms | 0.44M, 0.93 ms | -80% | -79% |
+| Mirefen Marsh | 2.38M, 4.96 ms | 0.42M, 0.89 ms | -82% | -82% |
+| Sunspire coast | 2.30M, 3.06 ms | 0.49M, 0.87 ms | -79% | -72% |
+| Frostfang Heights | 2.37M, 3.09 ms | 0.58M, 1.02 ms | -76% | -67% |
+
+The download before the player can move is 25.2 MB. The first attempt measured 44 MB because distant Pokémon were fetched immediately, so those now stream in after play begins.
+
+### Testing
+
+The suites in `npm test` passed with 239 checks. Six new suites cover every evolution, the villagers and economy, combat and each boss mechanic, the story and saves, the controller, and the new jump links. `tools/x3_platform.mjs` covers loading and unsupported devices, and `tools/x3_browsers.mjs` passed in Chromium, Firefox, and WebKit.
+
+Three older tests were updated:
+- `x2ui.mjs` and `x2roster.mjs` expected 115 species. They now expect 155, and the upper bound on the snow filter rose from 20 to 30 to fit the new species.
+- `flow.mjs` now skips the opening cutscene that a new game starts with.
+
+### Screenshots
+
+`artifacts/x3/shots/` holds a numbered tour from the opening to the credits, plus menus, controller prompts, and model previews. `artifacts/x3/quality/` compares the presets, `artifacts/x3/bench/` shows each benchmark scene, and `artifacts/x3/browsers/` shows the three browser engines.
+
+### Limitations of the campaign
+
+- Bots finish in about 1h 36m, plus 13 minutes of reading. They sprint along ideal paths, skip side quests, and never browse menus. A person would likely need around three hours, but that is an estimate and no person has played it through.
+- The bots lost no battles in the final runs, so the campaign is likely on the easy side for careful players who stock up on potions.
+- Guardian chapters share one structure.
+- Several villagers share a model, and some characters have only a few animations.
+- The classic jump links and the demo keep the original combat. The new combat and growth systems run in the story and in the new jump links.
+- Learnset levels and some evolution methods were adapted to fit the campaign.
 
 ---
 

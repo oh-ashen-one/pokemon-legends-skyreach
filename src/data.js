@@ -1,5 +1,9 @@
 import dex from './dexdata.json';
 import roster from './roster.json';
+import roster3 from './roster3.json';
+import EVOS from './evos.json';
+import LEARN from './learnsets.json';
+export { EVOS, LEARN };
 import { MOVES2, MOVE_EXTRA } from './moves2.js';
 
 export const TYPE_COLORS = {
@@ -142,15 +146,40 @@ for (const id of NEW_IDS) {
   const also = Object.keys(ALSO).filter(b => ALSO[b].includes(id));
   SPECIES[id] = { id, ...r, also, boss: false, alpha: r.boss, levels, catch: R.catch, night: r.time === 'n', habitat: [where, ...also.map(b => REGIONS[b].name)].join(', ') + (when ? ` (${when})` : ''), art: `assets/img/art/${id}.webp`, icon: `assets/img/icon/${id}.webp` };
 }
+// Earlier evolution stages and the final boss, added with the story campaign.
+export const EVO_IDS = Object.keys(roster3);
+const ALSO3 = { coast: ['froakie', 'dratini', 'wartortle', 'mareep'], swamp: ['gastly', 'slowpoke', 'frogadier', 'ivysaur'], canyon: ['gible', 'larvitar', 'machop', 'charcadet'], grave: ['gastly', 'haunter', 'houndour', 'zorua'], snow: ['gabite', 'riolu', 'dragonair', 'luxio'], volcano: ['charmeleon', 'quilava', 'larvesta', 'machoke', 'houndour'] };
+for (const id of EVO_IDS) {
+  const r = roster3[id], R = RARITY[r.rarity], G = REGIONS[r.biome]; const also = Object.keys(ALSO3).filter(b => ALSO3[b].includes(id));
+  const when = r.time === 'd' ? 'day' : r.time === 'n' ? 'night' : '';
+  SPECIES[id] = { id, ...r, also, boss: false, gen3: true, levels: r.final ? [55, 55] : [Math.max(6, G.lv[0] - 3 + R.lv), G.lv[1] - 3 + R.lv], catch: r.final ? R.catch : R.catch + 0.06, night: r.time === 'n', habitat: r.final ? 'Above Skyreach Summit' : [G.name, ...also.map(b => REGIONS[b].name)].join(', ') + (when ? ` (${when})` : ''), art: `assets/img/art/${id}.webp`, icon: `assets/img/icon/${id}.webp` };
+}
+export const PREVO = {}; for (const f in EVOS) for (const e of EVOS[f]) PREVO[e.to] = { from: f, ...e };
+export const evoRoot = id => { while (PREVO[id]) id = PREVO[id].from; return id; };
+export const evoText = e => e.stone ? `${e.stone[0].toUpperCase() + e.stone.slice(1)} Stone` : `Lv. ${e.lv}${e.time ? (e.time === 'd' ? ' by day' : ' at night') : ''}`;
+export function evoLine(id) { const out = []; const walk = (k, e, d) => { out.push({ id: k, e, d }); for (const n of EVOS[k] || []) walk(n.to, n, d + 1); }; walk(evoRoot(id), null, 0); return out.length > 1 ? out : []; }
+// The form a species would have at a given level, walking back down its line.
+export function formAt(id, lv) { while (PREVO[id] && lv < (PREVO[id].lv || 24)) id = PREVO[id].from; return id; }
+export const learnable = (id, lv) => { const out = []; for (let k = id; k; k = PREVO[k]?.from) for (const [l, m] of LEARN[k] || []) if (l <= lv && MOVES[m] && !out.includes(m)) out.push(m); return out; };
+export function movesAt(id, lv) {
+  const L = (LEARN[id] || []).filter(([l, m]) => l <= lv && MOVES[m]).map(e => e[1]); if (L.length < 4) return SPECIES[id].moves.slice();
+  const pick = []; for (let i = L.length - 1; i >= 0 && pick.length < 4; i--) { const m = L[i]; if (pick.length >= 2 && i > 0 && pick.filter(k => MOVES[k].type === MOVES[m].type).length >= 2 && L.slice(0, i).some(k => !pick.some(p => MOVES[p].type === MOVES[k].type))) continue; pick.push(m); }
+  for (let i = L.length - 1; i >= 0 && pick.length < 4; i--) if (!pick.includes(L[i])) pick.push(L[i]);
+  return pick.sort((a, b) => MOVES[a].power - MOVES[b].power);
+}
+export const RULES = { story: false };
 export const DEX_ORDER = Object.keys(SPECIES).sort((a, b) => SPECIES[a].dex - SPECIES[b].dex);
 
 export function makeMon(id, level, shiny = false) {
   const s = SPECIES[id];
   const st = s.stats.map((b, i) => Math.floor((2 * b + 20) * level / 100) + (i === 0 ? level + 10 : 5));
   const maxHp = Math.round(st[0] * 2.2 * (s.hpMul || 1));
-  return { uid: Math.random().toString(36).slice(2, 9), id, name: shiny ? '★ ' + s.name : s.name, ...(shiny ? { shiny: true } : {}), level, maxHp, hp: maxHp, atk: Math.max(st[1], st[3]) * 0.75 + Math.min(st[1], st[3]) * 0.25, def: (st[2] + st[4]) / 2, spd: st[5], exp: 0, moves: s.moves.slice(), types: s.types };
+  return { uid: Math.random().toString(36).slice(2, 9), id, name: shiny ? '★ ' + s.name : s.name, ...(shiny ? { shiny: true } : {}), level, maxHp, hp: maxHp, atk: Math.max(st[1], st[3]) * 0.75 + Math.min(st[1], st[3]) * 0.25, def: (st[2] + st[4]) / 2, spd: st[5], exp: 0, moves: RULES.story && s.rarity !== 'l' ? movesAt(id, level) : s.moves.slice(), types: s.types };
 }
-export const expToNext = lvl => 30 + lvl * 8;
+// In the campaign one same-level victory is worth one unit of experience.
+export const expUnit = lvl => 40 + lvl * 12;
+export const expToNext = lvl => RULES.story ? Math.round(expUnit(lvl) * RULES.xk * (lvl < 15 ? 0.6 : 1)) : 30 + lvl * 8;
+RULES.xk = 11;
 export function levelUp(mon) {
   const frac = mon.hp / mon.maxHp; const n = makeMon(mon.id, mon.level + 1);
   Object.assign(mon, { level: n.level, maxHp: n.maxHp, atk: n.atk, def: n.def, spd: n.spd, hp: Math.max(1, Math.round(n.maxHp * Math.min(1, frac + 0.25))) });
@@ -172,5 +201,26 @@ export const GOODS = {
   candy: { name: 'Rare Candy', icon: 'assets/img/rare-candy.png', cat: 'Treasures', desc: 'Raises the level of one Pokémon by 1.', use: m => m.level < 70 },
   shard: { name: 'Star Shard', icon: 'assets/img/star-piece.png', cat: 'Treasures', desc: 'A hidden fragment of a fallen star. Collect them to earn rewards.' },
 };
+// Campaign goods: evolution stones, foraged berries, and treasures to sell.
+export const STONES = ['fire', 'water', 'thunder', 'leaf', 'ice', 'shiny', 'dusk', 'dawn'];
+const cap1 = s => s[0].toUpperCase() + s.slice(1);
+for (const s of STONES) GOODS['st_' + s] = { name: cap1(s) + ' Stone', icon: `assets/img/${s}-stone.png`, cat: 'Evolution Stones', stone: s, desc: `A peculiar stone that makes certain Pokémon evolve: ${Object.entries(EVOS).filter(([, l]) => l.some(e => e.stone === s)).map(([f]) => SPECIES[f].name).join(', ')}.`, use: m => m.hp > 0 && !!EVOS[m.id]?.some(e => e.stone === s) };
+const G3 = (k, name, img, cat, sell, desc, extra = {}) => GOODS[k] = { name, icon: `assets/img/${img}.png`, cat, sell, desc, ...extra };
+G3('oran', 'Oran Berry', 'oran-berry', 'Berries', 40, 'A tart blue berry. Restores 25% of one Pokémon’s HP.', { heal: 0.25, use: m => m.hp > 0 && m.hp < m.maxHp });
+G3('sitrus', 'Sitrus Berry', 'sitrus-berry', 'Berries', 120, 'A juicy berry. Restores 45% of one Pokémon’s HP.', { heal: 0.45, use: m => m.hp > 0 && m.hp < m.maxHp });
+G3('razz', 'Razz Berry', 'razz-berry', 'Berries', 60, 'A spicy berry. Shopkeepers pay a fair price for it.');
+G3('pecha', 'Pecha Berry', 'pecha-berry', 'Berries', 60, 'A very sweet berry. Sells well in town.');
+G3('cheri', 'Cheri Berry', 'cheri-berry', 'Berries', 60, 'A bright red berry. Sells well in town.');
+G3('aspear', 'Aspear Berry', 'aspear-berry', 'Berries', 90, 'A sour berry that grows in the cold. Valued by merchants.');
+G3('rawst', 'Rawst Berry', 'rawst-berry', 'Berries', 90, 'A bitter berry from hot places. Valued by merchants.');
+G3('lum', 'Lum Berry', 'lum-berry', 'Berries', 200, 'A rare, nourishing berry. Merchants love it.');
+G3('mushroom', 'Tiny Mushroom', 'tiny-mushroom', 'Valuables', 250, 'A small mushroom prized by collectors.');
+G3('honey', 'Honey', 'honey', 'Valuables', 200, 'Sweet honey with a lush aroma. Can be sold.');
+G3('feather', 'Pretty Feather', 'pretty-feather', 'Valuables', 300, 'A beautiful feather. Can be sold at a shop.');
+G3('pearl', 'Pearl', 'pearl', 'Valuables', 600, 'A lustrous pearl from the sea. Sells for a high price.');
+G3('stardust', 'Stardust', 'stardust', 'Valuables', 700, 'Lovely red sand with a silky feel. Sells for a high price.');
+G3('bone', 'Rare Bone', 'rare-bone', 'Valuables', 1200, 'A fossil bone. Collectors pay handsomely.');
+G3('nugget', 'Nugget', 'nugget', 'Valuables', 2000, 'A nugget of pure gold. Sells for a very high price.');
+G3('core', 'Storm Core', 'comet-shard', 'Key Items', 0, 'A shard of crimson energy left by the fallen star. The wardens need these to break the storm seals.');
 export const itemName = k => BALLS[k]?.name || GOODS[k]?.name || 'Potion';
 export const itemIcon = k => BALLS[k]?.icon || GOODS[k]?.icon || 'assets/img/potion.png';

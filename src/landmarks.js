@@ -523,12 +523,22 @@ export class Landmarks {
     for (const d of this.decks) { const ex = d.bx - d.ax, ez = d.bz - d.az, L2 = ex * ex + ez * ez; const t = ((x - d.ax) * ex + (z - d.az) * ez) / L2; if (t < -0.02 || t > 1.02) continue; const px = d.ax + ex * t - x, pz = d.az + ez * t - z; if (px * px + pz * pz < d.w * d.w) h = Math.max(h, lerp(d.y0, d.y1, t) + (d.arch ? Math.sin(clamp(t) * Math.PI) * d.arch : 0)); }
     return h;
   }
+  cull(cam) {
+    const D = this.world.detail; this.culledFor = D; this.world.onDetail = () => this.cull(this.world.camera.position);
+    for (const c of this.chunks) {
+      const d = c.c.distanceTo(cam);
+      if (!D) { c.g.visible = d < c.far; if (c.casters) for (const m of c.casters) m.castShadow = true; continue; }
+      if (!c.casters) { c.casters = []; c.g.traverse(o => { if (o.isMesh && o.castShadow) c.casters.push(o); }); const b = new THREE.Box3().setFromObject(c.g); c.box = b; c.rad = b.isEmpty() ? 0 : Math.min(250, Math.hypot(b.max.x - b.min.x, b.max.z - b.min.z) / 2); }
+      c.g.visible = d < Math.min(c.far, Math.max(c.far * D.landmark, D.landmarkMin + c.rad));
+      const sh = c.g.visible && !c.box.isEmpty() && c.box.distanceToPoint(cam) < D.landmarkShadow; for (const m of c.casters) m.castShadow = sh;
+    }
+  }
   update(dt, cam) {
     for (const f of this.anim) f(dt);
     this.t = (this.t || 0) - dt;
-    if (this.t <= 0 || !this.lastC || this.lastC.distanceToSquared(cam) > 400) {
+    if (this.t <= 0 || !this.lastC || this.lastC.distanceToSquared(cam) > 400 || this.culledFor !== this.world.detail) {
       this.t = 0.5; (this.lastC ||= V()).copy(cam);
-      for (const c of this.chunks) c.g.visible = c.c.distanceTo(cam) < c.far;
+      this.cull(cam);
       let best = null, bd = 120; for (const l of this.lights) { const d = l.p.distanceTo(cam); if (d < bd) { bd = d; best = l; } } this.cur_l = best; if (best) { this.light.position.copy(best.p); this.light.color.set(best.c); }
     }
     const l = this.cur_l; this.light.intensity = l ? l.i * (0.3 + U.uNight.value * 1.2) * smooth(120, 60, l.p.distanceTo(cam)) : 0;

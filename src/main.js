@@ -1,9 +1,21 @@
 import { Game } from './game.js';
 import { Demo } from './demo.js';
 import { installDebug } from './debug.js';
+import { detectQuality, QUALITIES } from './quality.js';
 
 const game = new Game(document.getElementById('game'), document.getElementById('ui'));
 window.game = game;
+{
+  // Real play runs the story campaign. Bare ?play=1, the classic jump links and the demo stay in free-roam sandbox mode.
+  const q = game.params, jump = q.get('jump'), legacy = q.get('autoplay') === '1' || (q.get('play') === '1' && q.get('story') !== '1') || q.get('classic') === '1';
+  game.storyMode = !legacy && !jump;
+  game.stream = game.storyMode;
+  if (!legacy && (!jump || game.params.get('quality') === null)) {
+    let saved = null; try { saved = localStorage.getItem('skyreach-quality'); } catch {}
+    if (!q.get('quality')) { game.settings.quality = QUALITIES.includes(saved) ? saved : detectQuality(game.world.renderer); if (game.settings.quality !== 'high') game.world.setQuality(game.settings.quality); }
+    game.remember = !jump && q.get('play') !== '1';
+  }
+}
 game.init().then(() => {
   installDebug(game);
   const q = game.params;
@@ -18,7 +30,7 @@ game.init().then(() => {
     }
   }
   else if (q.get('jump')) { game.noSave = true; game.noLock = q.get('lock') === '0'; game.start('new').then(() => game.x.jump(q.get('jump'))).then(() => { window.jumped = true; }); }
-  else if (q.get('play') === '1') { game.noSave = true; game.noLock = q.get('lock') !== '1'; game.start('new'); }
+  else if (q.get('play') === '1') { game.noSave = q.get('save') !== '1'; game.noLock = q.get('lock') !== '1'; game.start('new'); }
   else game.toTitle();
   window.ready = true;
 }).catch(e => { console.error(e); const el = document.getElementById('err'); el.style.display = 'block'; el.textContent = 'Failed to start: ' + e.message; window.failed = String(e.stack || e); });

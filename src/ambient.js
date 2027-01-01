@@ -14,7 +14,7 @@ function field(n, box, vs, fs, add, extra = {}) {
       vec3 wrapP(vec3 p){ return cameraPosition + mod(p - cameraPosition + BOX*0.5, BOX) - BOX*0.5; }
       void main(){ vUv = position.xy*2.0; vS = seed; ${vs} }`,
     fragmentShader: `uniform vec3 uCol, uSunCol, uAmbCol; uniform float uA, uTime; varying vec2 vUv; varying float vA; varying vec4 vS; void main(){ ${fs} }` });
-  const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = 8; return mesh;
+  const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = 8; mesh.userData.n = n; return mesh;
 }
 const edge = 'vec3 rel = abs(p - cameraPosition)/ (BOX*0.5); float edgeF = 1.0 - smoothstep(0.7, 1.0, max(rel.x, max(rel.y, rel.z)));';
 
@@ -74,6 +74,8 @@ export class Ambient {
     scene.add(this.rain, this.motes, this.flies, this.petals, this.snow, this.embers, this.wisps, this.dust);
   }
   update(sky, forest, autumn, B = {}) {
+    const dens = sky.particles ?? 1;
+    if (dens !== (this.dens ?? 1)) { this.dens = dens; for (const m of [this.rain, this.motes, this.flies, this.petals, this.snow, this.embers, this.wisps, this.dust]) m.geometry.instanceCount = Math.ceil(m.userData.n * dens); }
     const n = U.uNight.value; const sn = B.snow || 0, vo = B.volcano || 0, sw = B.swamp || 0, ca = B.canyon || 0, co = B.coast || 0, gr = B.grave || 0; const rain = sky.w.rain * (1 - Math.min(1, sn + vo));
     const set = (m, a) => { m.material.uniforms.uA.value = a; m.visible = a > 0.02; return m.material.uniforms.uCol.value; };
     set(this.snow, sn * (0.35 + sky.w.rain * 0.65)); set(this.embers, vo);

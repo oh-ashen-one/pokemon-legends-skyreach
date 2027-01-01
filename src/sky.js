@@ -137,7 +137,20 @@ export class Sky {
   }
   get isNight() { return this.time < 5.6 || this.time > 19.4; }
   setWeather(w, instant = false) { this.weather = w; if (instant) { Object.assign(this.w, WEATHER[w]); U.uWet.value = this.w.rain > 0.2 ? 1 : 0; } this.envT = -99; }
-  setShadowRange(r) { if (r === this.shadowR) return; this.shadowR = r; const sc = this.sun.shadow.camera; sc.left = sc.bottom = -r; sc.right = sc.top = r; sc.updateProjectionMatrix(); }
+  setDetail(D) {
+    const sh = this.sun.shadow; this.rangeK = D ? D.shadowRange : 1; this.particles = D ? D.particles : 1; this.envEvery = D ? D.envEvery : 4;
+    sh.bias = D ? D.shadowBias : -0.0004; sh.normalBias = D ? D.shadowNormalBias : 0.06; sh.radius = D ? D.shadowRadius : 2.5;
+    this.setShadowRange(this.rangeReq ?? this.shadowR);
+    // cheaper cloud self-shadowing and aurora
+    this.fullDome ||= this.dome.material;
+    if (D && !this.liteDome) {
+      this.liteDome = this.fullDome.clone(); this.liteDome.uniforms = this.u;
+      this.liteDome.fragmentShader = this.fullDome.fragmentShader.replace('for (int i = 1; i <= 4; i++) { float fi = float(i);', 'for (int i = 1; i <= 2; i++) { float fi = float(i) * 1.7;').replace('occ *= 0.25;', 'occ *= 0.5;')
+        .replace('for (int i = 0; i < 10; i++) { float fi = float(i) / 10.0;', 'for (int i = 0; i < 5; i++) { float fi = float(i) / 5.0;').replace('c += au * 0.09', 'c += au * 0.18');
+    }
+    this.dome.material = D ? this.liteDome : this.fullDome;
+  }
+  setShadowRange(r) { this.rangeReq = r; r *= this.rangeK ?? 1; if (r === this.shadowR) return; this.shadowR = r; const sc = this.sun.shadow.camera; sc.left = sc.bottom = -r; sc.right = sc.top = r; sc.updateProjectionMatrix(); }
 
   update(dt, focus) {
     this.time = (this.time + dt * this.speed) % 24;
@@ -214,7 +227,7 @@ export class Sky {
 
     this.envT -= dt;
     if (this.envT <= 0) {
-      this.envT = 4;
+      this.envT = this.envEvery ?? 4;
       const old = this.envRT; const fl = this.u.uFlash.value; this.u.uFlash.value = 0;
       this.envRT = this.pmrem.fromScene(this.envScene, 0, 0.1, 100); this.u.uFlash.value = fl;
       this.scene.environment = this.envRT.texture; this.scene.environmentIntensity = 0.4;

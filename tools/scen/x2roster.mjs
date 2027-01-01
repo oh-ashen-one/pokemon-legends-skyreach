@@ -19,7 +19,8 @@ export default async ({ ev, shot, adv, page }) => {
       if (why.length) bad.push(id + ':' + why); }
     return { ids: NEW_IDS, base: BASE_IDS.length, total: dbg.DATA.DEX_ORDER.length, bad, dexes: new Set(Object.values(SPECIES).map(s => s.dex)).size };
   });
-  check('100 new + 15 original species', D.ids.length === 100 && D.base === 15 && D.total === 115 && D.dexes === 115, [D.ids.length, D.base, D.dexes]);
+  // Updated for the campaign: the original 115 are all still here, plus 40 added species.
+  check('100 new + 15 original species (+40 campaign species)', D.ids.length === 100 && D.base === 15 && D.total === 155 && D.dexes === 155, [D.ids.length, D.base, D.dexes]);
   check('every species has dex entry, stats, types, 4 moves, habitat, behavior, spawn', !D.bad.length, D.bad);
   const assets = await ev(async ids => { const ctx = new OfflineAudioContext(1, 44100, 44100); const bad = []; const sigs = new Set();
     for (const id of ids) { try { const b = await (await fetch(`assets/audio/cries/${id}.mp3`)).arrayBuffer(); const u = new Uint8Array(b); let h = u.length; for (let i = 0; i < u.length; i += 97) h = (h * 31 + u[i]) | 0; sigs.add(h); const a = await ctx.decodeAudioData(b); if (a.duration < 0.1) bad.push(id + ':cry'); } catch { bad.push(id + ':cry'); }

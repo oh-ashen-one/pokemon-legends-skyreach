@@ -7,7 +7,7 @@ import { SKY_GLSL } from './sky.js';
 export class Water {
   constructor(scene, sky) {
     this.sky = sky;
-    this.rt = new THREE.WebGLRenderTarget(800, 450, { type: THREE.HalfFloatType });
+    const ex = sky.renderer.extensions; this.rt = new THREE.WebGLRenderTarget(800, 450, { type: ex.has('EXT_color_buffer_float') || ex.has('EXT_color_buffer_half_float') ? THREE.HalfFloatType : THREE.UnsignedByteType });
     this.cam = new THREE.PerspectiveCamera();
     this.texM = new THREE.Matrix4();
     this.ripples = Array.from({ length: 8 }, () => new THREE.Vector4(0, 0, -99, 0)); this.ri = 0;
@@ -77,6 +77,20 @@ export class Water {
     q(-6000, HALF, 6000, 6000); q(HALF, 300, 6000, HALF); q(-6000, 300, -HALF, HALF);
     this.mesh = new THREE.Mesh(mergeGeometries(quads), this.mat); this.mesh.renderOrder = 5; this.mesh.frustumCulled = false;
     scene.add(this.mesh);
+  }
+  setDetail(D) {
+    if (D && !this.liteMat) {
+      const M = this.fullMat = this.mat; this.liteMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: true, uniforms: M.uniforms, vertexShader: M.vertexShader });
+      this.liteMat.fragmentShader = M.fragmentShader.replace(/float e = 0\.5; float h0 = hgt\(vW\.xz\);\s*vec2 g = [^;]*;/, `vec2 q = mat2(0.8,0.6,-0.6,0.8)*vW.xz;
+          vec2 g = (textureLod(tNoise, vW.xz*0.02 + vec2(uT*0.006, uT*0.004), 1.0).rg - 0.5) * 0.22 + (textureLod(tNoise, q*0.05 - vec2(uT*0.01, -uT*0.006), 1.0).gr - 0.5) * 0.2;
+          g += vec2(cos(q.x*1.3+uT*1.2+sin(q.y*0.7)), cos(vW.z*2.1-uT*1.5+vW.x*0.8)) * 0.035;`)
+        // stand-in for the planar reflection: a darker shoreline band under the sky
+        .replace('else refl = skyFull(R, false);', `else { refl = skyFull(R, false) * vec3(0.85, 0.95, 1.0);
+            float shoreK = (1.0 - sea) * (1.0 - outside);
+            float land = smoothstep(0.6, 0.15, R.y + (textureLod(tNoise, R.xz * 0.6, 1.0).r - 0.5) * 0.35) * shoreK;
+            refl = mix(refl, (uAmbCol * 0.45 + uSunCol * 0.1) * vec3(0.5, 0.75, 0.65), land * 0.7); }`);
+    }
+    if (this.liteMat) this.mesh.material = D ? this.liteMat : this.fullMat;
   }
   ripple(x, z, s = 1) { this.ripples[this.ri++ % 8].set(x, z, U.uTime.value, s); }
   update(renderer, scene, camera) {

@@ -4,7 +4,7 @@ import { Props, reserveClearings } from './props.js';
 import { Ambient } from './ambient.js';
 import { nearCollider } from './foliage.js';
 import { loadModels, loadModel, modelReady } from './models.js';
-import { Expansion } from './expansion.js';
+import { Expansion, rollShiny } from './expansion.js';
 import { Adventure } from './adventure.js';
 import { Growth } from './growth.js';
 import { UI3 } from './ui3.js';
@@ -23,13 +23,34 @@ import { Battle, clampArena } from './battle.js';
 import { makeBall } from './ball.js';
 import { UI, UIH } from './ui.js';
 import { GameAudio } from './audio.js';
-import { SPECIES, DEX_ORDER, BASE_IDS, MOVES, BALLS, makeMon, expToNext, levelUp, itemName, itemIcon, setX4 } from './data.js';
+import { saveFiles, downloadSave } from './save-files.js';
+import { restoreProgress, XP_VERSION } from './experience.js';
+import { profiles, campaignXP, train } from './training.js';
+import { captureProbability } from './balance.js';
+import { refreshStats, SPECIES, DEX_ORDER, BASE_IDS, MOVES, BALLS, makeMon, expToNext, levelUp, itemName, itemIcon, setX4 } from './data.js';
 import { L, ARENA_R, getHeight, zoneAt, makeMapCanvas, MAP_SIZE, MAP_C, lakeDist, foothillMask, tallGrass, ascentPath } from './terrain.js';
-import { U, clamp, lerp, damp, dampAngle, smooth, rr, rand, easeOut, easeInOut, easeBack, wrapAngle } from './util.js';
+import { U, reseed, clamp, lerp, damp, dampAngle, smooth, rr, rand, easeOut, easeInOut, easeBack, wrapAngle } from './util.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const _a = V(), _b = V(), _c = V();
 const SAVE = 'skyreach-save-v1';
+const slotKey = mode => mode === 'casual' ? SAVE : SAVE + '-' + mode;
+function readSlot(mode) {
+  const key = slotKey(mode);
+  let exists = false;
+  for (const name of [key, key + '-backup']) {
+    try {
+      const raw = localStorage.getItem(name);
+      if (!raw) continue;
+      exists = true;
+      const data = JSON.parse(raw);
+      if (data?.party?.length && Array.isArray(data.party) && data.inv && data.dex &&
+          [...data.party, ...(data.box || [])].every(m => m && SPECIES[m.id] && m.level > 0 && Array.isArray(m.moves)))
+        return { data, raw, recovered: name !== key };
+    } catch {}
+  }
+  return { invalid: exists };
+}
 const START_IDS = ['pikachu', 'eevee', 'bulbasaur', 'charmander', 'squirtle'];
 const START_NPCS = ['professor', 'nurse', 'shop', 'scientist', 'kid', 'elder-m', 'elder-f'];
 
@@ -59,7 +80,13 @@ export class Game {
     this.settings = { muted: false, quality: this.params.get('quality') || 'high', sensitivity: 1, weather: 'auto' };
     this.bond = 0;
     this.ui = new UI(uiRoot, {
-      onStart: m => this.begin(m), onClose: () => this.onMenuClosed(), onSetLead: i => this.setLead(i), onSwap: (i, j) => this.swap(i, j), onSwapBox: (i, j) => this.swapBox(i, j),
+      onFiles: () => saveFiles(this,readSlot,slotKey),
+      onManualSave: () => {
+        if (this.battle || this.cine) return this.ui.toast('Finish the encounter before saving.', {kind:'warn'});
+        if (this.save()) this.ui.updateMenu(this.menuState());
+        else if (this.story) downloadSave(this.snapshot());
+      },
+      onStart: (m, slot) => this.begin(m, slot), onShare: uid => { this.training.holder = uid; this.ui.updateMenu(this.menuState()); }, onClose: () => this.onMenuClosed(), onSetLead: i => this.setLead(i), onSwap: (i, j) => this.swap(i, j), onSwapBox: (i, j) => this.swapBox(i, j),
       onHeal: i => this.usePotion(i), onSfx: n => { this.audio.unlock(); this.audio.sfx(n); }, onCry: id => this.audio.cry(id), onSetting: (k, v) => this.setting(k, v), onQuit: () => this.quit(),
       onUse: (k, i) => this.x.useItem(k, i), onTravel: id => this.x.travel(id), onMount: k => { this.x.setMount(k); this.ui.updateMenu(this.menuState()); }, onTrack: id => { if (id.startsWith('tale_')) { this.adv.saga.track(id.slice(5)); this.ui.updateMenu(this.menuState()); return; } this.x.s.track = this.x.s.track === id ? null : id; this.ui.updateMenu(this.menuState()); },
       onDeposit: i => this.deposit(i), onWithdraw: j => this.withdraw(j),
@@ -90,6 +117,16 @@ export class Game {
     this.world.sky.onThunder = () => this.after(rr(0.3, 1.5), () => this.audio.sfx('explosion', { volume: 0.35, rate: 0.5 }));
     this.player = new Player(this); this.x = new Expansion(this); this.growth = new Growth(this); this.adv = new Adventure(this); this.player.place(L.camp.x + 2, L.camp.z - 8, Math.PI);
     this.buildArc(); this.mapCanvas = makeMapCanvas(768);
+    const checkpoint = () => {
+      if (this.mode === 'play' && this.story && !this.battle && !this.cine && !this.captures.length && !this.adv.busy) this.save();
+    };
+    addEventListener('pagehide', checkpoint);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) checkpoint(); });
+    addEventListener('storage', e => {
+      if (this.mode === 'title' && e.key?.startsWith(SAVE) && this.ui._tstage === 'menu') {
+        this.ui.showTitle({slots:this.campaignSlots()}); this.ui._setStage('menu');
+      }
+    });
     if (this.settings.quality !== 'high') this.world.setQuality(this.settings.quality);
     this.world.resize();
     this.bindInput(); this.pad = new Pad(this);
@@ -120,58 +157,124 @@ export class Game {
 
   // ------------------------------------------------------------ state
   resetState() {
+    this.training = { mode: 'casual', slot: 'casual', holder: null, unlocked: false, music: {} };
     this.party = [makeMon('pikachu', 14)]; this.party[0].maxHp = this.party[0].hp = Math.round(this.party[0].maxHp * 1.2); this.party[0].starter = true;
     this.box = []; this.lead = 0; this.inv = { poke: 20, great: 8, ultra: 3, potion: 5, quick: 3, revive: 1, fullheal: 2 }; this.ballSel = 'poke';
     this.dex = { pikachu: { seen: true, caught: true, count: 1 } }; this.playTime = 0; this.bossDone = false; this.flags = {}; this.battlesWon = 0; this.bond = 0;
   }
+  snapshot() {
+    return { savedAt: Date.now(), xpVersion: XP_VERSION, training: this.training, party: this.party, box: this.box, lead: this.lead, inv: this.inv, dex: this.dex, playTime: this.playTime, bossDone: this.bossDone, flags: this.flags, battlesWon: this.battlesWon, time: this.world.sky.time, pos: [this.player.pos.x, this.player.pos.z] };
+  }
   save() {
     if (this.demo || this.noSave || this.flags.adv?.nuz?.over) return;
-    try { const now = Date.now(); if (now - (this.prevAt || 0) > 300000) { const old = localStorage.getItem(SAVE); if (old && this.prevAt) localStorage.setItem(SAVE + '-prev', old); this.prevAt = now; } localStorage.setItem(SAVE, JSON.stringify({ party: this.party, box: this.box, lead: this.lead, inv: this.inv, dex: this.dex, playTime: this.playTime, bossDone: this.bossDone, flags: this.flags, battlesWon: this.battlesWon, time: this.world.sky.time, pos: [this.player.pos.x, this.player.pos.z] })); } catch {}
+    try {
+      if (!this.party.length) return false;
+      const key = slotKey(this.training.slot);
+      const previous = readSlot(this.training.slot);
+      if (this.slotSnapshot !== undefined && this.slotSnapshot !== previous.raw) {
+        if (!this.saveWarning) this.ui.toast('Save changed in another tab. Use Save now to export this session.', {kind:'warn'});
+        this.saveWarning = true;
+        return false;
+      }
+      const next = JSON.stringify(this.snapshot());
+      if (previous.data && !previous.recovered && previous.raw !== next) localStorage.setItem(key + '-backup', previous.raw);
+      localStorage.setItem(key, next);
+      this.slotSnapshot = next;
+      this.savedTime = new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit'});
+      this.lastCheckpoint = this.playTime;
+      try { localStorage.setItem(SAVE + '-last', this.training.slot); } catch {}
+      this.saveWarning = false;
+      return true;
+    } catch {
+      if (!this.saveWarning) this.ui.toast('Could not save. Check browser storage before leaving.', { kind: 'warn' });
+      this.saveWarning = true;
+    }
   }
   load() {
-    try { const s = fixSave(JSON.parse(localStorage.getItem(SAVE)), CHAPTERS); if (!s) return false; Object.assign(this, { party: s.party, box: s.box || [], lead: s.lead || 0, inv: s.inv, dex: s.dex, playTime: s.playTime || 0, bossDone: !!s.bossDone, flags: s.flags || {}, battlesWon: s.battlesWon || 0 });
-      this.world.sky.time = s.time ?? 9; if (s.pos && !this.params.has('safe') && getHeight(s.pos[0], s.pos[1]) > 0 && !this.inArena(V(s.pos[0], 0, s.pos[1]), 20)) this.player.place(s.pos[0], s.pos[1]); return true; } catch { return false; }
+    const mode = this.training.slot;
+    const {data, recovered, raw} = readSlot(mode);
+    const s = fixSave(data, CHAPTERS);
+    if (!s) return false;
+    try {
+      Object.assign(this, { party: s.party, box: s.box || [], lead: s.lead || 0, inv: s.inv, dex: s.dex, playTime: s.playTime || 0, bossDone: !!s.bossDone, flags: s.flags || {}, battlesWon: s.battlesWon || 0 });
+      this.world.sky.time = s.time ?? 9; if (s.pos && !this.params.has("safe") && getHeight(s.pos[0], s.pos[1]) > 0 && !this.inArena(V(s.pos[0], 0, s.pos[1]), 20)) this.player.place(s.pos[0], s.pos[1]);
+      this.training = { holder: null, music: {}, ...s.training, slot: mode, mode: Object.hasOwn(profiles, s.training?.mode) ? s.training.mode : mode, unlocked: s.flags?.adv?.ch > 0 || !!s.training?.unlocked };
+      for (const mon of [...this.party, ...this.box]) {
+        refreshStats(mon);
+        if (this.story) restoreProgress(mon, s.xpVersion);
+      }
+      this.slotSnapshot = raw;
+      this.lastCheckpoint = this.playTime;
+      this.savedTime = s.savedAt ? new Date(s.savedAt).toLocaleTimeString() : '';
+      if (recovered) this.after(1, () => this.ui.toast('Recovered your last backup.', {kind: 'info'}));
+      return true;
+    } catch { return false; }
   }
-  hasSave() { try { return !!localStorage.getItem(SAVE); } catch { return false; } }
+  endRun() {
+    const key = slotKey(this.training.slot);
+    if (this.noSave || !this.slotSnapshot) return;
+    // A wipe may already have checkpointed an empty party, which readSlot rejects.
+    if (localStorage.getItem(key) !== this.slotSnapshot) return;
+    localStorage.removeItem(key + '-backup');
+    localStorage.removeItem(key);
+  }
+  hasSave() { return !!readSlot(this.training.slot).data; }
+  campaignSlots() {
+    let last = 'classic';
+    try { last = localStorage.getItem(SAVE + '-last') || (readSlot('casual').data ? 'casual' : 'classic'); } catch {}
+    return Object.keys(profiles).map(mode => {
+      const { data, invalid, recovered } = readSlot(mode);
+      return { mode, active: data?.training?.mode, last: last === mode, invalid, recovered, level: data?.party[data.lead || 0]?.level || data?.party[0]?.level };
+    });
+  }
   get statusOn() { return !this.demo && !this.noStatus; }
   get caughtCount() { return DEX_ORDER.filter(id => this.dex[id]?.caught).length; }
 
   toTitle() {
-    this.mode = 'title'; this.ui.showHud(false); this.ui.showTitle({ hasSave: this.hasSave() }); this.audio.music('title');
+    this.mode = 'title'; this.ui.showHud(false); this.ui.showTitle({ slots: this.campaignSlots() }); this.audio.music('title');
     this.world.sky.time = 17.6; this.world.sky.speed = 0; this.world.sky.auto = false; this.world.sky.setWeather('clear', true); this.titleT = 0;
     document.exitPointerLock?.();
   }
   // From the title: a new campaign first asks how the player wants to play.
-  async begin(mode) {
+  async begin(mode, slot = 'casual') {
     if (mode === 'new' && this.storyMode) { const o = await this.ui3.setup(this.adv.setupRows?.() || []); if (!o) { this.ui._setStage('menu'); this.ui._guard = performance.now(); return; } this.opts = o; }
-    return this.start(mode);
+    return this.start(mode, slot);
   }
-  async start(mode) {
-    try { await this._start(mode); }
+  async start(mode, slot = 'casual') {
+    try { await this._start(mode, slot); }
     catch (e) { // never strand the player behind a black screen
       console.warn('start failed', e);
-      if (mode === 'continue') { try { localStorage.setItem(SAVE + '-backup', localStorage.getItem(SAVE)); } catch {} }
       try { this.clearWorld(); } catch {} this.adv.enable(false); this.resetState(); this.player.place(L.camp.x + 2, L.camp.z - 8, Math.PI); this.populate(); this.resetHud(); this.toTitle(); this.ui.fade(0, 300);
-      this.ui.toast(mode === 'continue' ? 'That save couldn’t be loaded. A backup copy was kept.' : 'The game couldn’t start. Please try again.', { kind: 'warn' });
+      this.ui.toast(mode === 'continue' ? 'That save couldn’t be loaded. Your data was left untouched.' : 'The game couldn’t start. Please try again.', { kind: 'warn' });
     }
   }
-  async _start(mode) {
+  async _start(mode, slot = 'casual') {
+    if (mode === 'new' && !this.noSave && this.storyMode && (readSlot(slot).data || readSlot(slot).invalid)) {
+      this.toTitle(); return;
+    }
+    this.slotSnapshot = undefined; this.savedTime = ''; this.saveWarning = false;
     this.audio.unlock(); await this.ui.fade(1, 350); this.ui.hideTitle();
-    this.clearWorld(); this.resetState(); this.player.place(L.camp.x + 2, L.camp.z - 8, Math.PI);
+    if (!this.params.has('play') && !this.params.has('jump') && !this.demo) reseed(Math.random() * 4294967296);
+    this.clearWorld(); this.resetState(); this.training.mode = this.training.slot = slot; this.player.place(L.camp.x + 2, L.camp.z - 8, Math.PI);
     const sky = this.world.sky; sky.time = 8.6; sky.speed = 24 / (16 * 60); sky.auto = this.settings.weather === 'auto'; sky.setWeather(sky.auto ? 'clear' : this.settings.weather, true); sky.envT = -99;
     this.adv.enable(!!this.storyMode); { const q = this.params.get('x4'); this.setX4(this.adv.on && (q ? q === '1' : !this.params.has('play'))); }
     const loaded = mode === 'continue' && this.load();
+    if (mode === 'continue' && !loaded) {
+      this.adv.enable(false); this.toTitle(); this.ui.fade(0, 300);
+      this.ui.toast('Save unavailable. Your data was left untouched.', {kind: 'warn'}); return;
+    }
     if (this.adv.on && !loaded) this.adv.newGame(this.opts || this.adv.urlOpts()); this.opts = null;
     await Promise.all(this.party.map(m => loadModel(m.id).catch(e => console.warn('model failed', m.id))));
     if (this.adv.on) { await this.adv.preload(); this.world.sky.speed = 24 / (24 * 60); }
     this.started = true; const intro = this.adv.on && !loaded && !this.params.has('play'); if (intro) this.flags.adv.seen.c1 = 1; this.populate(); this.mode = 'play'; this.cam.yaw = 0; this.cam.pitch = 0.13; this.snapCam = true; this.zone = ''; this.ui.showHud(true); this.ui.setLetterbox(false);
     this.sendOut(true);
     this.ui.fade(0, 600); this.lockPointer();
+    if (this.story && !loaded) this.save();
     if (intro) this.adv.intro();
     if (this.stream && !this.streaming) setTimeout(() => this.streamRest(), 6000);
     if (mode !== 'continue' && !this.adv.on) this.after(2.5, () => this.ui.toast('Crouch with C in tall grass, then hold right mouse to aim a Poké Ball', { kind: 'info', icon: SPECIES.eevee.icon }));
   }
-  async quit() { this.save(); await this.ui.fade(1, 300); this.clearWorld(); this.adv.enable(false); this.ui.clearTransient(); this.resetState(); this.player.place(L.camp.x + 2, L.camp.z - 8, Math.PI); this.populate(); this.resetHud(); this.toTitle(); this.ui.fade(0, 400); }
+  async quit() { if (this.save() === false || this.saveWarning) { this.ui.toast('Save failed. Export with Save now before leaving.', {kind:'warn'}); return; } await this.ui.fade(1, 300); this.clearWorld(); this.adv.enable(false); this.ui.clearTransient(); this.resetState(); this.player.place(L.camp.x + 2, L.camp.z - 8, Math.PI); this.populate(); this.resetHud(); this.toTitle(); this.ui.fade(0, 400); }
   resetHud() { const u = this.ui; u.setBattle(null); u.setBoss(null); u.setTarget(null); u.setReticle(null); u.setStealth(null); u.setPrompt(null); u.setLowHp(false); this.ui3.setFight(null); }
   clearWorld() {
     if (this.battle) { this.battle.end(); this.battle = null; }
@@ -186,6 +289,14 @@ export class Game {
   setting(k, v) {
     if (k === 'timeSkip') { this.skipTo(v); return; }
     if (k === 'diff') { if (this.story) { this.adv.setDiff(v.replace('d-', '')); if (this.ui.isOpen) this.ui.updateMenu(this.menuState()); } return; }
+    if (k === 'difficulty') {
+      if (this.battle || !this.story || !Object.hasOwn(profiles, v)) return;
+      this.training.mode = v;
+      this.training.unlocked = this.flags.adv.ch > 0 || this.training.unlocked;
+      this.save();
+      this.ui.updateMenu(this.menuState());
+      return;
+    }
     this.settings[k] = v;
     if (k === 'muted') this.audio.setMuted(v); if (k === 'quality') { this.world.setQuality(v); if (this.remember) try { localStorage.setItem('skyreach-quality', v); } catch {} }
     if (k === 'weather') { this.world.sky.auto = v === 'auto'; if (v !== 'auto') this.world.sky.setWeather(v); }
@@ -201,8 +312,8 @@ export class Game {
     }
     return [x, z];
   }
-  spawn(id, x, z, level, grounded) {
-    const c = new Creature(this, id, level ? makeMon(id, level) : null, x, z);
+  spawn(id, x, z, level, grounded, wild = false) {
+    const c = new Creature(this, id, level ? makeMon(id, level, wild && !this.demo && rollShiny(SPECIES[id], this.x.shinyRate ?? undefined)) : null, x, z);
     if (c.sp.behavior === 'sleep') { c.setState('sleep', 1e9); c.actor.play('sleep', 0); c.actor.mixer.update(1); }
     if (c.sp.behavior === 'soar' && !grounded) { c.flying = true; c.setState('soar', 30); c.alt = 28; c.pos.x += Math.cos(c.orbit) * 55; c.pos.z += Math.sin(c.orbit) * 55; c.sync(0); c.flyY = c.pos.y; c.play('walk', 0); }
     if (id === 'gengar') c.actor.setGlow(0x8a3cff, 0.5);
@@ -226,11 +337,11 @@ export class Game {
   fillSlot(sl) {
     if (this.story) { const [x, z] = this.findSpot(sl.id, sl.x, sl.z, sl.s); const lv = this.adv.wildLevel(SPECIES[sl.id], x, z); const id = this.adv.wildForm(sl.id, lv);
       if (!modelReady(id)) { sl.t = 1; sl.wait = true; if (this.mayFetch(x, z)) loadModel(id).catch(() => {}); return; } sl.wait = false;
-      sl.c = this.spawn(id, x, z, lv, SPECIES[id].behavior === 'soar' && id !== sl.id); sl.c.slot = sl; if (id !== sl.id && SPECIES[id].types[0] === 'ghost') sl.c.actor.setGlow(0x8a3cff, 0.3); return; }
+      sl.c = this.spawn(id, x, z, lv, SPECIES[id].behavior === 'soar' && id !== sl.id, true); sl.c.slot = sl; if (id !== sl.id && SPECIES[id].types[0] === 'ghost') sl.c.actor.setGlow(0x8a3cff, 0.3); return; }
     if (!modelReady(sl.id)) { sl.t = 1; sl.wait = true; if (this.mayFetch(sl.x, sl.z)) loadModel(sl.id).catch(() => {}); return; } sl.wait = false;
-    const [x, z] = this.findSpot(sl.id, sl.x, sl.z, sl.s); const sp = SPECIES[sl.id]; const top = Math.max(...this.party.map(p => p.level)); const lv = Math.round(Math.max(rr(sp.levels[0], sp.levels[1]), Math.min(top - rr(1, 5), sp.levels[1] + 10))); sl.c = this.spawn(sl.id, x, z, lv); sl.c.slot = sl; }
+    const [x, z] = this.findSpot(sl.id, sl.x, sl.z, sl.s); const sp = SPECIES[sl.id]; const top = Math.max(...this.party.map(p => p.level)); const lv = Math.round(Math.max(rr(sp.levels[0], sp.levels[1]), Math.min(top - rr(1, 5), sp.levels[1] + 10))); sl.c = this.spawn(sl.id, x, z, lv, false, true); sl.c.slot = sl; }
   spawnBoss() {
-    const mon = makeMon('rayquaza', this.adv.bossLevel('rayquaza') || 40); mon.maxHp = mon.hp = 3000;
+    const mon = makeMon('rayquaza', this.adv.bossLevel('rayquaza') || 40); mon.moves = SPECIES[mon.id].moves.slice(); mon.maxHp = mon.hp = 3000;
     const b = this.boss = new Creature(this, 'rayquaza', mon, L.summit.x, L.summit.z); b.state = 'perch'; b.alt = 30; b.radius = 6; b.actor.setGlow(0x30ff90, 0.55); b.sync(0);
     this.creatures.push(b);
   }
@@ -341,8 +452,11 @@ export class Game {
     if (this.deep) st.grow = { evo: this.party.map(m => this.growth.ready(m)?.to || null) };
     return st;
   }
+  get trainingLevel() {
+    return this.story && !this.flags.adv.free && !this.flags.adv.done ? this.adv.ch.lv : null;
+  }
   menuBase(uv, extra) {
-    return { party: this.party, box: this.box, dex: this.dex, leadIndex: this.lead, balls: Object.fromEntries(Object.keys(BALLS).filter((k, i) => i < 3 || this.inv[k] > 0).map(k => [k, this.inv[k] || 0])), potions: this.inv.potion, x: this.x.menu(), settings: { ...this.settings }, playTime: this.playTime,
+    return { party: this.party, box: this.box, dex: this.dex, leadIndex: this.lead, balls: Object.fromEntries(Object.keys(BALLS).filter((k, i) => i < 3 || this.inv[k] > 0).map(k => [k, this.inv[k] || 0])), potions: this.inv.potion, x: this.x.menu(), training: this.training, chapterLevel: this.trainingLevel, battling: !!this.battle, settings: { ...this.settings, difficulty: this.story && this.training.mode, savedTime: this.saveWarning ? 'Export needed' : this.savedTime }, playTime: this.playTime,
       map: { canvas: this.mapCanvas, player: { ...uv(this.player.pos), heading: this.cam.yaw }, pois: [{ ...uv(L.camp), id: 'base', label: 'Base Camp', kind: 'camp', travel: true, found: true, desc: 'Where your journey began.' }, { ...uv(L.summit), label: 'Skyreach Summit', kind: 'boss' }, { ...uv(L.lake), label: 'Mirror Lake', kind: 'lake' }, { ...uv(L.plains), label: 'Sunmeadow Plains', kind: 'pin' }, { ...uv(L.forest), label: 'Whisperwood', kind: 'pin' }, { ...uv(L.ruins), label: 'Whisperwood Ruins', kind: 'pin' }, { ...uv(L.foothills), label: 'Ember Foothills', kind: 'pin', minor: true }, ...this.x.mapPois(uv)], labels: [['Frostfang Heights', -540, -320], ['Cinder Wastes', 500, -400], ['Gloomhollow', -580, 110], ['Mirefen Marsh', -560, 600], ['Redrock Canyon', 560, 395], ['Sunspire Coast', 200, 610], ['Sunmeadow', 20, 200], ['Whisperwood', -280, 140]].map(([label, x, z]) => ({ ...uv({ x, z }), label })) }, ...extra };
   }
   openMenu(tab, extra) { this.keys = {}; this.mouse.r = this.mouse.l = false; this.keyAim = false; document.exitPointerLock?.(); this.ui.openMenu(tab, this.menuState(extra)); }
@@ -471,7 +585,7 @@ export class Game {
     this.demo?.onMove?.(att, m);
   }
   hurtPlayer(m) {
-    const P = this.player; if (P.invuln > 0 || this.godMode || !this.battle || this.battle.over) return;
+    const P = this.player; if (!m.power || P.invuln > 0 || this.godMode || !this.battle || this.battle.over) return;
     // Getting clipped staggers the trainer and chips the partner, who leaps in to cover.
     P.invuln = 2.5; this.ui.damageFlash(0.6); this.shake(0.4); this.audio.sfx('hit'); P.actor.flash(0xff2020, 0.6, 0.3); if (P.speedNow < 2) P.gesture('hit');
     const a = this.ally; if (a && a.mon.hp > 0 && a.invuln <= 0) { this.battle.damage(this.battle.enemy, a, m, 0.3); if (!this.flags.clipped) { this.flags.clipped = 1; this.ui.toast(this.fmt(this.splitDodge ? 'Watch out for red zones! Press {N@battle} to roll clear.' : this.battle.cx ? 'Watch out for red zones! Press {Space@battle} to dodge.' : 'Watch out for red zones! Press Space to dodge.'), { kind: 'warn' }); } }
@@ -483,18 +597,40 @@ export class Game {
     if (this.demo) { this.lead = this.party.findIndex(m => m.hp > 0); this.sendOut(); return; }
     this.openMenu('party', { forceSwitch: true });
   }
-  giveExp(n, who, delay = 1.2, foeLv) {
+  awardEncounter(c, delay = 1.2) {
+    const participants = this.battle?.participants.get(c.mon);
+    this.giveExp({ species: c.id, level: c.mon.level, participants }, this.ally?.mon || this.party[this.lead], delay);
+  }
+  giveExp(reward, who, delay = 1.2) {
     const cap = this.story ? this.adv.levelCap() : 60;
+    const active = who || this.party[this.lead];
+    const top = Math.max(...this.party.map(p => p.level));
+    const chapterLevel = this.trainingLevel;
+    const source = typeof reward === 'number' ? { points: reward } : reward;
     for (const m of this.party) {
-      if (m.hp <= 0) continue; const top = Math.max(...this.party.map(p => p.level)); m.exp += Math.round((m === who ? n : n * (this.story ? (who ? 0.75 : 1) : 0.6)) * (1 + Math.max(0, top - m.level) * 0.25) * (foeLv ? clamp(1 + (foeLv - m.level) * 0.2, 0.2, 1.6) : 1)); let up = false;
-      while (m.exp >= expToNext(m.level) && m.level < cap) { m.exp -= expToNext(m.level); const st = m.starter; levelUp(m); if (st) { m.maxHp = Math.round(m.maxHp * 1.2); m.hp = Math.min(m.maxHp, Math.round(m.hp * 1.2)); } up = true; if (this.deep) this.growth.onLevel(m); }
-      if (cap < 80 && this.story && m.level >= cap && m.exp >= expToNext(m.level)) { m.exp = expToNext(m.level) - 1; this.adv.capNote(m, cap); }
+      if (m.hp <= 0) continue;
+      const amount = this.story ? campaignXP(source, this.training, m, active, chapterLevel)
+        : Math.round(reward * (m === who ? 1 : 0.6) * (1 + Math.max(0, top - m.level) * 0.25));
+      if (!amount) continue;
+      if (this.story && source.species && train(m, source.species)) refreshStats(m);
+      m.exp += amount;
+      let up = false, cost = expToNext(m);
+      while (m.level < cap && cost && m.exp >= cost) {
+        m.exp -= cost;
+        levelUp(m);
+        if (m.starter && !this.story) { m.maxHp = Math.round(m.maxHp * 1.2); m.hp = Math.min(m.maxHp, Math.round(m.hp * 1.2)); }
+        up = true;
+        if (this.deep) this.growth.onLevel(m);
+        cost = expToNext(m);
+      }
+      if (!cost) m.exp = 0;
+      else if (this.story && m.level >= cap && m.exp >= cost) { m.exp = cost - 1; this.adv.capNote(m, cap); }
       if (up && m === who) { this.after(delay, () => { this.audio.sfx('levelUp'); this.ui.toast(`${m.name} grew to Lv. ${m.level}!`, { icon: SPECIES[m.id].icon, kind: 'level' }); if (this.ally?.mon === m) levelUpFx(this.vfx, this.ally.pos); }); }
     }
   }
   onEnemyFainted(b) {
     if (this.battle !== b) return; const e = b.enemy; if (this.story && this.adv.onFoeDown(b)) return; this.battlesWon++;
-    if (this.story) { if (!b.big) this.giveExp(this.adv.expFor(e.mon.level) * (e.legend ? 3 : e.guard ? 1.5 : 1), this.ally?.mon, 1.2, e.mon.level); }
+    if (this.story) { if (!b.big) this.awardEncounter(e); }
     else if (!this.demo) this.giveExp((40 + e.mon.level * 12) * (e.legend ? 3 : e.wild2 ? 1.3 : 1), this.ally?.mon);
     if (b.boss) return this.bossDefeated(b);
     if (b.alpha) return this.x.alphaDefeated(b);
@@ -567,7 +703,7 @@ export class Game {
     this.vfx.pillar(groundP(e.pos), 'ascent', 7, 200, 2.5, 0.8); this.vfx.flashScreen(0.6, 0xffffff);
     this.endBattle('win'); this.audio.jingle('victory');
     // Rayquaza yields and joins
-    const mon = makeMon('rayquaza', this.adv.bossLevel('rayquaza') ? Math.min(e.mon.level, 50) : 40); const got = this.story ? this.adv.onBoss('rayquaza', mon) : mon; if (got) this.addMon(mon);
+    const mon = makeMon('rayquaza', this.adv.bossLevel('rayquaza') ? Math.min(e.mon.level, 50) : 40); const got = this.story ? this.adv.onBoss('rayquaza', mon, b) : mon; if (got) this.addMon(mon);
     this.vfx.fx(1.5, t => { e.actor.u.uFade.value = 1 - t; }, { end: () => { this.removeCreature(e); this.boss = null; } });
     this.victory(got);
   }
@@ -579,19 +715,21 @@ export class Game {
   }
 
   // ------------------------------------------------------------ catching
-  ballMul(c) { const B = BALLS[this.ballSel]; return B.mul * (B.bonus ? B.bonus(c, this) : 1); }
-  catchChance(c) {
+  ballMul(c, kind = this.ballSel) { const B = BALLS[kind]; return B.mul * (B.bonus ? B.bonus(c, this) : 1); }
+  catchChance(c, kind = this.ballSel) {
     if (c.noCatch) return 0;
     if (this.nuz && !this.nuz.can(c)) return 0;
-    if (c.sp.boss || c.alpha) { const f = c.mon.hp / c.mon.maxHp; return this.battle?.big && f < 0.35 ? (this.ballSel === 'master' ? 1 : clamp(0.25 + (0.35 - f) * 2.2 * this.ballMul(c) * 0.6, 0, 0.95)) : 0; }
-    if (this.ballSel === 'master') return 1;
-    const f = c.mon.hp / c.mon.maxHp; let p = c.sp.catch * 0.6 * (1 + (1 - f) * 3.2);
+    if (c.sp.boss || c.alpha) { const f = c.mon.hp / c.mon.maxHp; return this.battle?.big && f < 0.35 ? (kind === 'master' ? 1 : clamp(0.25 + (0.35 - f) * 2.2 * this.ballMul(c, kind) * 0.6, 0, 0.95)) : 0; }
+    if (kind === 'master') return 1;
     const P = this.player;
-    if (c.state === 'sleep') p *= 2.2; else if (!c.aware && c.state !== 'battle') p *= P.hidden ? 2.6 : P.crouch ? 2.0 : 1.2; else if (c.state === 'battle') p *= 0.8; else if (c.state === 'flee' || c.state === 'chase') p *= 0.6;
-    const back = Math.sin(c.yaw) * (P.pos.x - c.pos.x) + Math.cos(c.yaw) * (P.pos.z - c.pos.z) < 0; if (back && c.state !== 'battle') p *= 1.15;
-    if (c.status) p *= 1.4;
-    p *= this.ballMul(c); p *= clamp(1 + ((this.party[this.lead]?.level || 10) - c.mon.level) * 0.02, 0.6, 1.3);
-    return clamp(p, 0.03, 0.98);
+    let approach = 1;
+    if (c.state !== 'battle' && c.state !== 'sleep') {
+      if (!c.aware) approach = P.hidden ? 2.6 : P.crouch ? 2 : 1.2;
+      else if (c.state === 'flee' || c.state === 'chase') approach = 0.6;
+      if (Math.sin(c.yaw) * (P.pos.x - c.pos.x) + Math.cos(c.yaw) * (P.pos.z - c.pos.z) < 0) approach *= 1.15;
+    }
+    const rate = c.sp.rate * (c.captureScale ?? 1);
+    return captureProbability(c.mon, rate, this.ballMul(c, kind), c.state === 'sleep' ? 'sleep' : c.status, approach);
   }
   buildArc() {
     const n = 40; this.arcN = n; const g = new THREE.SphereGeometry(0.035, 6, 4);
@@ -650,7 +788,7 @@ export class Game {
       } else {
         b.vel.y -= b.g * dt; p.addScaledVector(b.vel, dt);
         let hitC = null; if (!b.dropped) for (const c of this.creatures) if (c.state !== 'caught' && !c.sp.boss && !c.alpha && !c.noCatch && c.mon.hp > 0 && (!this.nuz || this.nuz.can(c)) && c.center.distanceTo(p) < c.radius + 0.6) { hitC = c; break; }
-        if (hitC && (!this.battle || this.battle.enemy === hitC)) { b.tgt = hitC; b.chance = this.catchChance(hitC); b.sneak = !hitC.aware; this.balls.splice(i, 1); this.beginCapture(b); continue; }
+        if (hitC && (!this.battle || this.battle.enemy === hitC)) { b.tgt = hitC; b.chance = this.catchChance(hitC, b.kind); b.sneak = !hitC.aware; this.balls.splice(i, 1); this.beginCapture(b); continue; }
         const gy = Math.max(this.groundAt(p.x, p.z), 0);
         if (p.y < gy + 0.17) { p.y = gy + 0.17; if (!b.dropped) { b.dropped = true; b.t = 0; this.audio.sfx('ballDrop', { volume: 0.6 }); if (getHeight(p.x, p.z) < 0) splashFx(this.vfx, p, 0.5); if (!this.demo) this.refund(b); } b.vel.y *= -0.4; b.vel.x *= 0.6; b.vel.z *= 0.6; }
         if ((b.dropped && b.t > 1.2) || b.t > 4) { if (!this.demo) this.refund(b); b.mesh.removeFromParent(); this.balls.splice(i, 1); continue; }
@@ -735,16 +873,17 @@ export class Game {
     this.removeCreature(c);
     if (this.story && (c.sp.boss || c.alpha)) {
       if (c.alpha?.final) delete this.x.s.alphas[c.id];
-      const got = this.adv.onBoss(c.id, mon); const fresh = got ? this.addMon(mon) : false; if (got) this.x.onCaught(c, mon);
+      const got = this.adv.onBoss(c.id, mon, b); const fresh = got ? this.addMon(mon) : false; if (got) this.x.onCaught(c, mon);
       this.audio.jingle('caught'); this.flags.caughtAny = 1;
       if (c.sp.boss) { this.boss = null; this.bossDone = true; this.props.beaconOff = true; if (inB) this.endBattle('win'); this.victory(got); return; }
       if (got) this.after(0.5, () => this.ui.catchBanner(mon, fresh));
       if (inB) { this.battlesWon++; this.after(1.0, () => { if (this.battle === b) this.endBattle('caught'); }); }
       this.save(); return;
     }
-    this.nuz?.caught(c, mon); const isNew = this.addMon(mon); this.x.onCaught(c, mon);
-    if (this.story) this.giveExp(this.adv.expFor(c.mon.level) * (c.guard ? 1.5 : 0.8), this.ally?.mon || this.party[this.lead], 2.6, c.mon.level);
+    if (this.story) this.awardEncounter(c, 2.6);
     else if (!this.demo) this.giveExp(30 + c.mon.level * 10, this.ally?.mon || this.party[this.lead], 2.6);
+    this.nuz?.caught(c, mon);
+    const isNew = this.addMon(mon); this.x.onCaught(c, mon);
     this.audio.jingle('caught');
     if (c.sp.boss) { this.boss = null; this.bossDone = true; this.props.beaconOff = true; if (inB) this.endBattle('win'); this.victory(mon); return; }
     this.after(0.5, () => { this.ui.catchBanner(mon, isNew); if (!this.player.mount && this.player.speedNow < 1) { this.player.gesture('happy'); } });
@@ -798,6 +937,10 @@ export class Game {
 
     if (this.mode === 'play') {
       this.playTime += dt;
+      if (this.story && !this.noSave && !this.battle && !this.cine && !this.captures.length && !this.adv.busy && this.playTime - (this.lastCheckpoint || 0) >= 15) {
+        this.lastCheckpoint = this.playTime;
+        this.save();
+      }
       if (!this.demo) {
         const K = this.keys; const I = P.input;
         I.x = (K.KeyD ? 1 : 0) - (K.KeyA ? 1 : 0); I.y = (K.KeyW || K.ArrowUp ? 1 : 0) - (K.KeyS || K.ArrowDown ? 1 : 0); I.sprint = !!(K.ShiftLeft || K.ShiftRight); I.world = false; I.up = (K.Space ? 1 : 0) - (K.KeyC || K.ControlLeft ? 1 : 0);
@@ -998,7 +1141,7 @@ export class Game {
     else if (!this.demo && !B && !this.captures.length) { if (this.nearCamp()) prompt = 'Rest & heal'; else if (P.mountFly) prompt = P.landing ? 'Cancel landing' : null; else if (!P.mount && P.canMountWater()) prompt = 'Ride ' + SPECIES[this.x.mountFor('water') || 'lapras'].name; else if (P.mountWater && getHeight(P.pos.x + Math.sin(P.yaw) * 6, P.pos.z + Math.cos(P.yaw) * 6) > -0.5) prompt = 'Go ashore'; else if (!P.mount && this.playTime < 40 && this.playTime > 12 && !this.flags.rode && !this.story) prompt = 'Ride ' + SPECIES[this.x.mountFor('land') || 'arcanine'].name; }
     if (P.mount) this.flags.rode = 1;
     u.setPrompt(prompt, 'E');
-    if (B && this.ally) { const a = this.ally; u.setBattle({ ally: a.mon, enemy: B.enemy.mon, enemyAlpha: B.big, allyStatus: a.status, enemyStatus: B.enemy.status, cooldowns: a.cds.map((c, i) => clamp(c / MOVES[a.mon.moves[i]].cd)), inRange: a.mon.moves.map(id => B.inRange(a, B.enemy, MOVES[id])), dodge: clamp((a.dodgeCd || 0) / 0.9), roll: this.splitDodge ? clamp((P.dodgeCd || 0) / 0.7) : null }); u.setLowHp(a.mon.hp / a.mon.maxHp < 0.25 || P.hp < 40); }
+    if (B && this.ally) { const a = this.ally; u.setBattle({ ally: a.mon, enemy: B.enemy.mon, enemyAlpha: B.big, allyStatus: a.status, enemyStatus: B.enemy.status, cooldowns: a.mon.moves.map((id, i) => clamp(a.cds[i] / MOVES[id].cd)), inRange: a.mon.moves.map(id => B.inRange(a, B.enemy, MOVES[id])), dodge: clamp((a.dodgeCd || 0) / 0.9), roll: this.splitDodge ? clamp((P.dodgeCd || 0) / 0.7) : null }); u.setLowHp(a.mon.hp / a.mon.maxHp < 0.25 || P.hp < 40); }
     else if (!B || !this.ally) { if (this._hadB) { u.setBattle(null); u.setLowHp(false); } }
     this._hadB = !!(B && this.ally);
     if (B?.cx) { const cx = B.cx; if (this.ally && (cx.hudFor !== this.ally || cx.hudFoe !== B.enemy || (this.tick % 30) === 0)) { cx.hudFor = this.ally; cx.hudFoe = B.enemy; cx.mate = cx.partner(); cx.comboName = cx.mate ? comboOf(this.ally.mon, cx.mate).name : ''; if (cx.mate && this.bond >= 1 && !this.flags.teamTip) { this.flags.teamTip = 1; u.toast(this.fmt('Team-up ready! Press {K@battle} to call in a partner.'), { kind: 'level', label: 'Team-Up', icon: SPECIES[cx.mate.id].icon }); } }

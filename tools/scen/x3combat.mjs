@@ -63,7 +63,9 @@ export default async (ctx) => {
   // boss mechanics
   for (const id of ['zygarde', 'mewtwo', 'giratina', 'articuno', 'groudon', 'rayquaza', 'eternatus']) {
     await ev(async id => { game.damageHook = null; await game.adv.jump(id === 'eternatus' ? id : id + '-story'); game.godMode = false; await T.run(0.5);
-      if (id === 'rayquaza') game.startBoss(); else game.x.startAlpha(game.x.alphas.find(a => a.id === id)); await T.until('!!game.battle && !!game.ally', 12); game.passive = true; const M = game.battle.cx.mech; M.force = true; M.cd = 0; await T.run(0.3); }, id);
+      if (id === 'rayquaza') game.startBoss(); else game.x.startAlpha(game.x.alphas.find(a => a.id === id)); await T.until('!!game.battle && !!game.ally', 12); game.passive = true; const M = game.battle.cx.mech; // Stay clear of the random decoy positions until the test deliberately enters one.
+      if (id === 'mewtwo') { game.player.pos.x = M.A.x; game.player.pos.z = M.A.z; game.player.vel.set(0, 0, 0); }
+      M.force = true; M.cd = 0; await T.run(0.3); }, id);
     const r1 = await ev(() => { const b = game.battle, M = b.cx.mech; return { name: M.name, state: M.state, hint: M.hint, music: game.audio.track, goal: !!M.goal() || M.state === 'rise' }; });
     await ev(async id => { await T.run({ groudon: 3.5, articuno: 3.3, rayquaza: 2.5, eternatus: 3 }[id] || 1.2); game.cam.lock = false; game.cam.pitch = 0.35; dbg.advance(0.05); }, id);
     await shot('boss_' + id, 400);

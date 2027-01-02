@@ -50,10 +50,11 @@ export default async (ctx) => {
   check('Box reserves step in after a wipe', resc === 'bulbasaur', resc);
   await ev(async () => { game.ui3.fast = false; const b = await T.duel('squirtle', 10); game.ally.mon.hp = 0; b.faint(game.ally); await T.until('game.ui3.modal?.kind === "summary"', 5); });
   await shot('run_over', 1500);
-  check('losing everyone ends the run with a summary', await ev(() => game.mode === 'dead' && /Run Over/.test(game.ui3.layer.textContent) && !localStorage.getItem('skyreach-save-v1')));
+  check('wiped slot cannot recover a stale backup', await ev(()=>game.training.slot==='classic' && !localStorage.getItem('skyreach-save-v1-classic-backup')));
+  check('losing everyone ends the run with a summary', await ev(() => game.mode === 'dead' && /Run Over/.test(game.ui3.layer.textContent) && !localStorage.getItem('skyreach-save-v1-classic')));
   await pad(ev); await ev(() => G.tap('A')); await page.waitForFunction('game.mode === "play"');
   check('New Run restarts with the same rules', await ev(() => game.party.length === 1 && game.adv.s.diff === 'hard' && game.nuz && !game.nuz.s.dead.length && game.nuz.s.dupes));
-  await ev(async () => { const s = { party: game.party, box: [], inv: game.inv, dex: game.dex, flags: { adv: { ...game.adv.s } } }; delete s.flags.adv.nuz; delete s.flags.adv.diff; localStorage.setItem('skyreach-save-v1', JSON.stringify(s)); await game.start('continue'); });
+  await ev(async () => { const s = { party: game.party, box: [], inv: game.inv, dex: game.dex, flags: { adv: { ...game.adv.s } } }; delete s.flags.adv.nuz; delete s.flags.adv.diff; localStorage.setItem('skyreach-save-v1-classic', JSON.stringify(s)); await game.start('continue','classic'); });
   check('older saves load with Nuzlocke off', await ev(() => !game.nuz && game.adv.s.nuz === null));
   done();
 };

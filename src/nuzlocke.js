@@ -120,14 +120,14 @@ export class Nuzlocke {
   async end() {
     const g = this.g, A = this.A, s = A.s, N = this.s; this.over = true; N.over = 1;
     g.mode = 'dead'; g.recall(true); document.exitPointerLock?.(); g.audio.music(null); g.resetHud(); g.ui.showHud(false);
-    if (!g.noSave) try { localStorage.removeItem('skyreach-save-v1'); } catch {}
+    if (!g.noSave) try { g.endRun(); } catch {}
     const mins = Math.round(g.playTime / 60), best = N.dead.slice().sort((a, b) => b.lv - a.lv)[0];
     const html = `<div class="fallen">${N.dead.slice(-12).map(d => `<figure><img src="${SPECIES[d.id].icon}" alt=""><b>${esc(d.name)}</b><small>Lv. ${d.lv} · ${esc(d.by)}</small></figure>`).join('')}</div>`;
     const v = await g.ui3.summary({ kick: `Nuzlocke · ${A.diff.name}`, title: 'Run Over', text: `Your last Pokémon has fallen. ${best ? `${best.name} carried the team furthest, reaching Lv. ${best.lv}.` : ''} Skyreach will remember them.`,
       stats: [['Reached', s.done ? 'Postgame' : `Chapter ${s.ch + 1}`], ['Guardians', String(Object.keys(s.bosses).length)], ['Caught', String(N.caught)], ['Fallen', String(N.dead.length)], ['Trainers', String(Object.keys(s.beaten).length)], ['Time', `${Math.floor(mins / 60)}h ${mins % 60}m`]],
       html, buttons: [{ t: 'New Run', v: 'new' }, { t: 'Title Screen', v: 'title' }] });
     this.result = v; const o = { diff: s.diff, nuz: true, dupes: N.dupes, shiny: N.shiny, nick: N.nick };
-    if (v === 'new') { g.opts = o; await g.start('new'); } else { const ns = g.noSave; g.noSave = true; await g.quit(); g.noSave = ns; }
+    if (v === 'new') { g.opts = o; await g.start('new', g.training.slot); } else { const ns = g.noSave; g.noSave = true; await g.quit(); g.noSave = ns; }
   }
   update(idle) {
     if (!this.on) return; const g = this.g;

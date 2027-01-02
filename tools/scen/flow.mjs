@@ -6,8 +6,8 @@ export default async ({ page, ev, shot, adv }) => {
   await shot('f1_title', 1500);
   await page.keyboard.press('Enter'); await shot('f2_menu', 800);
   check('title music playing', await ev(() => game.audio._track?.name === 'title'), await ev(() => game.audio._track?.name));
-  await page.keyboard.press('ArrowDown'); await page.keyboard.press('Enter'); await shot('f3_controls', 600);
-  await page.keyboard.press('Escape'); await page.keyboard.press('ArrowUp'); await page.keyboard.press('Enter');
+  await page.keyboard.press('ArrowDown'); await page.keyboard.press('ArrowDown');  await page.keyboard.press('Enter'); await shot('f3_controls', 600);
+  await page.keyboard.press('Escape'); await page.keyboard.press('ArrowUp'); await page.keyboard.press('ArrowUp');  await page.keyboard.press('Enter');
   // Updated for difficulty levels: confirm the default setup.
   await page.waitForTimeout(200); await page.keyboard.press('Enter');
   await page.waitForTimeout(2500);
@@ -29,7 +29,7 @@ export default async ({ page, ev, shot, adv }) => {
   await ev(() => { game.forceCatch = true; });
   if (await ev(() => !!game.battle && !game.battle.over)) {
     await ev(() => { const b = game.battle; b.enemy.mon.hp = b.enemy.mon.maxHp; b.enemy.busy = 3; game.ally.busy = 0; game.tryThrow(b.enemy); game.after(0.6, () => { b.enemy.mon.hp = 1; game.ally.busy = 0; b.use(game.ally, b.enemy, 3); }); });
-    await page.waitForTimeout(8000);
+    await page.waitForFunction(() => !!game.dex.squirtle?.caught && !game.battle, undefined, {timeout:18000}).catch(() => {});
     check('caught mid-battle', await ev(() => !!game.dex.squirtle?.caught && !game.battle));
   }
   await ev(() => { game.forceCatch = undefined; });

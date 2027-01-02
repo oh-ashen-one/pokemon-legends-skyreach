@@ -16,8 +16,8 @@ export default async (ctx) => {
   await ev(() => { game.ui._focus('s:diff'); return G.tap('Left'); });
   check('difficulty changes in Settings with a controller', await ev(() => game.adv.s.diff === 'hard')); await shot('settings', 500);
   await ev(() => { G.off(); game.ui.closeMenu(); game.save(); });
-  check('difficulty is saved', await ev(() => JSON.parse(localStorage.getItem('skyreach-save-v1')).flags.adv.diff === 'hard'));
-  await ev(async () => { const s = JSON.parse(localStorage.getItem('skyreach-save-v1')); delete s.flags.adv.diff; localStorage.setItem('skyreach-save-v1', JSON.stringify(s)); await game.start('continue'); });
+  check('difficulty is saved', await ev(() => JSON.parse(localStorage.getItem('skyreach-save-v1-classic')).flags.adv.diff === 'hard'));
+  await ev(async () => { const s = JSON.parse(localStorage.getItem('skyreach-save-v1-classic')); delete s.flags.adv.diff; localStorage.setItem('skyreach-save-v1-classic', JSON.stringify(s)); await game.start('continue','classic'); });
   check('older saves load on Medium', await ev(() => game.adv.s.diff === 'medium' && game.adv.diff === dbg.DIFF.DIFFS.medium));
 
   const R = await ev(async () => {

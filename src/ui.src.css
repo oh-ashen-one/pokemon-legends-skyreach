@@ -1263,3 +1263,6 @@
 .pk-sum.champ, .pk-sum.end-dawn { --ec: #ffd060; background: radial-gradient(circle at 50% 35%, #5a4420, #221a14 55%, #0c0a08); } .pk-sum.end-warden { --ec: #70c0ff; background: radial-gradient(circle at 50% 35%, #1e3c5e, #101a2c 55%, #06080e); } .pk-sum.end-crown { --ec: #ff4060; }
 .pk-sum.champ h1, .pk-sum[class*="end-"] h1 { color: #fff; text-shadow: 0 0 30u var(--ec); font-size: 52u; } .pk-sum .team img { filter: none; } .pk-sum .al { margin: -8u 0 14u; color: var(--ec); font-weight: 800; }
 .pk-banner.under { visibility: hidden; }
+.pk-ui .slot-target { outline: 4u solid #ffcb37; outline-offset: -4u; }
+.pk-ui .slot-lift { opacity: .55; }
+.pk-drag-icon { width: 66px; height: 66px; position: fixed; z-index: 100000; transform: translate(-50%,-50%); pointer-events: none; filter: drop-shadow(0 5px 8px #17274880); }

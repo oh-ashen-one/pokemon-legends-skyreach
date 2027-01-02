@@ -186,6 +186,7 @@ export class Player {
     // constraints
     const ok = (x, z) => {
       if (!inBounds(x, z)) return false;
+      if (!this.mountWater && G.props.blocksRail(this.pos, x, z, this.mount ? 0.9 : 0.35)) return false;
       const g = G.groundAt(x, z), cur = G.groundAt(this.pos.x, this.pos.z);
       if (this.mountWater) return getHeight(x, z) < -0.7 && g < 0 && !(G.story && G.adv.blocks(x, z));
       if (x > 340 && z < -80) { const lv = lavaAt(x, z); if (lv > 0.55 && lv >= lavaAt(this.pos.x, this.pos.z)) { if (!G.flags.lava) { G.flags.lava = 1; G.ui.toast('The lava is too hot to cross on foot!', { kind: 'warn' }); } return false; } }
@@ -204,7 +205,7 @@ export class Player {
     this.speedNow = Math.hypot(this.vel.x, this.vel.z);
 
     // vertical
-    const gy = this.mountWater ? 0 : Math.max(G.groundAt(this.pos.x, this.pos.z), -1.0);
+    const gy = this.mountWater ? 0 : G.props.barrelFloor(this.pos, Math.max(G.groundAt(this.pos.x, this.pos.z), -1.0));
     if (this.onGround) { if (gy < this.pos.y - 1.2) { this.onGround = false; this.vy = 0; } else this.pos.y = damp(this.pos.y, gy, 25, dt); if (Math.abs(gy - this.pos.y) > 3) this.pos.y = gy; }
     this.airT = this.onGround ? 0 : (this.airT || 0) + dt;
     if (!this.onGround) { this.vy -= 24 * dt; this.pos.y += this.vy * dt; if (this.pos.y <= gy) { this.pos.y = gy; this.onGround = true; if (this.airT > 0.25 && !this.mount) { this.landT = 1; if (!moving && this.airT > 0.5 && !this.actor.oneShot) this.actor.once('land', { dur: 0.35, fade: 0.05 }); } this.vy = 0; G.vfx.smoke(this.pos, 4, { size: 0.8, speed: 2, a: 0.3, color: 0xc8b898, ring: true }); } }

@@ -1,6 +1,6 @@
 // Rotating wild spawns for the expanded roster, and unloading of models left behind.
 import SITES4 from './sites4.json';
-import { SPECIES, X4_IDS, ALL_IDS, BASE_IDS, REGIONS, RARITY, EVOS, PREVO, evoRoot, formAt } from './data.js';
+import { famKey, SPECIES, X4_IDS, ALL_IDS, BASE_IDS, REGIONS, RARITY, EVOS, PREVO, evoRoot, formAt } from './data.js';
 import { MODELS, modelReady, unloadModel } from './models.js';
 import { MOUNTS } from './player.js';
 import { L, lakeDist, BIOMES } from './terrain.js';
@@ -18,13 +18,13 @@ export const KEEP_MODELS = 28, IDLE_S = 25;
 // The chapter (0-based) from which a species starts appearing. 9 = postgame.
 export function unlockAt(id) {
   const s = SPECIES[id]; if (s.rarity === 'l') return 9; if (!s.gen4) return 0;
-  const r = RARITY[s.rarity].rank, h = hash(evoRoot(id)) % 10;
+  const r = RARITY[s.rarity].rank, h = hash(famKey(id)) % 10;
   if (r >= 3) return 5 + h % 5 > 8 ? 9 : 5 + h % 3;
   if (r === 2) return h < 4 ? 0 : h < 8 ? 3 : 6;
   return h < 7 ? 0 : h < 9 ? 2 : 4;
 }
 // Each family keeps a favourite time of day.
-export const favPhase = id => { const s = SPECIES[id]; return s.time === 'n' ? 'night' : s.time === 'd' ? (hash(evoRoot(id)) % 3 ? 'day' : 'dawn') : PHASES[hash(evoRoot(id) + 'p') % 4]; };
+export const favPhase = id => { const s = SPECIES[id]; return s.time === 'n' ? 'night' : s.time === 'd' ? (hash(famKey(id)) % 3 ? 'day' : 'dawn') : PHASES[hash(famKey(id) + 'p') % 4]; };
 
 export class Wild4 {
   constructor(X) { this.X = X; this.g = X.g; this.t = 0; this.unloaded = 0; this.pinned = new Set(); }
@@ -68,13 +68,14 @@ export class Wild4 {
   weight(id) {
     const s = SPECIES[id], sky = this.g.world.sky, w = sky.weather || 'clear'; let k = WEIGHT[s.rarity] || 1;
     const ph = phaseOf(sky.time), fav = favPhase(id); if (fav === ph) k *= 4; else if ((fav === 'night') !== (ph === 'night')) k *= 0.5;
-    if (!s.gen4) k *= 0.8;
+    if (!s.gen4) k *= 0.8; else if (s.gen6) k *= 1.25;
     if (s.wx) k *= s.wx === w || (s.wx === 'rain' && w === 'storm') ? 6 : 0.5;
     else if (WX_TYPES[w]?.some(t => s.types.includes(t))) k *= 1.6;
     // A rotating cast: about half of each region's families are out at any one time.
-    if ((hash(evoRoot(id)) + this.epoch + Math.floor(this.tier / 2)) % 2) k *= 0.15; else k *= 1.8;
+    if ((hash(famKey(id)) + this.epoch + Math.floor(this.tier / 2)) % 2) k *= 0.15; else k *= 1.8;
     if (unlockAt(id) > 0 && this.tier - unlockAt(id) < 2) k *= 2; // newcomers show up often
     if (!this.g.dex[id]?.seen) k *= 1.4;
+    if (this.g.w6) k *= this.g.w6.weight(id);
     return k;
   }
   pick(sl) {

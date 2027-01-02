@@ -10,7 +10,7 @@ import { MOUNTS } from './player.js';
 import { makeBall } from './ball.js';
 import { NUZ_QUESTS, nuzItems } from './nuzlocke.js';
 import { Wild4 } from './wild4.js';
-import { X4_IDS } from './data.js';
+import { X4_IDS, X6_IDS, EXTRA6 } from './data.js';
 import { SPR, pal, PAL } from './vfx.js';
 import { healFx, splashFx, levelUpFx } from './movefx.js';
 import { clamp, lerp, damp, dampAngle, rr, rand, rng, easeOut, easeInOut } from './util.js';
@@ -38,6 +38,11 @@ const ROUTES = {
   miraidon: () => loop([...trailPts('coast').slice(0, -4), ...trailPts('shoreW').slice(8, 50)]),
   zacian: () => loop([[-100, 142], [-150, 150], [-220, 110], ...trailPts('grove').slice(1, 40)]),
   'chien-pao': () => loop([...trailPts('frost').slice(15), ...trailPts('climb').slice(0, 30)]),
+};
+// Roaming legends of the third expansion, out from chapter 7 like the others.
+const ROUTES6 = {
+  suicune: () => loop(trailPts('shoreE')), entei: () => loop(trailPts('cinder')), raikou: () => loop(trailPts('canyonN')),
+  latias: () => loop(trailPts('circle')), latios: () => loop(trailPts('shore')), victini: () => loop(trailPts('hamlet')),
 };
 
 // ---------------------------------------------------------------- side objectives
@@ -141,7 +146,7 @@ let beamGeo;
 export class Expansion {
   constructor(g) {
     this.g = g; this.lm = g.props.lm; this.enabled = true; this.tick = 0; this.loading = new Set(); this.gen = 0;
-    g.audio.extraCries = new Set([...NEW_IDS, ...EVO_IDS, ...X4_IDS]);
+    g.audio.extraCries = new Set([...NEW_IDS, ...EVO_IDS, ...X4_IDS, ...X6_IDS]);
     this.camps = this.lm.camps.map(p => { const poi = POIS.filter(q => q.kind === 'camp').sort((a, b) => dist(p, a.x, a.z) - dist(p, b.x, b.z))[0]; return { id: poi.id, name: poi.name, pos: p }; });
     this.reach = reachMap();
     this.shardSpots = this.lm.caches.filter((p, i) => i < 6 || this.reach(p.x, p.z)).map((p, i) => { let x = p.x, z = p.z; if (nearCollider(x, z, 0.6)) [x, z] = freeSpot(x, z, 1, 12, 0, 0.8); return { id: 's' + i, x, z }; });
@@ -218,6 +223,7 @@ export class Expansion {
     const g = this.g, s = this.s;
     this.slots = (g.deep ? [...this.layout, ...this.layout3] : this.layout).map(l => ({ ...l, c: null, t: 0 }));
     if (g.x4on) { this.slots = this.slots.filter(sl => SPECIES[sl.id].water); for (const l of this.w4.layout()) this.slots.push({ ...l, c: null, t: 0 }); for (const l of this.w4.legends()) if (!g.dex[l.id]?.caught) this.lairs.push(l); }
+    if (g.x4on) for (const id of EXTRA6.roam) if (ROUTES6[id] && !g.dex[id]?.caught) { const route = ROUTES6[id](); const leg = Math.floor(rand() * route.length); this.roamers.push({ id, route, leg, x: route[leg][0], z: route[leg][1], c: null, t: 0, x6: true }); }
     for (const id of NEW_IDS) {
       const sp = SPECIES[id];
       if (sp.alpha && !s.alphas[id]) { const S = SITES[sp.alpha]; this.alphas.push({ id, x: S.x, z: S.z, y: getHeight(S.x, S.z), r: 16, c: null, entry: this.lm.entryAngle(S), ...ALPHAS[id] }); }
@@ -257,7 +263,7 @@ export class Expansion {
     if (sp.behavior === 'lurk') c.actor.u.uFade.value = 0.45;
     this.g.creatures.push(c); return c;
   }
-  drop(sl) { if (sl.c) { const c = sl.c; c.xslot = null; this.g.removeCreature(c); sl.c = null; } }
+  drop(sl) { if (sl.c) { const c = sl.c; this.g.w6?.remember(sl); c.xslot = null; this.g.removeCreature(c); sl.c = null; } }
   onRemoved(c) { const sl = c.xslot; if (sl) { sl.c = null; sl.t = sl.route || SPECIES[sl.id].lair || (sl.x4 && sl.yaw !== undefined) ? 180 : this.g.story ? 45 : 75; sl.lv = 0; sl.cur = null; if (sl.route) { sl.x = c.pos.x; sl.z = c.pos.z; sl.leg = c.leg; } } }
 
   // ------------------------------------------------------------ per frame
@@ -311,7 +317,7 @@ export class Expansion {
     for (const sl of this.lairs) {
       sl.t -= dt; const d = dist(P, sl.x, sl.z), ok = sl.x4 ? this.available(sl.id) && this.w4.legendOpen(sl.id) : this.available(sl.id) && (!g.story || g.adv.tier >= 6 || g.adv.s.free);
       if (sl.c) { if (!busy(sl.c) && (d > 300 || (!ok && d > 40))) this.drop(sl); continue; }
-      if (ok && sl.t <= 0 && d < 240 && !g.dex[sl.id]?.caught && this.need(sl.id)) { sl.c = this.make(sl.id, sl.x, sl.z, { ground: true }); sl.c.xslot = sl; sl.c.yaw = sl.yaw; if (sl.c.sp.behavior === 'soar') sl.c.sp = { ...sl.c.sp, behavior: 'guard' }; }
+      if (ok && sl.t <= 0 && d < 240 && !g.dex[sl.id]?.caught && this.need(sl.id)) { sl.c = this.make(sl.id, sl.x, sl.z, { ground: true }); sl.c.xslot = sl; this.g.w6?.restore(sl, sl.c); sl.c.yaw = sl.yaw; if (sl.c.sp.behavior === 'soar') sl.c.sp = { ...sl.c.sp, behavior: 'guard' }; }
     }
     // roamers
     for (const sl of this.roamers) {
@@ -322,7 +328,7 @@ export class Expansion {
       while (step > 0) { const w = sl.route[sl.leg % sl.route.length]; const d = Math.hypot(w[0] - sl.x, w[1] - sl.z); if (d <= step) { sl.x = w[0]; sl.z = w[1]; sl.leg++; step -= d; } else { sl.x += (w[0] - sl.x) / d * step; sl.z += (w[1] - sl.z) / d * step; step = 0; } }
       const d = dist(P, sl.x, sl.z);
       if (sl.t <= 0 && d < 260 && this.available(sl.id) && (!g.story || g.adv.tier >= 6 || g.adv.s.free) && this.need(sl.id)) {
-        const c = sl.c = this.make(sl.id, sl.x, sl.z); c.xslot = sl; c.route = sl.route; c.leg = sl.leg; if (!c.flying) c.setState('roam');
+        const c = sl.c = this.make(sl.id, sl.x, sl.z); c.xslot = sl; this.g.w6?.restore(sl, c); c.route = sl.route; c.leg = sl.leg; if (!c.flying) c.setState('roam');
         if (g.time - (sl.told || -999) > 120) { sl.told = g.time; g.ui.toast(`${sp.name} is roaming nearby!`, { kind: 'level', icon: sp.icon }); }
       }
     }
@@ -333,7 +339,7 @@ export class Expansion {
       if (sl.c) { if (!busy(sl.c) && (d > (sl.x4 ? 190 : DESPAWN_R) || (!this.available(sl.c.id) && sl.c.distTo(P) > 50))) { this.drop(sl); sl.cur = null; } else active++; continue; }
       if (d < SPAWN_R && sl.t <= 0 && !(g.story && (g.adv.locked(sl.x, sl.z) || (sl.z > 580 && sl.reg === 'coast' && !SPECIES[sl.id].water && !this.mountFor('water'))))) near.push([d, sl]);
     }
-    const x4 = g.x4on, cap = x4 ? MAX_ACTIVE + 2 : MAX_ACTIVE, live = x4 ? this.slots.filter(sl => sl.c) : null;
+    const x4 = g.x4on, cap = g.world.monCap || (x4 ? MAX_ACTIVE + 2 : MAX_ACTIVE), live = x4 ? this.slots.filter(sl => sl.c) : null;
     near.sort((a, b) => a[0] - b[0]);
     for (const [d, sl] of near) {
       if (active >= cap || made >= budget) break;
@@ -349,7 +355,7 @@ export class Expansion {
         if (g.story) { sl.lv = g.adv.wildLevel(SPECIES[sl.cur], sl.x, sl.z); const f = g.adv.wildForm(sl.cur, sl.lv); if (f !== sl.cur && this.available(f)) sl.cur = f; }
       }
       if (!this.need(sl.cur)) continue;
-      const c = sl.c = this.make(sl.cur, sl.x, sl.z, sl.lv ? { level: sl.lv } : {}); c.xslot = sl; active++; made++; if (live) live.push(sl);
+      const c = sl.c = this.make(sl.cur, sl.x, sl.z, sl.lv ? { level: sl.lv } : {}); c.xslot = sl; active++; made++; if (live) live.push(sl); if (x4 && g.w6) { g.w6.restore(sl, c); if (sl.x4) g.w6.gather(c, sl); }
       if (c.mon.shiny) g.ui.toast('Something is sparkling nearby…', { kind: 'level', icon: c.sp.icon });
     }
     this.checkQuests();
@@ -406,7 +412,7 @@ export class Expansion {
     g.vfx.ringFx(V(c.pos.x, A.y, c.pos.z), A.pal, 28, 1.2, 2); g.vfx.shockwave(c.center, 1.1); c.actor.setGlow(ph === 3 ? 0xffb030 : A.glow, ph === 3 ? 0.9 : 0.7);
     if (ph === 3 && !c.noCatch) { this.give('ultra', 3); g.ui.toast(`${c.sp.name} is weakening! You found 3 Ultra Balls. Catch it or finish it!`, { icon: BALLS.ultra.icon, kind: 'info' }); }
   }
-  alphaMon(c) { if (c.alpha?.x4) return this.g.adv.saga.bossMon(c); this.s.alphas[c.id] = 1; return makeMon(c.id, Math.min(c.mon.level, 50)); }
+  alphaMon(c) { if (c.alpha?.coop) { this.g.adv.saga.lastBoss = c.alpha; return makeMon(c.id, Math.min(c.mon.level, 60)); } if (c.alpha?.x4) return this.g.adv.saga.bossMon(c); this.s.alphas[c.id] = 1; return makeMon(c.id, Math.min(c.mon.level, 50)); }
   alphaDefeated(b) {
     const g = this.g, c = b.enemy, A = c.alpha; g.vfx.pillar(V(c.pos.x, A.y, c.pos.z), A.pal, 6, 150, 2.5, 0.8); g.vfx.flashScreen(0.5, 0xffffff);
     if (g.story) { g.endBattle('win'); g.audio.jingle('victory'); const mon = g.adv.onBoss(c.id, this.alphaMon(c)); if (A.final) delete this.s.alphas[c.id];

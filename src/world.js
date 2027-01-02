@@ -8,6 +8,7 @@ import { buildGrass, buildVegetation } from './foliage.js';
 import { presetFor } from './quality.js';
 import { loadGroundArrays } from './env5_shared.js';
 import { Look, VALLEY_ATMO } from './env5_look.js';
+import { DynRes, LightSlicer } from './gfx6_adapt.js';
 
 export async function loadTextures() {
   const tl = new THREE.TextureLoader(); const out = {};
@@ -44,7 +45,7 @@ export class World {
     r.toneMapping = THREE.NoToneMapping;
     this.scene = new THREE.Scene(); this.fxScene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.25, 7000);
-    this.post = new Post(r); this.quality = 'high'; this.dynScale = 1;
+    this.post = new Post(r); this.quality = 'high'; this.dynScale = 1; this.cfg = presetFor('high'); this.dyn = new DynRes(this); this.tune = null;
     this.lodScale = 1; this.detail = null; // lodScale: multiplier for draw distances (1 high, 0.8 medium, 0.6 low)
     this.focus = new THREE.Vector3();
     U.uNoise.value = makeNoiseTexture(256);
@@ -64,43 +65,56 @@ export class World {
     this.grass = buildGrass(1); this.scene.add(this.grass);
     this.water = new Water(this.scene, this.sky); this.water.hideInReflection.push(this.grass);
     this.sky.update(0, this.focus);
-    if (this.pendingQ) { const q = this.pendingQ; this.pendingQ = null; this.setQuality(q); }
+    if (this.pendingQ) { const q = this.pendingQ; this.pendingQ = null; this.applyGfx(this.pendingCfg, q, true); }
   }
   setQuality(q) {
-    const Q = presetFor(q);
+    this.applyGfx(presetFor(q), q, true);
+    this.onQuality?.(q);
+  }
+  // Applies a preset or a resolved custom configuration. `q` stays one of the original preset names.
+  applyGfx(Q, q = this.quality, reset = false) {
+    const prev = this.cfg; this.cfg = Q;
     this.quality = q; this.lodScale = Q.lodScale;
-    this.dynScale = 1;
-    if (!this.water) { this.pendingQ = q; this.resize(); return; } // applied once build() finishes
-    this.post.rays = Q.rays; this.water.reflect = Q.reflect; this.post.setQuality(Q);
+    if (reset || prev.pixels !== Q.pixels || prev.maxRatio !== Q.maxRatio || prev.scale !== Q.scale) { this.dynScale = 1; this.dyn.reset(); }
+    if (!this.water) { this.pendingQ = q; this.pendingCfg = Q; this.resize(); return; } // applied once build() finishes
+    this.post.rays = Q.rays; this.water.reflect = Q.reflect; this.water.reduced = !!Q.reflectHalf; this.post.setQuality(Q);
     const s = Q.shadowMap; if (this.sky.sun.shadow.mapSize.x !== s) { this.sky.sun.shadow.mapSize.set(s, s); this.sky.sun.shadow.map?.dispose(); this.sky.sun.shadow.map = null; }
     this.resize();
-    if (Q.detail !== this.detail) {
-      const D = this.detail = Q.detail, cam = this.camera;
+    const T = Q.tune || null, retune = (T || this.tune) && (!T || !this.tune || T.foliage !== this.tune.foliage || T.view !== this.tune.view);
+    if (Q.detail !== this.detail || retune) {
+      const D = this.detail = Q.detail, cam = this.camera; this.tune = T;
       if (!D) this.scene.updateMatrixWorld(true);
       this.sky.setDetail(D); this.water.setDetail(D);
       this.terrain.userData.setDetail(D); this.veg.userData.setDetail(D, cam); this.grass.userData.setDetail(D);
+      if (retune) { this.veg.userData.setTune(T); if (!D) this.grass.userData.setTune(T); }
       // The settings menu pauses update(), so refresh culling right away.
       cam.updateMatrixWorld();
       this.terrain.userData.update(cam.position); this.veg.userData.update(cam.position, true); this.grass.userData.update(cam.position);
       this.onDetail?.();
       U.uShadowC.value.set(this.focus.x, this.focus.y, this.focus.z, this.sky.shadowR);
     }
+    if (Q.shadow) { this.sky.setShadow(Q.shadow, Q.shadowOff); this.sky.particles = Q.particles; }
+    else if (prev.shadow) { const sh = this.sky.sun.shadow; sh.intensity = 1; sh.autoUpdate = true; sh.needsUpdate = false; this.sky.shadowOff = false; this.sky.setDetail(Q.detail); }
+    if (Q.shadow || prev.shadow) U.uShadowC.value.set(this.focus.x, this.focus.y, this.focus.z, this.sky.shadowOff ? 0.01 : this.sky.shadowR);
+    this.viewK = T ? T.view : 1;
+  }
+  // Pixel ratio for a configuration before dynamic resolution.
+  baseRatio(Q = this.cfg) {
+    const w = innerWidth, h = innerHeight;
+    if (Q.scale) return Math.max(0.25, Math.min(Q.scale * Math.min(devicePixelRatio, 2), Math.sqrt(8.3e6 / Math.max(1, w * h))));
+    // Cap the internal resolution near 1080p-1440p so high-DPI screens stay smooth.
+    return Math.min(devicePixelRatio, Q.maxRatio, Math.sqrt(Q.pixels / Math.max(1, w * h)));
   }
   resize() {
-    const w = innerWidth, h = innerHeight; const Q = presetFor(this.quality);
-    // Cap the internal resolution near 1080p-1440p so high-DPI screens stay smooth.
-    const cap = Math.sqrt(Q.pixels / Math.max(1, w * h));
-    this.pixelRatio = Math.max(Q.minRatio, Math.min(devicePixelRatio, Q.maxRatio, cap) * this.dynScale); this.renderer.setPixelRatio(this.pixelRatio); this.renderer.setSize(w, h, false);
+    const w = innerWidth, h = innerHeight; const Q = this.cfg, base = this.baseRatio(Q);
+    this.pixelRatio = Math.max(Q.scale ? Math.min(Q.minRatio, base * 0.65) : Q.minRatio, base * this.dynScale); this.renderer.setPixelRatio(this.pixelRatio); this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h; this.camera.updateProjectionMatrix();
     const v = this.renderer.getDrawingBufferSize(new THREE.Vector2()); this.post.setSize(v.x, v.y);
-    if (this.water) this.water.rt.setSize(v.x >> 1, v.y >> 1);
+    if (this.water) { const k = Q.reflectHalf ? 2 : 1; this.water.rt.setSize(v.x >> k, v.y >> k); }
   }
-  // Dynamic resolution: step down when frames run long, creep back up when there is headroom.
+  // Dynamic resolution: see gfx6_adapt.js. The live loop supplies the unclamped interval and GPU time.
   adapt(rdt) {
-    this.aT = (this.aT || 0) + rdt; this.aN = (this.aN || 0) + 1; if (this.aT < 2.5) return;
-    const fps = this.aN / this.aT; this.aT = this.aN = 0; this.aHold = (this.aHold || 0) - 1;
-    if (fps < 42 && this.dynScale > 0.65) { this.dynScale = Math.max(0.65, this.dynScale - 0.1); this.aHold = 12; this.resize(); }
-    else if (fps > 57 && this.dynScale < 1 && this.aHold <= 0) { this.dynScale = Math.min(1, this.dynScale + 0.05); this.aHold = 6; this.resize(); }
+    const L_ = this.live; if (L_) this.dyn.update(L_.dt || rdt, L_.gpu, L_.cpu); else this.dyn.update(rdt);
   }
   update(dt) {
     U.uTime.value += dt;
@@ -117,11 +131,15 @@ export class World {
         for (const v in this.look.v) add(VALLEY_ATMO[v], this.look.v[v] * (1 - this.bwTot));
         A.w = 1; }
       this.sky.u.uAurora.value = 0.25 + this.bw.snow * 1.2; this.sky.dry = this.bw.snow + this.bw.volcano > 0.5; if (this.sky.dry) U.uWet.value = 0; }
+    this.sky.sliced = !!this.live;
     this.sky.update(dt, this.focus);
     this.terrain.userData.update(cam.position); this.veg.userData.update(cam.position); this.grass.userData.update(cam.position);
     const s = this.sky, cu = this.post.comp.uniforms;
-    this.tlT = (this.tlT || 0) - dt; if (this.tlT <= 0 || tlight.dir.dot(s.lightDir) < 0.998) { this.tlT = 2; tlight.update(s.lightDir); }
-    U.uShadowC.value.set(this.focus.x, this.focus.y, this.focus.z, s.shadowR);
+    this.tlT = (this.tlT || 0) - dt;
+    if (this.live && tlight.dir.dot(s.lightDir) > 0.99) { // gradual sun movement is re-baked over several frames
+      const S = this.slicer ||= new LightSlicer(tlight); if (this.tlT <= 0) { this.tlT = 2; S.start(s.lightDir); } S.step();
+    } else if (this.tlT <= 0 || tlight.dir.dot(s.lightDir) < 0.998) { this.tlT = 2; if (this.slicer) this.slicer.job = null; tlight.update(s.lightDir); }
+    U.uShadowC.value.set(this.focus.x, this.focus.y, this.focus.z, s.shadowOff ? 0.01 : s.shadowR);
     const forest = forestMask(cam.position.x, cam.position.z);
     this.forestAmt = lerp(this.forestAmt ?? forest, forest, 1 - Math.exp(-dt * 2));
     const low = 1 - smooth(0.15, 0.6, s.sunDir.y);
@@ -142,8 +160,12 @@ export class World {
     cu.uRay.value = s.lightAmt * (0.15 + low * 0.6 + fa * 1.5 + (s.w.fog - 1) * 0.15) * (U.uNight.value > 0.5 ? 0.25 : 1) * (this.rayMul ?? 1) * (1 - 0.7 * smooth(15, 80, cam.position.y - getHeight(cam.position.x, cam.position.z)));
   }
   render() {
+    if (this.preRender) { this.preRender(); try { this.draw(); } finally { this.postRender?.(); } return; }
+    this.draw();
+  }
+  draw() {
     this.water.update(this.renderer, this.scene, this.camera);
-    if (this.detail) {
+    if (this.detail || this.live) {
       // Low: hidden creatures hold thousands of bones; skip their matrices. getWorldPosition() still resolves them on demand.
       const ch = this.scene.children;
       for (let i = 0; i < ch.length; i++) { const o = ch[i]; if (o.visible) { o.updateMatrixWorld(o._stale || undefined); o._stale = false; } else o._stale = true; }

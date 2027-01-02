@@ -81,6 +81,26 @@ function liteCompSource(src) {
         if (uRayOn > 0.5) {`);
 }
 
+// FXAA for the anti-aliasing option. Only compiled when chosen.
+function fxaaSource(src) {
+  return src.replace('void main(){', `uniform vec2 uPx;
+      float fxL(vec3 c){ float l = dot(c, vec3(0.299, 0.587, 0.114)); return l / (1.0 + l); }
+      vec3 fxaa(vec2 uv){
+        vec3 m = texture2D(tSrc, uv).rgb;
+        float nw = fxL(texture2D(tSrc, uv + vec2(-1.0, -1.0) * uPx).rgb), ne = fxL(texture2D(tSrc, uv + vec2(1.0, -1.0) * uPx).rgb);
+        float sw = fxL(texture2D(tSrc, uv + vec2(-1.0, 1.0) * uPx).rgb), se = fxL(texture2D(tSrc, uv + vec2(1.0, 1.0) * uPx).rgb), c = fxL(m);
+        float lo = min(c, min(min(nw, ne), min(sw, se))), hi = max(c, max(max(nw, ne), max(sw, se)));
+        if (hi - lo < max(0.03, hi * 0.12)) return m;
+        vec2 d = vec2(-((nw + ne) - (sw + se)), (nw + sw) - (ne + se));
+        float red = max((nw + ne + sw + se) * 0.03125, 1.0 / 128.0);
+        d = clamp(d / (min(abs(d.x), abs(d.y)) + red), -8.0, 8.0) * uPx;
+        vec3 a = 0.5 * (texture2D(tSrc, uv + d * (1.0 / 3.0 - 0.5)).rgb + texture2D(tSrc, uv + d * (2.0 / 3.0 - 0.5)).rgb);
+        vec3 b = a * 0.5 + 0.25 * (texture2D(tSrc, uv - d * 0.5).rgb + texture2D(tSrc, uv + d * 0.5).rgb);
+        float lb = fxL(b); return lb < lo || lb > hi ? a : b;
+      }
+      void main(){`).replace('else c = texture2D(tSrc, uv).rgb;', 'else c = fxaa(uv);');
+}
+
 export class Post {
   constructor(renderer) {
     this.r = renderer;
@@ -235,23 +255,26 @@ export class Post {
         gl_FragColor = vec4(c, 1.0);
       }`, { tSrc: { value: this.compRT.texture }, tBloom: { value: this.ups[0].texture }, uExp: { value: 1 }, uFade: { value: 0 }, uBloom: { value: 0.06 }, uVig: { value: 0.35 }, uSat: { value: 1.1 }, uFlash: { value: 0 }, uAb: { value: 0 }, uShock: { value: 0 }, uShockR: { value: 0 }, uRadial: { value: 0 }, uDesat: { value: 0 }, uImpact: { value: 0 }, uAspect: { value: 1.7 }, uTime: { value: 0 }, uFlashCol: { value: this.fx.flashCol }, uTint: { value: this.fx.tint }, uShockC: { value: this.fx.shockC }, uGrade: { value: this.grade.k }, uShadT: { value: this.grade.shadow }, uHighT: { value: this.grade.high } });
     this.quad = new FullScreenQuad(this.final);
-    this.rays = true; this.frame = 0; this.bloomLevels = 6; this.lite = false;
+    this.rays = true; this.aoOn = true; this.frame = 0; this.bloomLevels = 6; this.lite = false; this.bloomLite = false; this.fxaa = false; this.noShadow = false;
+    this.pxU = { value: new THREE.Vector2(1, 1) };
     this.dU = { uDistort: { value: 0 }, uDT: { value: 0 }, tNoise: U.uNoise };
   }
-  setQuality({ msaa = 4, bloom = 6, lite = false } = {}) {
+  setQuality({ msaa = 4, bloom = 6, lite = false, bloomLite = lite, ao = this.rays, fxaa = false, shadowOff = false } = {}) {
     if (this.sceneRT.samples !== msaa) { this.sceneRT.dispose(); this.sceneRT.samples = msaa; }
-    this.bloomLevels = bloom; this.lite = lite;
+    this.bloomLevels = bloom; this.lite = lite; this.bloomLite = bloomLite; this.aoOn = ao; this.fxaa = fxaa; this.noShadow = shadowOff;
     // a shorter chain sums fewer levels, so scale up to keep a similar glow
-    this.final.uniforms.uBloom.value = 0.06 * (bloom < 6 ? 1.4 : 1);
-    this.final.uniforms.tBloom.value = this.ups[lite ? 1 : 0].texture;
+    this.final.uniforms.uBloom.value = bloom ? 0.06 * (bloom < 6 ? 1.4 : 1) : 0;
+    this.final.uniforms.tBloom.value = this.ups[bloomLite ? 1 : 0].texture;
     if (lite) this.compLite ||= mat(liteCompSource(this.comp.fragmentShader), this.comp.uniforms, { depthTest: true, depthWrite: true, depthFunc: THREE.AlwaysDepth });
+    if (fxaa) this.finalA ||= mat(fxaaSource(this.final.fragmentShader), { ...this.final.uniforms, uPx: this.pxU });
   }
+  distortMat() { return this.finalD ||= mat(distortSource(this.final.fragmentShader), { ...this.final.uniforms, ...this.dU }); }
   setSize(w, h) {
     this.w = w; this.h = h;
     this.sceneRT.setSize(w, h); this.compRT.setSize(w, h);
     this.volRT.setSize(w >> 1, h >> 1); this.volRT2.setSize(w >> 1, h >> 1); this.aoRT.setSize(w >> 1, h >> 1); this.aoRT2.setSize(w >> 1, h >> 1); this.ao.uniforms.uPx.value.set(1 / w, 1 / h);
     let mw = w, mh = h; for (let i = 0; i < 6; i++) { mw = Math.max(1, mw >> 1); mh = Math.max(1, mh >> 1); this.mips[i].setSize(mw, mh); if (i < 5) this.ups[i].setSize(mw, mh); }
-    DEPTH_U.uRes.value.set(w, h); this.final.uniforms.uAspect.value = w / h;
+    DEPTH_U.uRes.value.set(w, h); this.final.uniforms.uAspect.value = w / h; this.pxU.value.set(1 / w, 1 / h);
   }
   pass(m, target) { this.quad.material = m; this.r.setRenderTarget(target); this.quad.render(this.r); }
   render(scene, fxScene, camera, sky) {
@@ -268,13 +291,13 @@ export class Post {
     const raysOn = this.rays && this.hdr && sm && sm.depthTexture && cu.uRay.value > 0.01;
     cu.uRayOn.value = raysOn ? 1 : 0;
     if (raysOn) {
-      const vu = this.vol.uniforms; vu.tShadow.value = sm.depthTexture; vu.uShadowM.value.copy(sky.sun.shadow.matrix); vu.uHasShadow.value = 1; vu.uFrame.value = this.frame % 16;
+      const vu = this.vol.uniforms; vu.tShadow.value = sm.depthTexture; vu.uShadowM.value.copy(sky.sun.shadow.matrix); vu.uHasShadow.value = this.noShadow ? 0 : 1; vu.uFrame.value = this.frame % 16;
       this.pass(this.vol, this.volRT);
       this.blur.uniforms.tSrc.value = this.volRT.texture; this.blur.uniforms.uDir.value.set(1.5 / this.volRT.width, 0); this.pass(this.blur, this.volRT2);
       this.blur.uniforms.tSrc.value = this.volRT2.texture; this.blur.uniforms.uDir.value.set(0, 1.5 / this.volRT.height); this.pass(this.blur, this.volRT);
     }
-    cu.uAO.value = this.rays && this.hdr ? 0.65 : 0;
-    if (this.rays && this.hdr) {
+    cu.uAO.value = this.aoOn && this.hdr ? 0.65 : 0;
+    if (this.aoOn && this.hdr) {
       this.ao.uniforms.uProj.value.copy(camera.projectionMatrix); this.ao.uniforms.uInvProj.value.copy(camera.projectionMatrixInverse);
       this.pass(this.ao, this.aoRT);
       this.blur.uniforms.tSrc.value = this.aoRT.texture; this.blur.uniforms.uDir.value.set(1.2 / this.aoRT.width, 0); this.pass(this.blur, this.aoRT2);
@@ -282,15 +305,15 @@ export class Post {
     }
     this.pass(this.lite ? this.compLite : this.comp, this.compRT);
     if (fxScene) { r.shadowMap.autoUpdate = false; r.setRenderTarget(this.compRT); r.render(fxScene, camera); r.shadowMap.autoUpdate = true; }
-    let src = this.compRT; const nb = this.bloomLevels, b0 = this.lite ? 1 : 0; // lite bloom starts at quarter resolution
+    let src = this.compRT; const nb = this.bloomLevels, b0 = this.bloomLite ? 1 : 0; // lite bloom starts at quarter resolution
     for (let i = b0; i < nb + b0; i++) { const u = this.down.uniforms; u.tSrc.value = src.texture; u.uPx.value.set((i === b0 && b0 ? 2 : 1) / src.width, (i === b0 && b0 ? 2 : 1) / src.height); u.uFirst.value = i === b0 ? 1 : 0; this.pass(this.down, this.mips[i]); src = this.mips[i]; }
     for (let i = nb + b0 - 2; i >= b0; i--) { const u = this.up.uniforms; u.tSrc.value = src.texture; u.tBase.value = this.mips[i].texture; u.uPx.value.set(1 / src.width, 1 / src.height); this.pass(this.up, this.ups[i]); src = this.ups[i]; }
     const f = this.final.uniforms, x = this.fx;
     f.uExp.value = sky.exposure; f.uFade.value = x.fade || 0; f.uVig.value = x.vignette; f.uSat.value = x.sat; f.uFlash.value = x.flash; f.uAb.value = x.aberr; f.uShock.value = x.shock; f.uShockR.value = x.shockR; f.uRadial.value = x.radial; f.uDesat.value = x.desat; f.uImpact.value = x.impact; f.uTime.value = (this.frame % 60) * 0.1;
     if (x.distort > 0.001) {
       this.dU.uDistort.value = Math.min(1, x.distort); this.dU.uDT.value = U.uTime.value % 3600;
-      this.pass(this.finalD ||= mat(distortSource(this.final.fragmentShader), { ...this.final.uniforms, ...this.dU }), null);
-    } else this.pass(this.final, null);
+      this.pass(this.distortMat(), null);
+    } else this.pass(this.fxaa ? this.finalA : this.final, null);
     r.autoClear = true;
     this.stats = { calls, tris, totalCalls: r.info.render.calls };
   }

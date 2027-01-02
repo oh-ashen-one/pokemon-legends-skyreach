@@ -4,6 +4,7 @@ import { installDebug } from './debug.js';
 import { detectQuality, QUALITIES } from './quality.js';
 import { guardImages, guardGame } from './recover.js';
 import { useScore4 } from './audio.js';
+import { installGfx } from './gfx6.js';
 
 const game = new Game(document.getElementById('game'), document.getElementById('ui'));
 window.game = game; guardImages(); guardGame(game);
@@ -28,8 +29,9 @@ window.game = game; guardImages(); guardGame(game);
     game.remember = !jump && q.get('play') !== '1';
   }
 }
+installGfx(game);
 game.init().then(() => {
-  installDebug(game);
+  installDebug(game); game.gfx.ready();
   const q = game.params;
   if (q.get('autoplay') === '1') {
     game.audio.unlock(); new Demo(game).start();
@@ -41,8 +43,8 @@ game.init().then(() => {
       addEventListener('keydown', go, true); addEventListener('pointerdown', go, true);
     }
   }
-  else if (q.get('jump')) { game.noSave = true; game.noLock = q.get('lock') === '0'; game.start('new').then(() => game.x.jump(q.get('jump'))).then(() => { window.jumped = true; }); }
-  else if (q.get('play') === '1') { game.noSave = q.get('save') !== '1'; game.noLock = q.get('lock') !== '1'; game.start('new'); }
-  else game.toTitle();
+  else if (q.get('jump')) { game.noSave = true; game.noLock = q.get('lock') === '0'; game.start('new').then(() => game.x.jump(q.get('jump'))).then(() => { window.jumped = true; if (q.get('room')) game.coop.launch(); }); }
+  else if (q.get('play') === '1') { game.noSave = q.get('save') !== '1'; game.noLock = q.get('lock') !== '1'; game.start('new').then(() => { if (q.get('room')) game.coop.launch(); }); }
+  else { game.toTitle(); if (game.ui.coopOk) game.coop.launch(); }
   window.ready = true;
 }).catch(e => { console.error(e); window.failed = String(e.stack || e); if (window.recover) window.recover('The game couldn’t start', 'Failed to start: ' + e.message, true); else { const el = document.getElementById('err'); el.style.display = 'block'; el.textContent = 'Failed to start: ' + e.message; } });

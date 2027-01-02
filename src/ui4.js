@@ -72,7 +72,7 @@ export function installUI4(u) {
         <button class="row" data-i="${L.length}"><span class="tx"><b>Reset to defaults</b></span></button><button class="row" data-i="${L.length + 1}"><span class="tx"><b>Done</b></span></button></div>
         <footer>${K('Enter')} Change ${K('Esc')} Back</footer></div>`; u.layer.querySelector('.sc').scrollTop = sc; };
     const set = to => { (m.pad ? bindPad : bindKey)(m.wait, to); m.wait = null; u.sfx('uiSelect'); u.ui.refreshKeys(); u.render(); };
-    m.type = e => { if (!m.wait || m.pad) return false; if (e.repeat) return true; if (['Escape', 'Tab', 'Enter', 'MetaLeft', 'MetaRight'].includes(e.code) || e.code.startsWith('Arrow')) { m.wait = null; u.sfx('uiBack'); u.render(); return true; } set(e.code); return true; };
+    m.type = e => { if (!m.wait || m.pad) return false; if (e.repeat) return true; if ((['Escape', 'Tab', 'Enter', 'MetaLeft', 'MetaRight'].includes(e.code) && !(m.wait === 'Enter' && e.code === 'Enter')) || (m.wait === 'Enter' && ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'Backspace'].includes(e.code)) || e.code.startsWith('Arrow')) { m.wait = null; u.sfx('uiBack'); u.render(); return true; } set(e.code); return true; };
     m.capture = b => { if (!m.wait || !m.pad) return false; if (PAD_ACTIONS.some(a => a[0] === b)) set(b); else { m.wait = null; u.sfx('uiBack'); u.render(); } return true; };
     m.nav = k => { if (m.wait) return true; const d = { up: -2, down: 2, left: -1, right: 1 }[k]; if (!d) return false; m.i = Math.max(0, Math.min(m.n - 1, m.i + d)); u.sfx('uiMove'); u.paint(); return true; };
     m.pick = i => { const L = list(); u.sfx('uiSelect'); if (i < L.length) { m.wait = L[i][0]; u.render(); } else if (i === L.length) { resetBinds(); u.ui.refreshKeys(); u.render(); } else m.back(); };

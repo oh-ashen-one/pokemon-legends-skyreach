@@ -6,11 +6,16 @@ import LEARN3 from './learnsets.json';
 import roster4 from './roster4.json';
 import EVOS4 from './evos4.json';
 import LEARN4 from './learnsets4.json';
+import roster6 from './roster6.json';
+import EVOS6 from './evos6.json';
+import LEARN6 from './learnsets6.json';
+import EXTRA6 from './extra6.json';
 // The original evolutions stay first so they keep priority.
 const EVOS_ALL = { ...EVOS3 }; for (const f in EVOS4) EVOS_ALL[f] = [...(EVOS3[f] || []), ...EVOS4[f].map(e => ({ ...e, x4: 1 }))];
+for (const f in EVOS6) EVOS_ALL[f] = [...(EVOS_ALL[f] || []), ...EVOS6[f].map(e => ({ ...e, x4: 1, x6: 1 }))];
 const EVOS = { ...EVOS3 };
-const LEARN = { ...LEARN4, ...LEARN3 };
-export { EVOS, LEARN, EVOS4 };
+const LEARN = { ...LEARN6, ...LEARN4, ...LEARN3 };
+export { EVOS, LEARN, EVOS4, EVOS6, EXTRA6 };
 import { MOVES2, MOVE_EXTRA } from './moves2.js';
 
 export const TYPE_COLORS = {
@@ -164,19 +169,26 @@ for (const id of EVO_IDS) {
 // The 250 species of the second expansion.
 export const X4_IDS = Object.keys(roster4);
 const WXN = { rain: 'rain', storm: 'storms', fog: 'fog', cloudy: 'cloudy skies', clear: 'clear skies' };
-for (const id of X4_IDS) {
-  const r = roster4[id], R = RARITY[r.rarity], G = REGIONS[r.biome], also = (r.also || []).filter(b => REGIONS[b] && b !== r.biome);
+// The 200 species of the third expansion follow the same rules.
+export const X6_IDS = Object.keys(roster6);
+const WHERE6 = {}; for (const r in EXTRA6.dens) for (const id of EXTRA6.dens[r]) WHERE6[id] = 'Raid dens'; for (const h of EXTRA6.hunts) WHERE6[h.id] = 'Legendary hunt'; for (const id of EXTRA6.roam) WHERE6[id] = 'Roams the region';
+for (const id of [...X4_IDS, ...X6_IDS]) {
+  const r = roster4[id] || roster6[id], R = RARITY[r.rarity], G = REGIONS[r.biome], also = (r.also || []).filter(b => REGIONS[b] && b !== r.biome);
   const when = [r.time === 'd' ? 'day' : r.time === 'n' ? 'night' : '', r.wx ? 'often in ' + (WXN[r.wx] || r.wx) : ''].filter(Boolean).join(', ');
   SPECIES[id] = { id, ...r, also, boss: false, gen4: true, levels: r.rarity === 'l' ? [55, 60] : [Math.max(6, G.lv[0] - 3 + R.lv), G.lv[1] - 3 + R.lv], catch: r.rarity === 'l' ? R.catch : R.catch + 0.04, night: r.time === 'n', habitat: [G.name, ...also.map(b => REGIONS[b].name)].join(', ') + (when ? ` (${when})` : ''), art: `assets/img/art/${id}.webp`, icon: `assets/img/icon/${id}.webp` };
+  if (roster6[id]) { SPECIES[id].gen6 = true; if (WHERE6[id]) { SPECIES[id].how6 = WHERE6[id]; SPECIES[id].habitat = WHERE6[id] + ' · ' + G.name; } }
 }
 export const PREVO = {}; const linkPrevo = () => { for (const k in PREVO) delete PREVO[k]; for (const f in EVOS) for (const e of EVOS[f]) PREVO[e.to] = { from: f, ...e }; }; linkPrevo();
 export const evoRoot = id => { while (PREVO[id]) id = PREVO[id].from; return id; };
+// A stable family key: lines that gained an earlier stage later keep the key they had.
+export const famKey = id => { let k = id; while (PREVO[k]) { const p = PREVO[k]; if (p.x6 && !SPECIES[k].gen6) return k; k = p.from; }
+  if (SPECIES[k].gen6) for (let n = k, i = 0; i < 3 && EVOS[n]; i++) { n = EVOS[n][0].to; if (!SPECIES[n].gen6) return n; } return k; };
 export const evoText = e => e.stone ? `${e.stone[0].toUpperCase() + e.stone.slice(1)} Stone` : `Lv. ${e.lv}${e.time ? (e.time === 'd' ? ' by day' : ' at night') : ''}`;
 export function evoLine(id) { const out = []; const walk = (k, e, d) => { out.push({ id: k, e, d }); for (const n of EVOS[k] || []) walk(n.to, n, d + 1); }; walk(evoRoot(id), null, 0); return out.length > 1 ? out : []; }
 // The form a species would have at a given level, walking back down its line.
 export function formAt(id, lv) {
   // Classic sessions keep the original lines; babies like Pichu never replace a grown partner.
-  while (PREVO[id] && lv < (PREVO[id].lv || 24)) { const p = PREVO[id]; if (p.x4 && !SPECIES[id].gen4 && (!RULES.x4 || p.lv <= 12)) break; id = p.from; } return id; }
+  while (PREVO[id] && lv < (PREVO[id].lv || 24)) { const p = PREVO[id]; if (p.x4 && !SPECIES[id].gen4 && (!RULES.x4 || p.lv <= 12)) break; if (p.x6 && !SPECIES[id].gen6) break; id = p.from; } return id; }
 export const learnable = (id, lv) => { const out = []; for (let k = id; k; k = PREVO[k]?.from) for (const [l, m] of LEARN[k] || []) if (l <= lv && MOVES[m] && !out.includes(m)) out.push(m); return out; };
 export function movesAt(id, lv) {
   const L = (LEARN[id] || []).filter(([l, m]) => l <= lv && MOVES[m]).map(e => e[1]); if (L.length < 4) return SPECIES[id].moves.slice();

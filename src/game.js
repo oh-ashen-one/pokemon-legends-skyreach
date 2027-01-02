@@ -7,6 +7,8 @@ import { loadModels, loadModel, modelReady } from './models.js';
 import { Expansion } from './expansion.js';
 import { Adventure } from './adventure.js';
 import { Growth } from './growth.js';
+import { World6 } from './world6.js';
+import { Coop } from './coop6.js';
 import { UI3 } from './ui3.js';
 import { installUI4 } from './ui4.js';
 import { fixSave } from './save.js';
@@ -61,7 +63,7 @@ export class Game {
     this.ui = new UI(uiRoot, {
       onStart: m => this.begin(m), onClose: () => this.onMenuClosed(), onSetLead: i => this.setLead(i), onSwap: (i, j) => this.swap(i, j), onSwapBox: (i, j) => this.swapBox(i, j),
       onHeal: i => this.usePotion(i), onSfx: n => { this.audio.unlock(); this.audio.sfx(n); }, onCry: id => this.audio.cry(id), onSetting: (k, v) => this.setting(k, v), onQuit: () => this.quit(),
-      onUse: (k, i) => this.x.useItem(k, i), onTravel: id => this.x.travel(id), onMount: k => { this.x.setMount(k); this.ui.updateMenu(this.menuState()); }, onTrack: id => { if (id.startsWith('tale_')) { this.adv.saga.track(id.slice(5)); this.ui.updateMenu(this.menuState()); return; } this.x.s.track = this.x.s.track === id ? null : id; this.ui.updateMenu(this.menuState()); },
+      onUse: (k, i) => this.x.useItem(k, i), onTravel: id => String(id).startsWith('coop:') ? this.coop.act('go:' + id.slice(5)) : this.x.travel(id), onMount: k => { this.x.setMount(k); this.ui.updateMenu(this.menuState()); }, onTrack: id => { if (id.startsWith('tale_')) { this.adv.saga.track(id.slice(5)); this.ui.updateMenu(this.menuState()); return; } this.x.s.track = this.x.s.track === id ? null : id; this.ui.updateMenu(this.menuState()); },
       onDeposit: i => this.deposit(i), onWithdraw: j => this.withdraw(j),
       onFilter: async F => { const k = await this.ui3.list({ title: 'Filter & sort', items: F.items }); if (k == null) return; if (!k) return F.apply(''); const it = F.items.find(i => i.v === k); const v = await this.ui3.list({ title: it.t, items: it.opts.map(([v, t]) => ({ t, v: 'v' + v })) }); if (v != null) F.apply(k, v.slice(1)); },
       onRebind: () => this.ui3.rebind(), onEvolve: i => this.party[i] && this.growth.request(this.party[i]), onRelearn: i => this.growth.relearn(i),
@@ -88,7 +90,7 @@ export class Game {
     this.vfx = new VFX(this.world); this.vfx.onShake = a => this.shake(a); this.vfx.flashScreen = (a, c) => { this.world.post.fx.flashCol.set(c); this.flashA = a; };
     this.ambient = new Ambient(this.world.fxScene); this.world.scene.add(this.ambient.birds); this.world.water.hideInReflection.push(this.ambient.birds);
     this.world.sky.onThunder = () => this.after(rr(0.3, 1.5), () => this.audio.sfx('explosion', { volume: 0.35, rate: 0.5 }));
-    this.player = new Player(this); this.x = new Expansion(this); this.growth = new Growth(this); this.adv = new Adventure(this); this.player.place(L.camp.x + 2, L.camp.z - 8, Math.PI);
+    this.player = new Player(this); this.x = new Expansion(this); this.growth = new Growth(this); this.adv = new Adventure(this); this.w6 = new World6(this); this.coop = new Coop(this); this.player.place(L.camp.x + 2, L.camp.z - 8, Math.PI);
     this.buildArc(); this.mapCanvas = makeMapCanvas(768);
     if (this.settings.quality !== 'high') this.world.setQuality(this.settings.quality);
     this.world.resize();
@@ -98,7 +100,7 @@ export class Game {
     this.world.camera.position.set(L.camp.x, L.camp.y + 5, L.camp.z + 10); this.world.camera.lookAt(L.camp); this.world.update(0.016); this.world.render(); this.vfx.warm(() => this.world.render());
     ui.setLoading(1, 'Ready');
     this.last = performance.now();
-    const loop = (now) => { requestAnimationFrame(loop); const dt = Math.min(0.05, Math.max(0, (now - this.last) / 1000)); this.last = now; if (this.lost) return; try { this.pad.poll(dt); if (!this.manual) this.frame(dt); } catch (e) { frameError(this, e); } };
+    const loop = (now) => { requestAnimationFrame(loop); const dt = Math.min(0.05, Math.max(0, (now - this.last) / 1000)); this.last = now; if (this.lost) return; try { this.pad.poll(dt); if (!this.manual) { if (this.gfx) this.gfx.tick(dt); else this.frame(dt); } } catch (e) { frameError(this, e); } };
     requestAnimationFrame(loop);
   }
   // Fetch the remaining models quietly in the background, nearest needs first.
@@ -126,7 +128,7 @@ export class Game {
   }
   save() {
     if (this.demo || this.noSave || this.flags.adv?.nuz?.over) return;
-    try { const now = Date.now(); if (now - (this.prevAt || 0) > 300000) { const old = localStorage.getItem(SAVE); if (old && this.prevAt) localStorage.setItem(SAVE + '-prev', old); this.prevAt = now; } localStorage.setItem(SAVE, JSON.stringify({ party: this.party, box: this.box, lead: this.lead, inv: this.inv, dex: this.dex, playTime: this.playTime, bossDone: this.bossDone, flags: this.flags, battlesWon: this.battlesWon, time: this.world.sky.time, pos: [this.player.pos.x, this.player.pos.z] })); } catch {}
+    try { const now = Date.now(); if (now - (this.prevAt || 0) > 300000) { const old = localStorage.getItem(SAVE); if (old && this.prevAt) localStorage.setItem(SAVE + '-prev', old); this.prevAt = now; } localStorage.setItem(SAVE, JSON.stringify({ party: this.party, box: this.box, lead: this.lead, inv: this.inv, dex: this.dex, playTime: this.playTime, bossDone: this.bossDone, flags: this.flags, battlesWon: this.battlesWon, time: this.coop?.sky && this.coop.own ? this.coop.own.time : this.world.sky.time, pos: this.coop?.savePos() || [this.player.pos.x, this.player.pos.z] })); } catch {}
   }
   load() {
     try { const s = fixSave(JSON.parse(localStorage.getItem(SAVE)), CHAPTERS); if (!s) return false; Object.assign(this, { party: s.party, box: s.box || [], lead: s.lead || 0, inv: s.inv, dex: s.dex, playTime: s.playTime || 0, bossDone: !!s.bossDone, flags: s.flags || {}, battlesWon: s.battlesWon || 0 });
@@ -137,7 +139,7 @@ export class Game {
   get caughtCount() { return DEX_ORDER.filter(id => this.dex[id]?.caught).length; }
 
   toTitle() {
-    this.mode = 'title'; this.ui.showHud(false); this.ui.showTitle({ hasSave: this.hasSave() }); this.audio.music('title');
+    this.mode = 'title'; this.ui.showHud(false); this.ui.coopOk = !!this.storyMode && this.params.get('x4') !== '0'; this.ui.showTitle({ hasSave: this.hasSave() }); this.audio.music('title');
     this.world.sky.time = 17.6; this.world.sky.speed = 0; this.world.sky.auto = false; this.world.sky.setWeather('clear', true); this.titleT = 0;
     document.exitPointerLock?.();
   }
@@ -169,13 +171,14 @@ export class Game {
     this.ui.fade(0, 600); this.lockPointer();
     if (intro) this.adv.intro();
     if (this.stream && !this.streaming) setTimeout(() => this.streamRest(), 6000);
-    if (mode !== 'continue' && !this.adv.on) this.after(2.5, () => this.ui.toast('Crouch with C in tall grass, then hold right mouse to aim a Poké Ball', { kind: 'info', icon: SPECIES.eevee.icon }));
+    if (mode !== 'continue' && !this.adv.on) this.after(2.5, () => this.ui.toast(this.fmt('Crouch with {C} in tall grass, aim with {RMB}, then press {X} to throw a Poké Ball'), { kind: 'info', icon: SPECIES.eevee.icon }));
   }
   async quit() { this.save(); await this.ui.fade(1, 300); this.clearWorld(); this.adv.enable(false); this.ui.clearTransient(); this.resetState(); this.player.place(L.camp.x + 2, L.camp.z - 8, Math.PI); this.populate(); this.resetHud(); this.toTitle(); this.ui.fade(0, 400); }
   resetHud() { const u = this.ui; u.setBattle(null); u.setBoss(null); u.setTarget(null); u.setReticle(null); u.setStealth(null); u.setPrompt(null); u.setLowHp(false); this.ui3.setFight(null); }
   clearWorld() {
+    this.coop?.reset();
     if (this.battle) { this.battle.end(); this.battle = null; }
-    this.adv.clear(); this.musicHold = 0;
+    this.adv.clear(); this.musicHold = 0; this.w6?.clear();
     for (const c of this.creatures) c.remove(); this.creatures = []; this.ally?.remove(); this.ally = null; this.boss = null;
     for (const b of this.balls) b.mesh.removeFromParent(); for (const c of this.captures) c.mesh.removeFromParent(); this.balls = []; this.captures = []; this.timers = [];
     for (const p of this.pickups || []) p.mesh.removeFromParent(); this.pickups = [];
@@ -184,6 +187,7 @@ export class Game {
     this.vfx.clear(); this.world.sky.mood = 0; this.bossMoodTarget = 0; this.throwing = false; this.keyAim = false; this.target = null; this.cam.inCap = false; if (this.ui.banner) this.ui.banner.style.visibility = ''; this.setBall('poke'); this.props.bossAmt = 0; this.props.beaconOff = false; this.cam.override = null; this.cam.lock = false; this.cine = null; this.slowT = 0; this.respawns = [];
   }
   setting(k, v) {
+    if ((k === 'timeSkip' || k === 'weather') && this.coop?.guestLock()) return;
     if (k === 'timeSkip') { this.skipTo(v); return; }
     if (k === 'diff') { if (this.story) { this.adv.setDiff(v.replace('d-', '')); if (this.ui.isOpen) this.ui.updateMenu(this.menuState()); } return; }
     this.settings[k] = v;
@@ -221,7 +225,7 @@ export class Game {
     const spots = [[-50, 200], [20, 150], [-80, 150], [100, 135], [60, 40], [-60, 60], [-220, 120], [-290, -10], [L.island.x + 6, L.island.z + 8], [40, -40], [130, -130], [195, -200], [180, -325], [110, -255], [-150, -95], [0, 20]];
     spots.forEach(([x, z], i) => { const m = makeBall(i === 8 ? 'ultra' : 'poke', 0.2); m.position.set(x + 4, groundY(x + 4, z) + 0.6, z); this.world.scene.add(m); this.pickups.push({ mesh: m, kind: i === 8 ? 'ultra' : kinds[i % kinds.length], base: m.position.y }); });
     if (this.adv.on && !this.flags.adv) this.adv.migrate();
-    this.x.populate(); this.adv.populate();
+    this.w6?.populate(); this.x.populate(); this.adv.populate();
   }
   fillSlot(sl) {
     if (this.story) { const [x, z] = this.findSpot(sl.id, sl.x, sl.z, sl.s); const lv = this.adv.wildLevel(SPECIES[sl.id], x, z); const id = this.adv.wildForm(sl.id, lv);
@@ -285,14 +289,12 @@ export class Game {
       // Browsers swallow Esc while the pointer is locked, so treat losing the lock as a pause.
       if (this.mode === 'play' && !this.ui.isOpen && !this.cine && !this.demo && !this.noLock && !this.held && !INPUT.pad) this.openMenu('party'); } });
   }
-  // Left click talks or interacts. It only throws while aiming or in battle.
+  // Left click only captures the mouse. Talking, dialogue and throwing all live on keys.
   click() {
-    if (performance.now() - (this.ui3.closedAt || -1e9) < 400) return;
-    if (this.mouse.r || this.keyAim || this.player.aiming || this.battle) return this.tryThrow();
-    if (this.cine || this.held || this.captures.length) return;
-    const it = this.story ? this.adv.interactable() : null; if (it) return it.fn();
-    if (this.nearCamp()) return this.interact();
-    if (!this.clickTip && this.target) { this.clickTip = 1; this.ui.toast('Hold right mouse to aim, then left click to throw. Or press ' + this.fmt('{X}') + '.', { kind: 'info' }); }
+    if (this.clickTip || this.cine || this.held || performance.now() - (this.ui3.closedAt || -1e9) < 600) return;
+    const it = this.story && !this.battle ? this.adv.interactable() : null;
+    if (it) { this.clickTip = 1; this.ui.toast(this.fmt('Press {E} to interact.'), { kind: 'info' }); }
+    else if (this.target) { this.clickTip = 1; this.ui.toast(this.fmt(this.battle ? 'Press {X@battle} to throw a Poké Ball.' : 'Press {X} to throw a Poké Ball.'), { kind: 'info' }); }
   }
   onKey(k) {
     const P = this.player; if (this.cine || this.held) return;
@@ -306,7 +308,7 @@ export class Game {
       case 'KeyN': if (this.battle && !this.battle.over) this.doDodge('me'); break;
       case 'KeyQ': this.togglePartner(); break;
       case 'KeyE': this.interact(); break;
-      case 'KeyF': if (this.battle) this.cam.lock = !this.cam.lock; else if (this.target) this.startBattle(this.target); break;
+      case 'KeyF': if (this.battle?.cx?.pack?.cycle()) break; if (this.battle) this.cam.lock = !this.cam.lock; else if (this.target) this.startBattle(this.target); break;
       case 'KeyR': this.cycleLead(); break;
       case 'KeyG': this.cycleBall(); break;
       case 'KeyH': this.usePotion(this.ally ? this.party.indexOf(this.ally.mon) : this.lead); break;
@@ -316,7 +318,8 @@ export class Game {
       case 'Tab': case 'Escape': case 'KeyI': this.openMenu('party'); break;
       case 'KeyP': this.openMenu('dex'); break;
       case 'KeyM': this.openMenu('map'); break;
-      case 'KeyT': if (!this.battle) { const t = this.world.sky.time; const next = [7, 12, 17.8, 22, 31].find(h => h > t + 0.5) % 24; this.ui.fade(1, 200).then(() => { this.skipTo(next); this.ui.fade(0, 400); this.ui.toast(next === 22 ? 'Night falls. Ghosts stir in Whisperwood…' : `Time passes… ${String(Math.floor(next)).padStart(2, '0')}:${next % 1 ? '48' : '00'}`, { kind: 'info' }); }); } break;
+      case 'KeyY': if (this.x4on) this.coop.wheel(); break;
+      case 'KeyT': if (!this.battle && !this.coop?.guestLock()) { const t = this.world.sky.time; const next = [7, 12, 17.8, 22, 31].find(h => h > t + 0.5) % 24; this.ui.fade(1, 200).then(() => { this.skipTo(next); this.ui.fade(0, 400); this.ui.toast(next === 22 ? 'Night falls. Ghosts stir in Whisperwood…' : `Time passes… ${String(Math.floor(next)).padStart(2, '0')}:${next % 1 ? '48' : '00'}`, { kind: 'info' }); }); } break;
     }
   }
   commandMove(i) {
@@ -338,6 +341,7 @@ export class Game {
     const uv = p => ({ u: (p.x - MAP_C.x) / MAP_SIZE + 0.5, v: (p.z - MAP_C.z) / MAP_SIZE + 0.5 });
     const st = this.menuBase(uv, extra);
     if (this.story) { st.adv = this.adv.journal(); st.settings.diff = 'd-' + (this.adv.s.diff || 'medium'); st.map.pois.unshift(...this.adv.mapPois(uv)); st.map.overlay = this.adv.overlay(); if (this.nuz) st.map.overlay = this.nuz.overlay(st.map.overlay); }
+    if (this.w6?.on) { st.season = this.w6.menu(); st.coop = true; if (this.coop.on) st.map.pois.unshift(...this.coop.pois(uv)); }
     if (this.deep) st.grow = { evo: this.party.map(m => this.growth.ready(m)?.to || null) };
     return st;
   }
@@ -444,6 +448,7 @@ export class Game {
   onNoticed(c) { this.audio.sfx('notice', { volume: 0.6 }); this.cryAt(c, 0.8); this.see(c.id); if (c.sp.temper !== 'shy' && !this.flags.noticed) { this.flags.noticed = 1; this.ui.toast(`${c.mon.name} noticed you! Press ${this.fmt('{Q}')} to battle.`, { icon: c.sp.icon, kind: 'warn' }); } }
   startBattle(enemy, ambush) {
     if (this.battle || !enemy || enemy.state === 'caught' || !enemy.alive) return;
+    if (enemy.prize6) { this.tryThrow(enemy); return; }
     if (ambush && this.adv.saga.piece && !enemy.x4down) { enemy.calm?.(); enemy.graceT = 5; return; }
     if (ambush && (this.held || (this.cine && (this.story || this.cine.intro)))) { enemy.calm?.(); enemy.graceT = 3; return; }
     if (!this.canFight()) { this.ui.toast('Your Pokémon are too tired to battle!', { kind: 'warn' }); enemy.calm?.(); return; }
@@ -454,6 +459,7 @@ export class Game {
     if (this.deep) { this.adv.tuneFoe(enemy); for (const m of this.party) loadModel(m.id); }
     const b = this.battle = new Battle(this, enemy, null); if (this.story) this.potionAt = 0;
     if (this.story) this.adv.onFight(b);
+    this.w6?.onFight(b); if (this.coop?.live) this.coop.fights.started(b);
     if (!(b.big)) this.ui.encounterFlash(); if (this.ui.banner) { this.ui.banner.style.visibility = 'hidden'; this.after(4, () => this.ui.banner.style.visibility = ''); } this.musicHold = 0; this.audio.music(b.alpha && this.deep ? (b.alpha.music || 'alpha') : b.big ? 'boss' : enemy.trainer ? (enemy.trainer.music || (enemy.trainer.rival ? 'rival' : 'trainer')) : enemy.music || 'battle', { fade: 0.3 }); this.audio.cry(enemy.id);
     if (enemy.trainer) { this.ui.say(`${enemy.trainer.name} sent out ${enemy.mon.name}!`, 1.8); enemy.once('roar', { dur: 1.0 }); }
     else if (!b.big) { this.ui.say(ambush ? `The wild ${enemy.mon.name} attacked!` : `A wild ${enemy.mon.name} appeared!`, 1.8); enemy.once('roar', { dur: 1.0 }); }
@@ -462,7 +468,7 @@ export class Game {
     else if (this.ally && !b.boss && !this.demo) { const a = this.ally; _a.set(enemy.pos.x - P.pos.x, 0, enemy.pos.z - P.pos.z).normalize(); const ahead = (a.pos.x - P.pos.x) * _a.x + (a.pos.z - P.pos.z) * _a.z; if (ahead < 3) { a.pos.set(P.pos.x + _a.x * 5 - _a.z * 3, 0, P.pos.z + _a.z * 5 + _a.x * 3); a.sync(0); sendOutFx(this.vfx, a.pos, 0.6); } }
     if (this.ally) { this.ally.actor.root.visible = true; b.setAlly(this.ally); this.ally.actor.stopOnce(); if (!ambush) this.after(1.0, () => this.ally && this.battle === b && this.ui.say(`Go! ${this.ally.mon.name}!`, 1.2)); this.after(0.1, () => this.audio.cry(this.ally?.id || 'pikachu')); }
     else this.after(b.boss ? 0.2 : 0.45, () => { if (this.battle === b && !this.ally) this.sendOut(); });
-    if (!this.flags.fought && !this.demo) { this.flags.fought = 1; this.after(2.5, () => this.ui.toast(this.deep ? this.fmt(this.splitDodge ? 'Press {1–4@battle} to attack, {Space@battle} to make your Pokémon dodge and {N@battle} to roll away yourself.' : 'Press {1–4@battle} to attack and {Space@battle} to dodge. Dodge at the last instant to counter!') : 'Press 1–4 to attack, Space to dodge. Weaken it, then throw a ball!', { kind: 'info' })); }
+    if (!this.flags.fought && !this.demo) { this.flags.fought = 1; this.after(2.5, () => this.ui.toast(this.deep ? this.fmt(this.splitDodge ? 'Press {1–4@battle} to attack, {Space@battle} to make your Pokémon dodge, {N@battle} to roll away yourself and {X@battle} to throw a ball.' : 'Press {1–4@battle} to attack and {Space@battle} to dodge. Dodge at the last instant to counter!') : this.fmt('Press {1–4@battle} to attack, {Space@battle} to dodge. Weaken it, then press {X@battle} to throw a ball!'), { kind: 'info' })); }
   }
   onMoveUsed(att, m) {
     if (att.dbl) return;
@@ -494,7 +500,7 @@ export class Game {
   }
   onEnemyFainted(b) {
     if (this.battle !== b) return; const e = b.enemy; if (this.story && this.adv.onFoeDown(b)) return; this.battlesWon++;
-    if (this.story) { if (!b.big) this.giveExp(this.adv.expFor(e.mon.level) * (e.legend ? 3 : e.guard ? 1.5 : 1), this.ally?.mon, 1.2, e.mon.level); }
+    if (this.story) { if (!b.big) this.giveExp(this.adv.expFor(e.mon.level) * (e.legend ? 3 : e.guard ? 1.5 : 1) * (b.cx?.pack?.expMul || 1), this.ally?.mon, 1.2, e.mon.level); }
     else if (!this.demo) this.giveExp((40 + e.mon.level * 12) * (e.legend ? 3 : e.wild2 ? 1.3 : 1), this.ally?.mon);
     if (b.boss) return this.bossDefeated(b);
     if (b.alpha) return this.x.alphaDefeated(b);
@@ -509,9 +515,11 @@ export class Game {
     const e = b.enemy; this.ui3.setFight(null);
     if (this.nuz) { for (const m of this.party) if (m.hp <= 0) this.nuz.fell(m, b); if (!this.party.length) this.after(0.1, () => { if (this.mode === 'play' && !this.party.length) this.defeat(); }); }
     if (this.story && this.adv.x4) this.adv.saga.battleEnd(b, why);
+    this.w6?.onEnd(b, why);
+    if (b.coop) { this.coop.fights.ended(b, why); if (why === 'flee' && !e.alive && e.coop) { this.musicHold = 0.5; if (this.ally) { this.ally.state = 'idle'; this.ally.busy = 0; this.ally.hop = 0; this.ally.actor.stopOnce(); } this.ui.say('You left the fight.', 1.5); return; } }
     if (b.alpha) this.x.onBattleEnd(b, why);
     else if (e.trainer && this.story) { this.adv.onBattleEnd(b, why); if (why === 'flee' && this.canFight()) this.ui.say('You forfeited the match.', 1.5); }
-    else if (why === 'flee' && e.alive) { e.mon.hp = e.mon.maxHp; e.state = 'idle'; if (e.sp.boss) { e.state = 'perch'; e.actor.setGlow(0x30ff90, 0.55); } else { e.calm(); e.graceT = 8; e.actor.stopOnce(); e.hop = 0; } if (!b.boss) this.ui.say('Got away safely!', 1.5); }
+    else if (why === 'flee' && e.alive) { if (!this.w6?.wounded(e)) e.mon.hp = e.mon.maxHp; e.state = 'idle'; if (e.sp.boss) { e.state = 'perch'; e.actor.setGlow(0x30ff90, 0.55); } else { e.calm(); e.graceT = 8; e.actor.stopOnce(); e.hop = 0; } if (!b.boss) this.ui.say('Got away safely!', 1.5); }
     if (b.boss) { this.bossMoodTarget = 0; this.lastBossT = Math.round(b.t); }
     if (this.ally) { this.ally.state = 'idle'; this.ally.busy = 0; this.ally.hop = 0; this.ally.actor.stopOnce(); }
     this.musicHold = why === 'win' ? 3 : 0.5; this.save();
@@ -716,6 +724,7 @@ export class Game {
         m.removeFromParent(); this.audio.cry(c.id);
         this.ui.say(['Oh no! The Pokémon broke free!', 'Aww! It appeared to be caught!', 'Aargh! Almost had it!'][k.n] , 1.8);
         if (this.battle?.enemy === c) { c.state = 'battle'; c.busy = 0.8; this.battle.aiT = 1; }
+        else if (c.prize6) { c.state = 'idle'; c.aware = false; }
         else { c.state = 'idle'; c.aware = true; c.alert = 1; c.yaw = Math.atan2(this.player.pos.x - c.pos.x, this.player.pos.z - c.pos.z);
           if (c.sp.temper === 'shy' && rand() < 0.5) c.setState('flee', 4); else if (this.canFight() && !this.battle) { c.setState('held'); this.after(0.5, () => { if (c.alive && c.state === 'held') { c.state = 'idle'; if (!this.battle && this.mode === 'play') this.startBattle(c, true); } }); } else c.calm(); }
         return true;
@@ -730,6 +739,7 @@ export class Game {
     return isNew;
   }
   onCaught(c, k) {
+    if (this.coop?.fights.cur) this.coop.fights.caught(c);
     const inB = this.battle?.enemy === c; const b = this.battle;
     const mon = c.sp.boss ? makeMon('rayquaza', this.adv.bossLevel('rayquaza') ? Math.min(c.mon.level, 50) : 40) : c.alpha ? this.x.alphaMon(c) : c.mon;
     this.removeCreature(c);
@@ -743,18 +753,19 @@ export class Game {
       this.save(); return;
     }
     this.nuz?.caught(c, mon); const isNew = this.addMon(mon); this.x.onCaught(c, mon);
-    if (this.story) this.giveExp(this.adv.expFor(c.mon.level) * (c.guard ? 1.5 : 0.8), this.ally?.mon || this.party[this.lead], 2.6, c.mon.level);
+    if (this.story) this.giveExp(this.adv.expFor(c.mon.level) * (c.guard ? 1.5 : 0.8) * (inB && b.cx?.pack?.expMul || 1), this.ally?.mon || this.party[this.lead], 2.6, c.mon.level);
     else if (!this.demo) this.giveExp(30 + c.mon.level * 10, this.ally?.mon || this.party[this.lead], 2.6);
     this.audio.jingle('caught');
     if (c.sp.boss) { this.boss = null; this.bossDone = true; this.props.beaconOff = true; if (inB) this.endBattle('win'); this.victory(mon); return; }
     this.after(0.5, () => { this.ui.catchBanner(mon, isNew); if (!this.player.mount && this.player.speedNow < 1) { this.player.gesture('happy'); } });
-    if (inB) { this.battlesWon++; this.after(1.0, () => { if (this.battle === b) this.endBattle('caught'); }); }
+    if (inB && b.cx?.pack?.foeDown(true)) {} else if (inB) { this.battlesWon++; this.after(1.0, () => { if (this.battle === b) this.endBattle('caught'); }); }
     this.flags.caughtAny = 1; if (this.story) this.adv.onCaught(c); this.save();
   }
 
   // ------------------------------------------------------------ interaction
   interact() {
     const P = this.player;
+    if (this.coop?.on && !this.adv.interactable()) { const j = this.coop.interact(); if (j) return j.fn(); }
     if (this.story) { const it = this.adv.interactable(); if (it) return it.fn();
       if (this.nearCamp()) { const cp = this.x.nearCamp(); this.x.s.camp = cp ? cp.id : null; this.adv.s.rest = cp ? cp.id : 'base'; this.adv.heal(null); this.ui.say('Your Pokémon were fully healed!', 2.2); return; } }
     if (this.nearCamp()) { const cp = this.x.nearCamp(); this.x.s.camp = cp ? cp.id : null; if (cp) { this.inv.ultra = Math.max(this.inv.ultra || 0, 3); this.inv.revive = Math.max(this.inv.revive || 0, 1); } this.healAll(); this.inv.poke = Math.max(this.inv.poke, 15); this.inv.great = Math.max(this.inv.great, 5); this.inv.potion = Math.max(this.inv.potion, 5); this.audio.sfx('heal'); healFx(this.vfx, P.pos); if (this.ally) healFx(this.vfx, this.ally.pos); this.ui.say('Your Pokémon were fully healed and your bag restocked!', 2.2); this.save(); return; }
@@ -768,6 +779,7 @@ export class Game {
     if (this.aimTarget) return this.aimTarget;
     if (this.battle) return this.battle.enemy.state === 'caught' || this.battle.enemy.mon.hp <= 0 ? null : this.battle.enemy;
     if (this.player.mountFly) return null;
+    if (this.coop?.fights.prizes.length) { const pz = this.coop.fights.prizeTarget(); if (pz) return pz; }
     const cam = this.world.camera; cam.getWorldDirection(_b); let best = null, bs = 1e9; const P = this.player;
     for (const c of this.creatures) {
       if (c.state === 'caught' || c.sp.boss || c.alpha || c.mon.hp <= 0 || !c.actor.root.visible) continue;
@@ -839,7 +851,7 @@ export class Game {
       if (this.mode === 'play' && d < 26 && !this.dex[c.id] && !this.hideSee && this.time - (this.lastSee || -9) > 2.5) { this.lastSee = this.time; this.see(c.id); }
     }
     this.ally?.actor.update(dt);
-    this.updateBalls(dt); this.x.update(dt); this.adv.update(dt); this.growth.update(dt);
+    this.updateBalls(dt); this.x.update(dt); this.adv.update(dt); this.growth.update(dt); this.w6?.update(dt); this.coop?.update(dt);
 
     // respawns & night
     this.slowTick = (this.slowTick || 0) - dt;
@@ -995,6 +1007,7 @@ export class Game {
     let prompt = null;
     const it = this.story && !B && !this.captures.length ? this.adv.interactable() : null;
     if (it) prompt = it.label;
+    else if (this.coop?.on && !B && !this.captures.length && (prompt = this.coop.interact()?.label || null)) {}
     else if (!this.demo && !B && !this.captures.length) { if (this.nearCamp()) prompt = 'Rest & heal'; else if (P.mountFly) prompt = P.landing ? 'Cancel landing' : null; else if (!P.mount && P.canMountWater()) prompt = 'Ride ' + SPECIES[this.x.mountFor('water') || 'lapras'].name; else if (P.mountWater && getHeight(P.pos.x + Math.sin(P.yaw) * 6, P.pos.z + Math.cos(P.yaw) * 6) > -0.5) prompt = 'Go ashore'; else if (!P.mount && this.playTime < 40 && this.playTime > 12 && !this.flags.rode && !this.story) prompt = 'Ride ' + SPECIES[this.x.mountFor('land') || 'arcanine'].name; }
     if (P.mount) this.flags.rode = 1;
     u.setPrompt(prompt, 'E');
@@ -1003,13 +1016,14 @@ export class Game {
     this._hadB = !!(B && this.ally);
     if (B?.cx) { const cx = B.cx; if (this.ally && (cx.hudFor !== this.ally || cx.hudFoe !== B.enemy || (this.tick % 30) === 0)) { cx.hudFor = this.ally; cx.hudFoe = B.enemy; cx.mate = cx.partner(); cx.comboName = cx.mate ? comboOf(this.ally.mon, cx.mate).name : ''; if (cx.mate && this.bond >= 1 && !this.flags.teamTip) { this.flags.teamTip = 1; u.toast(this.fmt('Team-up ready! Press {K@battle} to call in a partner.'), { kind: 'level', label: 'Team-Up', icon: SPECIES[cx.mate.id].icon }); } }
       const T = cx.trainer; this.ui3.setFight({ bond: cx.mate && this.ally ? this.bond || 0 : null, mate: cx.mate?.id, combo: cx.comboName, trainer: T?.name, team: T ? T.team.map(m => m.hp > 0) : null, style: B.big ? '' : `${cx.style.name} · ${cx.style.desc}`, mech: !B.over && cx.mech?.hint, counter: cx.counterT > 0 && !B.over, extra: cx.extra?.() }); }
+    this.w6?.hud(); this.coop?.hud();
     if (this.story) { this.adv.hud(); if ((this.tick % 20) === 1 || u._deep !== true) u.setHintMode(true, (this.x.mountFor('land') ? '' : 'E') + (this.x.mountFor('fly') ? '' : 'V')); } else if (u._deep !== !!this.deep) u.setHintMode(!!this.deep, '');
     if (B?.alpha) u.setBoss({ name: B.enemy.sp.name, title: (B.alpha.final || B.alpha.x4 ? '' : 'Alpha · ') + B.alpha.title, hp: B.enemy.mon.hp, maxHp: B.enemy.mon.maxHp, phase: B.phase });
     if (B?.boss) u.setBoss({ name: 'Rayquaza', title: 'Alpha · Sovereign of the Sky', hp: B.enemy.mon.hp, maxHp: B.enemy.mon.maxHp, phase: B.phase });
     const [zn, zs] = zoneAt(P.pos.x, P.pos.z);
     if (zn !== this.zone) { this.zoneT = (this.zoneT || 0) + 1 / 60; if (this.zoneT > 0.6 || !this.zone) { this.zone = zn; this.zoneT = 0; if (!B && !this.demo && !(this.story && (this.playTime < 3 || this.cine || !this.ui3.chapter.hidden))) u.zoneBanner(zn, zs); } } else this.zoneT = 0;
     const mk = (p, kind) => ({ angle: Math.atan2(-(p.x - P.pos.x), -(p.z - P.pos.z)), kind, dist: Math.round(Math.hypot(p.x - P.pos.x, p.z - P.pos.z)) });
-    const markers = []; const goal = this.story ? this.adv.guide() : null; if (goal) markers.push(mk(goal, 'goal')); if (!this.bossDone && !this.story) markers.push(mk(L.summit, 'boss')); markers.push(mk(L.camp, 'camp'), mk(L.lake, 'lake')); if (this.x.on) { this.mkT = (this.mkT || 0) - 1; if (this.mkT <= 0 || !this.xmk) { this.mkT = 6; this.xmk = this.x.markers(mk); } markers.push(...this.xmk); }
+    const markers = []; const goal = this.story ? this.adv.guide() : null; if (goal) markers.push(mk(goal, 'goal')); if (!this.bossDone && !this.story) markers.push(mk(L.summit, 'boss')); markers.push(mk(L.camp, 'camp'), mk(L.lake, 'lake')); if (this.x.on) { this.mkT = (this.mkT || 0) - 1; if (this.mkT <= 0 || !this.xmk) { this.mkT = 6; this.xmk = this.x.markers(mk); } markers.push(...this.xmk); } if (this.coop?.on) markers.push(...this.coop.compass(mk));
     u.setPlayer({ stamina: P.stamina, mount: P.mountKind, mountMode: P.mountFly ? 'fly' : P.mountWater ? 'lapras' : P.mount ? 'arcanine' : null, time: this.world.sky.time, weather: this.world.sky.weather, zone: this.zone, objective: this.demo?.objective || this.objective(), dexCaught: this.caughtCount, dexTotal: DEX_ORDER.length, heading: this.cam.yaw, markers });
   }
   updateAudio(dt) {

@@ -110,7 +110,7 @@ export class Combat {
     this.charge(0.15); g.adv?.event('perfect');
   }
   onUse(att, def, m, wind, travel) {
-    const b = this.b; if (att.dbl) return;
+    const b = this.b; if (att.dbl && att.dbl !== this.pack) return;
     if (att.side === 'ally') {
       if (this.counterT <= 0 && this.counterLanded) this.counterHit = 0; // the bonus belongs to the countering move alone
       if (this.counterT > 0) { this.counterT = 0; this.counterHit = 2.6; this.counterLanded = false; this.g.popup(att, 'Counter!', 'perfect'); this.g.vfx.shellFx(att.center, 'azure', 0.5, 3, 0.4, 2); this.note('counter'); this.g.adv?.event('counter'); }
@@ -118,7 +118,7 @@ export class Combat {
       if (!b.big && this.style.brace && this.sT <= 0 && def.busy <= 0 && !this.g.passive && m.power >= 60) this.brace(def);
       return;
     }
-    if (att !== b.enemy) return;
+    if (att !== b.enemy && !(this.pack && att.dbl === this.pack)) return;
     const S = b.big ? 1.7 : clamp(att.fxScale, 0.85, 1.5);
     if (m.kind === 'dash') this.threat(wind + travel, null, 0);
     else if (m.kind === 'beam') this.threat(wind + 0.12, null, 0);
@@ -130,6 +130,7 @@ export class Combat {
   // ------------------------------------------------------------ damage shaping
   mod(att, def, m, dmg, frac) {
     if (dmg <= 0) return dmg; const b = this.b;
+    if (this.pack) { if (att.dbl || def.dbl) return this.pack.mod(att, def, m, dmg); if (att.side !== 'ally') dmg *= this.pack.share; }
     if (att.dbl || def.dbl) { if (att.dbl) this.dbl.stats[att.side === 'ally' ? 'mateHits' : 'foeHits']++; let q = att.side === 'ally' ? (def === b.enemy && this.mech ? this.mech.taken(m) : 1) : def.dbl ? 1 : this.D.dmg * this.ease; return Math.max(1, Math.round(dmg * q)); }
     let k = att.side === 'ally' ? 1 / (this.D.tough * this.ease) : (b.big && this.D.boss || this.D.dmg) * this.ease;
     if (att.side === 'ally') {
@@ -140,6 +141,7 @@ export class Combat {
     return Math.max(1, Math.round(dmg * k));
   }
   onHit(att, def, m, dmg, frac) {
+    if (this.pack && dmg > 0) this.pack.splash(att, def, m, frac);
     if (dmg <= 0 || att.dbl || def.dbl) return; const b = this.b;
     if (att.side === 'ally') { if (!m.team) this.charge(0.05 * frac); }
     else {
@@ -280,6 +282,7 @@ export class Combat {
   }
   // returns true when the trainer has another Pokémon to send out
   foeDown() {
+    if (this.pack) return this.pack.foeDown();
     if (!this.trainer) return false; const b = this.b, g = this.g, e = b.enemy; const m = this.nextFoe();
     if (!m && this.dbl?.reserve()) { g.adv?.trainerKO(e); g.after(1.2, () => { if (g.battle !== b) return; const q = this.dbl.take(); if (!q) return; this.swapFoe(q.m); b.enemy.pos.x = q.p[0]; b.enemy.pos.z = q.p[1]; b.enemy.sync(0); g.ui.say(`${q.m.name} turns to face you!`, 1.6); }); return true; }
     if (!m) return false;
@@ -306,10 +309,11 @@ export class Combat {
     if (this.threats.length) this.threats = this.threats.filter(t => t.t > b.t - 0.3);
     if (this.duo) { this.duo.faceTo(b.enemy.pos.x, b.enemy.pos.z, 8, dt); this.duo.sync(dt); this.duo.actor.update(dt); }
     if (this.dbl) { this.dbl.update(dt); if (this.g.battle !== b) return; }
+    if (this.pack) this.pack.update(dt);
     if (b.over || b.enemy.state === 'caught') return;
     this.maybeSwitch(dt);
     this.mech?.update(dt);
   }
   extra() { const n = this.g.itemsLeft?.(); const a = n !== undefined && n !== Infinity ? `Healing left: ${n}/${this.D.items}` : '', t = this.g.story ? this.g.adv.nuz.fightTag(this.b.enemy) : ''; const s = a && t ? a + ' · ' + t : a || t; return this.dbl ? (s ? s + ' · ' : '') + this.dbl.hud() : s; }
-  end() { this.dropDuo(); this.dbl?.end(); this.mech?.end(); this.threats.length = 0; }
+  end() { this.dropDuo(); this.dbl?.end(); this.pack?.end(); this.mech?.end(); this.threats.length = 0; }
 }

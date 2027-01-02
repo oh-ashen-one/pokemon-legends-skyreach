@@ -1,5 +1,6 @@
 import './ui.css';
 import { DIFFS, DIFF_IDS } from './difficulty.js';
+import { SEASONS, SEASON, seasonOf, dexSeason, dexSeasonNow } from './seasons6.js';
 import { keyName, BIND } from './input.js';
 import { INPUT, glyph, padFor, padName, label as keyLabel } from './input.js';
 import { EVOS, evoLine, evoText, STONES, SPECIES, DEX_ORDER, MOVES, TYPE_COLORS, BALLS, GOODS, STATUS, RARITY, REGIONS, BEHAVIORS, effectiveness, expToNext } from './data.js';
@@ -64,6 +65,7 @@ function fmtDist(d) { d = num(d); return d >= 1000 ? (d / 1000).toFixed(1) + 'km
 /* ------------------------------------------------------------------ icons */
 
 const ICONS = {
+  friend: '<circle cx="9" cy="8" r="3.6"/><path d="M2 20c0-4 3-6.5 7-6.5s7 2.5 7 6.5z"/><circle cx="17" cy="9" r="2.8" opacity=".75"/><path d="M17.5 20c0-2.6-.8-4.6-2.3-6 3.8-.6 6.8 1.8 6.8 6z" opacity=".75"/>',
   // types
   normal: '<path fill-rule="evenodd" d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 5a4 4 0 1 1 0 8 4 4 0 0 1 0-8z"/>',
   fire: '<path d="M12.5 2c.6 3.6 6.5 6.4 6.5 12.2A7 7 0 0 1 5 14.4c0-2.7 1.4-4.6 2.8-6 .2 1.8.9 2.8 1.9 3.3C9.4 8 10.6 4.6 12.5 2zm-.3 11.2c-.5 1.7-2.7 2.6-2.7 4.6a2.6 2.6 0 0 0 5.2 0c0-1.8-1.6-2.8-2.5-4.6z" fill-rule="evenodd"/>',
@@ -196,37 +198,38 @@ const mouseKey = side => `<kbd class="pk-key mouse ${side}"><i></i></kbd>`;
 const CONTROLS = [
   { title: 'Exploration', icon: 'map', rows: [
     [['W', 'A', 'S', 'D'], 'Move'], [['Mouse'], 'Look around'], [['Shift'], 'Sprint / boost'], [['C'], 'Crouch / sneak', 'Descend while flying'], [['Space'], 'Jump', 'Climb while flying'],
-    [['E'], 'Talk / interact / ride / land', 'Left click also talks'], [['V'], 'Take flight'], [['B'], 'Switch mount'], [['T'], 'Skip time']] },
+    [['E'], 'Talk / interact / ride / land', 'Also advances dialogue'], [['V'], 'Take flight'], [['B'], 'Switch mount'], [['T'], 'Skip time']] },
   { title: 'Catching', icon: 'ball', rows: [
-    [['RMB'], 'Aim (hold)'], [['LMB'], 'Throw ball', 'Only while aiming. Or press X'], [['G'], 'Cycle ball'], [['Q'], 'Send out / recall partner']] },
+    [['X'], 'Throw ball', 'In or out of battle'], [['RMB', 'Z'], 'Aim (hold / toggle)'], [['G'], 'Cycle ball'], [['Q'], 'Send out / recall partner']] },
   { title: 'Battle', icon: 'fighting', rows: [
-    [['1', '2', '3', '4'], 'Use moves'], [['Space'], 'Dodge', 'Dodge at the last instant to counter'], [['K'], 'Team-up attack'], [['F'], 'Lock on'], [['R'], 'Switch party member'], [['H'], 'Use Potion'], [['Q'], 'Run away']] },
+    [['1', '2', '3', '4'], 'Use moves'], [['Space'], 'Dodge', 'Dodge at the last instant to counter'], [['K'], 'Team-up attack'], [['F'], 'Lock on'], [['X'], 'Throw ball'], [['R'], 'Switch party member'], [['H'], 'Use Potion'], [['Q'], 'Run away']] },
   { title: 'Menus', icon: 'dex', rows: [
-    [['Tab'], 'Open menu'], [['P'], 'Pokédex'], [['M'], 'Map & fast travel'], [['J'], 'Journal & mounts'], [['/'], 'Search in menus'], [['Q', 'R'], 'Switch menu tab'], [['Esc'], 'Back / close']] },
+    [['Tab'], 'Open menu'], [['P'], 'Pokédex'], [['M'], 'Map & fast travel'], [['J'], 'Journal & mounts'], [['/'], 'Search in menus'], [['Q', 'R'], 'Switch menu tab'], [['Next'], 'Advance dialogue'], [['Esc'], 'Back / close']] },
 ];
 const PAD_CONTROLS = [
   { title: 'Exploration', icon: 'map', rows: [[['LS'], 'Move'], [['RS'], 'Look around'], [['L3'], 'Sprint', 'Or hold RB while riding'], [['X'], 'Crouch / sneak'], [['B'], 'Jump'], [['A'], 'Talk / interact / ride'], [['Y'], 'Take flight', 'A climb, LT descend, RT boost, B land'], [['Down'], 'Switch mount'], [['Up'], 'Skip time']] },
   { title: 'Catching', icon: 'ball', rows: [[['LT'], 'Aim (hold)'], [['RT'], 'Throw ball'], [['LB'], 'Cycle ball'], [['RB'], 'Send out / recall partner']] },
-  { title: 'Battle', icon: 'fighting', rows: [[['X', 'Y', 'B', 'A'], 'Use moves'], [['RB'], 'Dodge', 'Dodge at the last instant to counter'], [['LB'], 'Team-up attack'], [['R3'], 'Lock on'], [['Right'], 'Switch party member'], [['Left'], 'Use Potion'], [['Down'], 'Run away']] },
-  { title: 'Menus', icon: 'dex', rows: [[['Start'], 'Open menu'], [['Back'], 'Map & fast travel'], [['Dpad'], 'Navigate'], [['A'], 'Select'], [['B'], 'Back / close'], [['LB', 'RB'], 'Switch menu tab'], [['Y'], 'Filters & sorting']] },
+  { title: 'Battle', icon: 'fighting', rows: [[['X', 'Y', 'B', 'A'], 'Use moves'], [['RB'], 'Dodge', 'Dodge at the last instant to counter'], [['LB'], 'Team-up attack'], [['R3'], 'Lock on'], [['RT'], 'Throw ball'], [['Right'], 'Switch party member'], [['Left'], 'Use Potion'], [['Down'], 'Run away']] },
+  { title: 'Menus', icon: 'dex', rows: [[['Start'], 'Open menu'], [['Back'], 'Map & fast travel'], [['Dpad'], 'Navigate'], [['A'], 'Select / advance dialogue'], [['B'], 'Back / close'], [['LB', 'RB'], 'Switch menu tab'], [['Y'], 'Filters & sorting']] },
 ];
-const keyAny = (k, g) => INPUT.pad ? glyph(g === 'Exploration' || g === 'Catching' ? BIND.pad[k] || k : k) : (k === 'LMB' ? mouseKey('l') + '<span class="pk-kl">Left</span>' : k === 'RMB' ? mouseKey('r') + '<span class="pk-kl">Right</span>' : rawKey(g === 'Menus' && (k === 'Q' || k === 'R') ? k : keyName(k)));
+const keyAny = (k, g) => INPUT.pad ? glyph(g === 'Exploration' || g === 'Catching' ? BIND.pad[k] || k : k) : (k === 'RMB' ? mouseKey('r') + '<span class="pk-kl">Right</span>' : rawKey(g === 'Menus' && (k === 'Q' || k === 'R') ? k : keyName(k)));
 const cgroup = g => `<section class="pk-cgroup"><h3>${ic(g.icon)}${g.title}</h3>${g.rows.map(([ks, l, sub]) =>
   `<div class="pk-crow"><span class="pk-ckeys">${ks.map(k => keyAny(k, g.title)).join('')}</span><span class="pk-clabel">${l}${sub ? `<small>${sub}</small>` : ''}</span></div>`).join('')}</section>`;
-const splitRows = C => C.map(g => g.title !== 'Battle' ? g : { ...g, rows: g.rows.flatMap(r => r[1] !== 'Dodge' ? [r] : [[r[0], 'Pokémon dodge', 'At the last instant to counter'], [[INPUT.pad ? 'L3' : 'N'], 'Trainer roll']]) });
+const splitRows = C => C.map(g => g.title === 'Catching' ? { ...g, rows: [...g.rows, [[INPUT.pad ? 'Back' : 'Y'], 'Co-op emotes, pings & regroup', INPUT.pad ? 'Hold while in a room' : '']] } : g.title !== 'Battle' ? g : { ...g, rows: g.rows.flatMap(r => r[1] === 'Lock on' ? [[r[0], 'Lock on / switch target']] : r[1] !== 'Dodge' ? [r] : [[r[0], 'Pokémon dodge', 'At the last instant to counter'], [[INPUT.pad ? 'L3' : 'N'], 'Trainer roll']]) });
 const controlsHTML = () => { let C = INPUT.pad ? PAD_CONTROLS : CONTROLS; if (INPUT.split) C = splitRows(C); return `<div class="pk-controls"><div>${cgroup(C[0])}${cgroup(C[1])}</div><div>${cgroup(C[2])}${cgroup(C[3])}</div></div>`; };
 
 const HINTS = {
-  explore: [[['Shift'], 'Sprint'], [['C'], 'Sneak'], [['RMB'], 'Aim'], [['Q'], 'Partner'], [['E'], 'Ride'], [['V'], 'Fly'], [['J'], 'Journal'], [['Tab'], 'Menu']],
+  explore: [[['Shift'], 'Sprint'], [['C'], 'Sneak'], [['X'], 'Throw'], [['Q'], 'Partner'], [['E'], 'Ride'], [['V'], 'Fly'], [['J'], 'Journal'], [['Tab'], 'Menu']],
   fly: [[['Space'], 'Climb'], [['C'], 'Descend'], [['Shift'], 'Boost'], [['B'], 'Switch'], [['E'], 'Land'], [['M'], 'Map']],
-  aim: [[['LMB'], 'Throw'], [['G'], 'Cycle ball'], [['C'], 'Sneak'], [['Q'], 'Partner']],
-  battle: [[['1–4'], 'Moves'], [['F'], 'Lock on'], [['R'], 'Switch'], [['RMB'], 'Aim'], [['Q'], 'Recall'], [['Tab'], 'Menu']],
+  aim: [[['X'], 'Throw'], [['G'], 'Cycle ball'], [['C'], 'Sneak'], [['Q'], 'Partner']],
+  battle: [[['1–4'], 'Moves'], [['F'], 'Lock on'], [['R'], 'Switch'], [['X'], 'Throw'], [['Q'], 'Recall'], [['Tab'], 'Menu']],
   arcanine: [[['Shift'], 'Gallop'], [['Space'], 'Jump'], [['B'], 'Switch'], [['V'], 'Fly'], [['E'], 'Dismount'], [['M'], 'Map']],
   lapras: [[['Shift'], 'Swim faster'], [['E'], 'Dismount'], [['M'], 'Map']],
 };
-const hintKey = (k, ctx) => INPUT.pad && padFor(k, ctx) ? glyph(padFor(k, ctx)) : (k === 'LMB' ? mouseKey('l') : k === 'RMB' ? mouseKey('r') : rawKey(keyName(k)));
+const hintKey = (k, ctx) => INPUT.pad && padFor(k, ctx) ? glyph(padFor(k, ctx)) : (k === 'RMB' ? mouseKey('r') : rawKey(keyName(k)));
 
 const TABS = [['party', 'Party', 'ball'], ['box', 'Box', 'box'], ['dex', 'Pokédex', 'dex'], ['bag', 'Bag', 'bag'], ['journal', 'Journal', 'target'], ['map', 'Map', 'map'], ['settings', 'Settings', 'gear'], ['help', 'Controls', 'help']];
+const TABS6 = [...TABS.slice(0, 6), ['coop', 'Co-op', 'friend'], ...TABS.slice(6)];
 const WEATHERS = ['auto', 'clear', 'rain', 'storm', 'fog'];
 const TIMES = [['Dawn', 6, 'sun'], ['Noon', 12, 'sun'], ['Dusk', 18.5, 'sun'], ['Night', 22, 'moon']];
 const STAT_NAMES = ['HP', 'Attack', 'Defense', 'Sp. Atk', 'Sp. Def', 'Speed'];
@@ -240,10 +243,12 @@ const FILTERS = {
   dex: [['st', [['', 'All'], ['caught', 'Caught'], ['seen', 'Seen'], ['unseen', 'Unseen']]], ['type', TYPE_OPTS], ['reg', REG_OPTS], ['rar', RAR_OPTS], ['time', [['', 'Any time'], ['d', 'Day only'], ['n', 'Night only'], ['w', 'Weather']]], ['sort', [['', 'Sort: Dex no.'], ['name', 'Name'], ['rar', 'Rarity'], ['bst', 'Total stats']]]],
 };
 FILTERS.box = FILTERS.party;
+const DEX6 = [...FILTERS.dex.slice(0, -1), ['season', [['', 'Any season'], ...SEASONS.map(s => [s, SEASON[s].name])]], FILTERS.dex[FILTERS.dex.length - 1]];
+const filtersFor = (tab, ms) => tab === 'dex' && ms?.season ? DEX6 : FILTERS[tab];
 const rank = s => RARITY[s.rarity]?.rank || 0;
 const inReg = (s, r) => s.biome === r || s.also?.includes(r);
 const matches = (s, f, name) => { const q = (f.q || '').trim().toLowerCase(); return (!q || (name || s.name).toLowerCase().includes(q) || String(s.dex) === q || s.types.includes(q)) && (!f.type || s.types.includes(f.type)) && (!f.rar || s.rarity === f.rar); };
-const filtering = f => !!(f && (f.q || f.type || f.rar || f.flag || f.st || f.reg || f.time));
+const filtering = f => !!(f && (f.q || f.type || f.rar || f.flag || f.st || f.reg || f.time || f.season));
 const weatherIcon = (w, t = 12) => (w === 'clear' || !w ? (t >= 6 && t < 19 ? 'sun' : 'moon') : ICONS[w] ? w : 'sun');
 
 const COMPASS_W = 420, COMPASS_SPAN = 160; // design units, degrees visible
@@ -536,6 +541,7 @@ export class UI {
     this._hideLoading();
     this._hasSave = !!hasSave;
     this._titems = [{ id: 'new', label: 'New Game' }, { id: 'continue', label: 'Continue', off: !hasSave }, { id: 'controls', label: 'Controls' }];
+    if (this.coop6 && this.coopOk) this._titems.push({ id: 'coop', label: 'Co-op' });
     this.tmenu.innerHTML = this._titems.map((t, i) => `<button class="pk-tbtn" data-t="${i}" ${t.off ? 'disabled' : ''} style="--i:${i}"><span class="cur">${ic('ball')}</span><span class="lb">${t.label}</span></button>`).join('');
     this._ti = hasSave ? 1 : 0;
     this._titleFocus();
@@ -553,6 +559,7 @@ export class UI {
     const t = this._titems[this._ti];
     if (!t || t.off) return this._sfx('uiBack');
     if (t.id === 'controls') return this._titleHelp(true);
+    if (t.id === 'coop') { this._sfx('uiSelect'); return this.coop6.lobby(); }
     this._sfx('uiSelect');
     this._setStage('done');
     this._call('onStart', t.id);
@@ -814,7 +821,7 @@ export class UI {
       if (M.kind !== kind) { M.kind = kind; attr(M.el, 'data-k', kind); M.g.innerHTML = ic(ICONS[kind] ? kind : 'pin'); }
       let deg = -wrap(num(m.angle) - hd) * 180 / Math.PI;
       const lim = COMPASS_SPAN / 2 - 4, out = Math.abs(deg) > lim;
-      const sticky = kind === 'boss' || kind === 'target' || kind === 'goal';
+      const sticky = kind === 'friend' || kind === 'boss' || kind === 'target' || kind === 'goal';
       show(M.el, !out || sticky);
       if (out && !sticky) continue;
       deg = clamp(deg, -lim, lim);
@@ -829,7 +836,7 @@ export class UI {
   }
 
   _syncHints() {
-    const k = this._battle ? 'battle' : this._mount ? (HINTS[this._mountMode] ? this._mountMode : HINTS[this._mount] ? this._mount : 'arcanine') : this._reticle === 'aim' ? 'aim' : 'explore';
+    const k = this._battle ? 'battle' : this._mount ? (HINTS[this._mountMode] ? this._mountMode : HINTS[this._mount] ? this._mount : 'arcanine') : this._reticle === 'aim' || (this._reticle && INPUT.split) ? 'aim' : 'explore';
     const sig = k + (this._hintOff || '') + (this._deep ? 1 : 0); if (sig === this._hintK) return;
     this._hintK = sig;
     this.hints.dataset.k = k;
@@ -852,7 +859,7 @@ export class UI {
   padFilter() {
     if (!this._open || this._mode || this._ms.forceSwitch || !FILTERS[this._tab]) return;
     const tab = this._tab, f = this._f[tab];
-    this._call('onFilter', { items: [...FILTERS[tab].map(([k, opts]) => ({ t: k === 'sort' ? 'Sort' : opts[0][1], right: (opts.find(o => o[0] === (f[k] || '')) || opts[0])[1], v: k, opts })), ...(filtering(f) ? [{ t: 'Clear filters', v: '' }] : [])],
+    this._call('onFilter', { items: [...filtersFor(tab, this._ms).map(([k, opts]) => ({ t: k === 'sort' ? 'Sort' : opts[0][1], right: (opts.find(o => o[0] === (f[k] || '')) || opts[0])[1], v: k, opts })), ...(filtering(f) ? [{ t: 'Clear filters', v: '' }] : [])],
       apply: (k, v) => { if (!k) this._f[tab] = {}; else f[k] = v; this._refilter(); } });
   }
 
@@ -1105,12 +1112,20 @@ export class UI {
     this._mode = null; this._quitArm = false;
     this._absorb(this._ms, true);
     if (this._ms.forceSwitch) tab = 'party';
-    if (!TABS.some(t => t[0] === tab)) tab = 'party';
+    this._tabs6(!!this._ms.coop);
+    if (!TABS.some(t => t[0] === tab) && !(tab === 'coop' && this._ms.coop)) tab = 'party';
     show(this.menu, true); cls(this.el, 'menu-open', true);
     if (!was) { replay(this.menu, 'enter'); this._sfx('uiOpen'); }
     this._tab = null;
     this._setTab(tab, true);
   }
+  _tabs6(on) {
+    this._tabs = on ? TABS6 : TABS; let b = this.menu.querySelector('[data-tab=coop]');
+    if (on && !b) { b = h('button', 'pk-tab', `<span>${ic('friend')}Co-op</span>`); b.dataset.tab = 'coop'; this.menu.querySelector('[data-tab=settings]').before(b); }
+    else if (!on && b) b.remove();
+    this.tabEls = [...this.menu.querySelectorAll('.pk-tab')]; cls(this.menu, 'tabs6', on);
+  }
+  _r_coop() { return this.coop6.tab(); }
   updateMenu(state) {
     if (!state) return;
     const wasForce = !!this._ms?.forceSwitch;
@@ -1171,6 +1186,7 @@ export class UI {
     } else if (tab === 'bag') { this._bsel = 0; this._fid = 'b:0'; }
     else if (tab === 'map') { this._msel = 0; this._fid = 'm:0'; }
     else if (tab === 'settings') this._fid = 's:muted';
+    else if (tab === 'coop') { this._fid = 'c6:0'; if (!this.coop6.busy) this.coop6.status = ''; }
     else this._fid = null;
     this._render(true);
     replay(this.mbody, 'enter');
@@ -1306,8 +1322,8 @@ export class UI {
     if (k === 'tab') return this._userClose();
     if (k === 'prev' || k === 'next') {
       if (this._mode) return;
-      const i = TABS.findIndex(t => t[0] === this._tab);
-      return this._setTab(TABS[(i + (k === 'next' ? 1 : -1) + TABS.length) % TABS.length][0]);
+      const L6 = this._tabs || TABS, i = L6.findIndex(t => t[0] === this._tab);
+      return this._setTab(L6[(i + (k === 'next' ? 1 : -1) + L6.length) % L6.length][0]);
     }
     if (k === 'dex' || k === 'map' || k === 'journal') { if (this._mode) return; return this._tab === k ? this._userClose() : this._setTab(k); }
     if (k === 'cry') {
@@ -1455,6 +1471,7 @@ export class UI {
       if (this._ms.x?.inBattle) return this._deny("Can't travel during battle.");
       this._sfx('uiSelect'); return this._call('onTravel', p.id);
     }
+    if (g === 'c6') { this._sfx('uiSelect'); return this.coop6.pick(i); }
     if (g === 'bind') { this._sfx('uiSelect'); return this._call('onRebind'); }
     if (g === 'n4') return this._sfx('uiMove');
     if (g === 'q' && v.startsWith('tale_')) { const q = this._ms.adv?.sides.find(q => q.id === v); if (!q || q.done) return this._deny('That quest is already complete.'); this._sfx('uiSelect'); return this._call('onTrack', v); }
@@ -1491,7 +1508,7 @@ export class UI {
   _filterBar(tab, n, tot) {
     const f = this._f[tab];
     return `<div class="pk-filter"><label class="q">${ic('eye')}<input type="text" data-f="q" placeholder="Search Pokémon…" value="${esc(f.q || '')}" spellcheck="false" autocomplete="off">${key('/')}</label>
-      ${FILTERS[tab].map(([k, opts]) => `<select data-f="${k}" class="${f[k] ? 'on' : ''}" aria-label="${esc(opts[0][1])}">${opts.map(([v, l]) => `<option value="${v}"${(f[k] || '') === v ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select>`).join('')}
+      ${filtersFor(tab, this._ms).map(([k, opts]) => `<select data-f="${k}" class="${f[k] ? 'on' : ''}" aria-label="${esc(opts[0][1])}">${opts.map(([v, l]) => `<option value="${v}"${(f[k] || '') === v ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select>`).join('')}
       ${filtering(f) ? `<button class="clr" data-clear>${ic('cross')}${n}/${tot}</button>` : ''}</div>`;
   }
   _monList(list, f) {
@@ -1502,7 +1519,7 @@ export class UI {
   }
   _dexList() {
     const f = this._f.dex;
-    const l = DEX_ORDER.map((id, i) => [SPECIES[id], i, this._dex(id)]).filter(([s, , d]) => matches(s, f) && (!f.st || (f.st === 'caught' ? d.caught : f.st === 'seen' ? d.seen && !d.caught : !d.seen)) && (!f.reg || inReg(s, f.reg)) && (!f.time || (f.time === 'w' ? s.weather || s.wx : s.time === f.time)));
+    const l = DEX_ORDER.map((id, i) => [SPECIES[id], i, this._dex(id)]).filter(([s, , d]) => matches(s, f) && (!f.st || (f.st === 'caught' ? d.caught : f.st === 'seen' ? d.seen && !d.caught : !d.seen)) && (!f.reg || inReg(s, f.reg)) && (!f.time || (f.time === 'w' ? s.weather || s.wx : s.time === f.time)) && (!f.season || seasonOf(s.id) === f.season));
     const tot = s => s.stats.reduce((a, b) => a + b, 0);
     const S = { name: (a, b) => a.name.localeCompare(b.name), rar: (a, b) => rank(b) - rank(a), bst: (a, b) => tot(b) - tot(a) }[f.sort];
     if (S) l.sort((a, b) => S(a[0], b[0]) || a[1] - b[1]);
@@ -1606,17 +1623,17 @@ export class UI {
           <button class="pk-btn cry" data-nav="cry" data-skip="1" data-nohover="1">${ic('sound')}<span>Play Cry</span></button></div></div>
         <div class="dbody"><p class="flavor">${esc(s.flavor)}</p>
           <div class="facts"><div>${ic('height')}<span>Height</span><b>${num(s.height).toFixed(1)} m</b></div><div>${ic('weight')}<span>Weight</span><b>${num(s.weight).toFixed(1)} kg</b></div><div>${ic('ball')}<span>Caught</span><b>${d.count}</b></div>
-          <div class="wide">${ic('pin')}<span>Habitat</span><b>${esc(s.habitat)}</b></div><div class="wide">${ic('eye')}<span>Behavior</span><b>${esc(BEHAVIORS[s.behavior] || '')}</b></div></div>
+          <div class="wide">${ic('pin')}<span>Habitat</span><b>${esc(s.habitat)}</b></div>${this._ms.season ? dexSeason(id, this._ms.season.now) : ''}<div class="wide">${ic('eye')}<span>Behavior</span><b>${esc(BEHAVIORS[s.behavior] || '')}</b></div></div>
           ${evoHTML}<div class="cols"><div><h4>Base Stats</h4><div class="pk-stats">${s.stats.map((v, k) => `<div class="pk-stat"><span>${STAT_NAMES[k]}</span><b>${v}</b><div class="sb"><i style="width:${(clamp(v / max) * 100).toFixed(1)}%;background:${col(v)}"></i></div></div>`).join('')}</div></div>
           <div><h4>Moves</h4><div class="dmv">${s.moves.map(moveOf).filter(Boolean).map(mv => `<div class="pk-chip" style="--tc:${tcol(mv.type)}">${tdot(mv.type)}<span>${esc(mv.name)}</span></div>`).join('')}</div></div></div></div></div>`;
     } else {
       det = `<div class="pk-panel pk-ddetail ${d.seen ? 'seen' : 'unseen'}${d.seen && evoHTML ? ' hasevo' : ''}"><div class="hero">${ic('ball', 'wm')}<div class="pk-dart"><img src="${s.art}" alt="" draggable="false"></div>
         <div class="hd"><div class="no">${dexNo(s)} ${rar(s)}</div><h2>${d.seen || this._f.dex.q ? esc(s.name) : '???'}</h2><div class="genus">${d.seen ? 'Seen in the wild' : 'Unknown Pokémon'}</div></div></div>
-        <div class="dbody locked"><div class="facts"><div class="wide">${ic('pin')}<span>${d.seen ? 'Habitat' : 'Rumored habitat'}</span><b>${esc(s.habitat)}</b></div>${d.seen ? `<div class="wide">${ic('eye')}<span>Behavior</span><b>${esc(BEHAVIORS[s.behavior] || '')}</b></div>` : ''}</div>
+        <div class="dbody locked"><div class="facts"><div class="wide">${ic('pin')}<span>${d.seen ? 'Habitat' : 'Rumored habitat'}</span><b>${esc(s.habitat)}</b></div>${this._ms.season ? dexSeason(id, this._ms.season.now) : ''}${d.seen ? `<div class="wide">${ic('eye')}<span>Behavior</span><b>${esc(BEHAVIORS[s.behavior] || '')}</b></div>` : ''}</div>
         ${d.seen ? evoHTML : ''}<div class="lockmsg">${ic('ball')}<p>${d.seen ? `Catch ${esc(s.name)} to complete this Pokédex entry.` : 'You haven\'t encountered this Pokémon yet. Keep exploring Skyreach!'}</p></div></div></div>`;
     }
     return `<div class="pk-dtab"><div class="left"><div class="pk-dprog"><div class="cnt">${ballSVG('poke')}<div><small>Caught</small><b>${caught}<em>/${tot}</em></b></div></div>
-      <div class="meter"><div class="track"><i class="s" style="width:${seen / tot * 100}%"></i><i class="c" style="width:${caught / tot * 100}%"></i></div><div class="lg"><span><i class="c"></i>Caught ${caught}</span><span><i class="s"></i>Seen ${seen}</span></div></div></div>
+      <div class="meter"><div class="track"><i class="s" style="width:${seen / tot * 100}%"></i><i class="c" style="width:${caught / tot * 100}%"></i></div><div class="lg"><span><i class="c"></i>Caught ${caught}</span><span><i class="s"></i>Seen ${seen}</span></div></div>${this._ms.season ? dexSeasonNow(this._ms.season.now, this._ms.season.left) : ''}</div>
       ${this._filterBar('dex', list.length, tot)}<div class="pk-dgrid pk-scroll" data-sel="${this._dsel}">${cells}</div></div><div class="right">${det}</div></div>`;
   }
 

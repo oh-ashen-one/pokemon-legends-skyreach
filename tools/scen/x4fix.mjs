@@ -23,11 +23,11 @@ export default async (ctx) => {
 
   await ev(async () => { await T.stage(1, 0); game.adv.noAggro = true; dbg.tp(10, 150); dbg.clearNear(80); game.inv.poke = 10; game.ui3.closedAt = -1e9; await T.run(0.3); });
   await page.mouse.down(); await page.mouse.up(); check('a plain left click does not throw', await ev(() => game.inv.poke === 10 && !game.throwing));
-  await page.mouse.down({ button: 'right' }); await ev(() => T.run(0.3)); await page.mouse.down(); await page.mouse.up();
-  check('left click throws while aiming', await ev(() => game.inv.poke === 9)); await page.mouse.up({ button: 'right' });
+  await page.mouse.down({ button: 'right' }); await ev(() => T.run(0.3)); await page.keyboard.press('KeyX');
+  check('X throws while aiming', await ev(() => game.inv.poke === 9)); await page.mouse.up({ button: 'right' });
   check('missed balls come back', await ev(async () => { await T.run(5); return game.inv.poke === 10 && !game.balls.length; }));
-  await ev(async () => { await T.near('prof'); game.ui3.closedAt = -1e9; }); await page.mouse.down(); await page.mouse.up();
-  check('left click talks to people', await ev(async () => { await T.run(0.2); return game.ui3.modal?.kind === 'talk'; }));
+  await ev(async () => { await T.near('prof'); game.ui3.closedAt = -1e9; }); await page.keyboard.press('KeyE');
+  check('E talks to people', await ev(async () => { await T.run(0.2); return game.ui3.modal?.kind === 'talk'; }));
   await ev(() => T.talk(1)); await ev(() => T.run(0.3));
 
   await ev(() => game.openMenu('help')); await shot('controls', 400);

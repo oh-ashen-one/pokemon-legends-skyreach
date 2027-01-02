@@ -33,7 +33,7 @@ export class Pad {
     const g = this.g, ui = g.ui, u3 = g.ui3;
     const ctx = u3.open ? 'modal' : ui.isOpen || ui._end || (g.mode === 'title') ? 'menu' : g.mode !== 'play' ? 'none' : g.cine ? 'cine' : g.battle ? 'battle' : g.player.mountFly ? 'fly' : 'world';
     // Buttons still held across a context change must be released first.
-    if (ctx !== this.ctx) { this.ctx = ctx; this.stale = { ...this.held }; this.rep = {}; if (ctx !== 'world') this.sprint = false; }
+    if (ctx !== this.ctx) { this.backT = 0; this.backDone = false; this.ctx = ctx; this.stale = { ...this.held }; this.rep = {}; if (ctx !== 'world') this.sprint = false; }
     const prev = this.held; this.held = now;
     for (const b in this.stale) if (!now[b]) this.stale[b] = false;
     const down = b => now[b] && !this.stale[b]; this.down = down;
@@ -44,6 +44,12 @@ export class Pad {
       for (const b of BTN) if (!(b in dirs) && down(b) && !prev[b]) { this.press(ctx, b); break; }
       if (ly) { const sc = ctx === 'modal' ? u3.layer.querySelector('.sc') : [...ui.mbody.querySelectorAll('.pk-scroll')].pop() || ui.thelp; if (sc) sc.scrollTop += ly * 700 * dt; }
       return;
+    }
+    // In a co-op room, holding View opens the co-op wheel and tapping it still opens the map.
+    if (g.coop?.live && ctx !== 'cine' && ctx !== 'none') {
+      if (down('Back')) { this.backT = (this.backT || 0) + dt; if (this.backT > 0.3 && !this.backDone) { this.backDone = true; g.onKey('KeyY'); } }
+      else if (this.backT) { const tap = !this.backDone; this.backT = 0; this.backDone = false; if (tap) this.press(ctx, 'Back'); }
+      for (const b of BTN) if (b !== 'Back' && down(b) && !prev[b]) this.press(ctx, b); return;
     }
     for (const b of BTN) if (down(b) && !prev[b]) this.press(ctx, b);
   }

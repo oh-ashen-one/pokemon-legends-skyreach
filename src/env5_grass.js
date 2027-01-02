@@ -250,21 +250,47 @@ export function buildGrass5(quality, { tallGrass, tallAt, splatAt, getHeight }) 
     m.userData.full = { g, n: g.instanceCount };
   }
   let range = 200, lite = null;
+  // Shuffled copies let any fraction of the blades be drawn evenly. Built only for custom settings.
+  const shuffled = (attr, n, extra = 0) => {
+    const src = attr.array, tot = n + extra, a = new Float32Array(tot * 4), r = rng(31 + n); a.set(src.subarray(0, n * 4));
+    for (let i = n; i < tot; i++) { a[i * 4] = r(); a[i * 4 + 1] = r(); a[i * 4 + 2] = r(); a[i * 4 + 3] = r() * 6.28; }
+    for (let i = tot - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); for (let k = 0; k < 4; k++) { const t = a[i * 4 + k]; a[i * 4 + k] = a[j * 4 + k]; a[j * 4 + k] = t; } }
+    return new THREE.InstancedBufferAttribute(a, 4);
+  };
+  // The lite materials are always built for the Low preset; custom reach only rescales their tiles.
+  const liteMats = D => {
+    specs.forEach((S, i) => { lite[i].m ||= grassMaterial(S.key + 'L', { ...S, tile: S.tile * 0.8, inner: (S.inner || 0) * 0.8, height: S.height * 1.05, width: S.width * 1.5, lite: true, lod: Math.max(1, i) });
+      lite[i].m.userData.u.uTile.value = S.tile * D.grassRange; });
+    lite.tmat ||= grassMaterial('g5tallL', { ...tspec, width: 0.065, fade: [170 * 0.65, 110 * 0.65], lite: true, lod: 1 });
+  };
   grp.userData.setDetail = D => {
     if (D && !lite) {
       const lr = rng(12);
       lite = specs.map((S, i) => {
-        const tile = S.tile * D.grassRange, count = Math.floor(S.count * quality * D.grass);
+        const count = Math.floor(S.count * quality * 0.6);
         const g = instances(bladeGeo(i < 2 ? 2 : 1, i < 2 ? 4 : 3, S.spread, S.count), count, lr);
-        return { g, m: grassMaterial(S.key + 'L', { ...S, tile, inner: (S.inner || 0) * D.grassRange, height: S.height * 1.05, width: S.width * 1.5, lite: true, lod: Math.max(1, i) }) };
+        return { g, count, m: null };
       });
-      lite.tmat = grassMaterial('g5tallL', { ...tspec, width: 0.065, fade: [170 * D.tallRange, 110 * D.tallRange], lite: true, lod: 1 });
       const lp = bladeGeo(2, 7, 0.9, 7);
-      for (const c of chunks) { const F = c.userData.full; c.userData.lite = share(lp, F.g.attributes.aInst, Math.ceil(F.n * D.tallGrass), F.g.boundingSphere); }
+      for (const c of chunks) { const F = c.userData.full; c.userData.lite = share(lp, F.g.attributes.aInst, Math.ceil(F.n * 0.6), F.g.boundingSphere); }
     }
-    range = D ? 170 * D.tallRange + 30 : 200;
-    layers.forEach((l, i) => { const v = D ? lite[i] : l.userData.full; l.geometry = v.g; l.material = v.m; });
+    if (D) {
+      liteMats(D);
+      lite.forEach((L_, i) => { if (D.custom && D.grass !== 0.6) { L_.alt ||= share(L_.g, shuffled(L_.g.attributes.aInst, L_.count, Math.floor(specs[i].count * quality * 0.6)), 0, null); L_.alt.instanceCount = Math.min(L_.alt.attributes.aInst.count, Math.floor(specs[i].count * quality * D.grass)); L_.use = L_.alt; } else L_.use = L_.g; });
+      for (const c of chunks) c.userData.lite.instanceCount = Math.ceil(c.userData.full.n * D.tallGrass);
+    }
+    range = D ? 170 * 0.65 + 30 : 200;
+    layers.forEach((l, i) => { l.geometry = D ? lite[i].use : l.userData.full.g; l.material = D ? lite[i].m : l.userData.full.m; });
     for (const c of chunks) { c.geometry = D ? c.userData.lite : c.userData.full.g; c.material = D ? lite.tmat : tmat; }
+  };
+  // Custom density and reach on the full-detail grass. T = { foliage, view } or null.
+  grp.userData.setTune = T => {
+    const f = T ? T.foliage : 1, k = T ? Math.max(0.6, Math.min(1.25, T.view)) : 1;
+    layers.forEach((l, i) => { const F = l.userData.full, S = specs[i], n = F.g.instanceCount; F.m.userData.u.uTile.value = S.tile * k;
+      if (f === 1) { l.geometry = F.g; return; }
+      F.alt ||= share(F.g, shuffled(F.g.attributes.aInst, n, Math.floor(n * 0.2)), 0, null);
+      F.alt.instanceCount = Math.min(F.alt.attributes.aInst.count, Math.floor(n * f)); l.geometry = F.alt; });
+    for (const c of chunks) c.userData.full.g.instanceCount = Math.ceil(c.userData.full.n * Math.min(1, f));
   };
   grp.userData.update = (cam) => {
     updatePaved(cam);

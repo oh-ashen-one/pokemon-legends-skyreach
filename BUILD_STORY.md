@@ -955,6 +955,77 @@ The expanded content switches on for games started from the title and for the ne
 - The soundtrack was chosen from notes and audio analysis and has not been listened to by a person.
 - The Windows launcher has not been run on Windows.
 
+## 14. Co-op, seasons, 200 more Pokémon, and graphics settings (January 1, 2027)
+
+The fifth brief asked for battle and spawn fixes, keyboard-only interaction, four-player co-op, 200 more Pokémon, and detailed graphics settings with less stutter. Work began at 6:18 PM after backing up the build to `backup/v4-2027-01-01`. Two subagents built the new Pokémon and the graphics work in separate folders while the main session built the first three parts. New gameplay only runs in the expanded game, so classic sessions, the demo, and the capture scripts behave as before.
+
+### At a glance
+
+| | Before | After |
+|---|---|---|
+| Species | 405 | 605 |
+| Evolutions | 202 | 304 |
+| Starters | 21 | 29 |
+| Players | 1 | Up to 4 in co-op |
+| Wild foes per fight | 1 | Up to 3 |
+| Seasons | None | Four |
+| Legendary hunts | 8 | 12 |
+| Roaming legendaries | 6 | 12 |
+| Graphics | 3 presets | 5 presets, Custom, and per-option control |
+
+### Battles, groups, and seasons
+
+- Fleeing used to refill a wild Pokémon's health. It now keeps its wounds, and a wounded Pokémon that despawns is remembered at its spawn point for 15 minutes. Scripted foes and bosses still reset.
+- A catch prompt sits above the moves for the whole fight. It shows the bound key, the ball, the live chance, and the reason when a catch is impossible.
+- The spawn layout stayed as it was. Companions gather a few meters around a leader and mostly reuse models already loaded. Up to ten companions are out at once.
+- Group fights reuse the supporting-fighter hooks from double battles. One foe is the focus and the others hold its flanks. Attacks are staggered and each attacker deals a reduced share, so three foes deal roughly 1.4 times the damage of one. Nobody joins in the opening battles.
+- Each season lasts 12 in-game hours. Families appear about eight times as often in their own season as in a neighboring one, and rarely in the opposite one. The tint is folded into the final color pass, with a few drifting petals, leaves, or flakes.
+
+### Controls
+
+Left click no longer talks, advances dialogue, or throws. X throws anywhere, E talks, and dialogue has its own rebindable key that defaults to Enter. Every hint, tutorial line, and controls screen was updated.
+
+### Co-op
+
+Co-op runs on patch.gg rooms. Positions travel as fast updates 12 times a second, and everything else as reliable messages. Without patch, the same interface runs between browser tabs over a BroadcastChannel, which is what the automated test uses. The same test also passed against patch's sandbox through `pch dev`.
+
+Each player in a shared fight runs their own copy of the foe and shares health as a fraction, settled by whoever started the fight. That keeps dodging and boss mechanics responsive and lets each copy scale to its player's level. If a helper's own story is at the same boss, winning advances it. Otherwise the helper earns rewards and a catch without touching their story. Remote trainers reuse the player rig, so riding poses carry over.
+
+### 200 more Pokémon
+
+The earlier pipeline was adapted as `tools/x6r_*`. A newly found archive of Sword and Shield models in Panda3D `.egg` form supplied 142 of them, including Blaziken, Sceptile, Swampert, Incineroar, Primarina, Flygon, Milotic, Ho-Oh, the legendary beasts, Reshiram, Zekrom, and Kyurem. 57 came from Nostalgia64 and one from Pokemon-3D-api. The 20 new legendaries went to raid dens (10), hunts (4), and roaming routes (6). Eight starters joined the picker. The 64 MB of new assets stream on demand.
+
+### Graphics and stutter
+
+An advanced graphics menu opens from the title screen and from Settings. Low+ and Medium+ sit between the old presets, and changing any single option switches to Custom. Saved presets from earlier versions still load.
+
+To reduce stutter, shaders, textures, and geometry are prepared before models and effects first appear, compiled shaders are kept, and loading, sky lighting, and terrain shadows are spread across frames. Dynamic resolution now reacts in about a second in small steps, and steps down early where the browser reports GPU timing.
+
+Medians of three cold runs on Medium at 1920×1080, timing the full cost of each frame with dynamic resolution off (`tools/x6g_bench.mjs`):
+
+| Scene | 1% low | Frame spikes | Time lost to spikes | Worst frame |
+|---|---|---|---|---|
+| Cold traversal | 41.0 → 56.4 fps | 26 → 14 | 319 → 146 ms | 34.7 → 24.0 ms |
+| Battle start | 33.7 → 45.5 fps | 14 → 12 | 248 → 141 ms | 46.3 → 31.2 ms |
+
+### Performance
+
+All ten scenes of `tools/x4_bench.mjs` held 59.5 to 60 fps at 1920×1080 on High. The download before the player can move went from 30.4 MB to 30.6 MB.
+
+### Testing
+
+New suites `x6battle`, `x6input`, `x6roster`, and `x6gfx` cover each part, and `tools/x6_coop.mjs` drives two game clients through hosting, joining, shared fights of every kind, disconnects, and rejoining.
+
+### Limitations
+
+- Infernape, Empoleon, Torterra, Serperior, Gliscor, Darkrai, Deoxys, and Ogerpon are still missing because no usable source had full animations for them.
+- The Sword and Shield exports lack visibility tracks and shader effects, so some materials are approximations. Porygon and Swinub have generated faint clips.
+- In co-op, wild spawns outside shared fights are local to each player, each player sees their own copy of a boss's attacks, and trainer battles stay solo. Group fights are off while friends are in the room.
+- Online co-op needs patch.gg. Local builds only connect tabs of one browser.
+- Seasons tint the image and add drifting particles. Trees and ground keep their usual textures.
+- Stutter was measured on this Mac, not on real mid-range hardware. Boss-mechanic shaders still compile on first use.
+- No person has played this update through.
+
 ---
 
 ## Appendix A: The original prompt

@@ -171,7 +171,7 @@ export class Creature {
     if (quiet) { this.setState('act', 1.4); return; }
     this.aware = true; this.setState('chase', 12); this.busy = 0; this.game.onNoticed(this);
   }
-  go(range, speed) { if (this.pickGoal(range)) { this.moveSpeed = speed; this.setState('move', 8); } else this.timer = 1; }
+  go(range, speed) { if (this.roam6) range = Math.min(range, this.roam6); if (this.pickGoal(range)) { this.moveSpeed = speed; this.setState('move', 8); } else this.timer = 1; }
   arrive() {
     const b = this.sp.behavior;
     if (b === 'scurry') { this.setState('idle', rr(0.4, 1.6)); if (rand() < 0.4) this.once('fidget', { dur: 1.2 }); }

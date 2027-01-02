@@ -181,6 +181,7 @@ export class Battle {
     if (this.cx) dmg = this.cx.mod(att, def, m, dmg, frac);
     if (this.g.godMode && def.side === 'ally') dmg = Math.min(dmg, Math.max(0, def.mon.hp - Math.ceil(def.mon.maxHp * 0.35)));
     if (this.g.damageHook) dmg = this.g.damageHook(att, def, dmg);
+    if (this.floor6) dmg = this.floor6(def, dmg);
     def.mon.hp = Math.max(0, def.mon.hp - dmg);
     this.cx?.onHit(att, def, m, dmg, frac);
     if (att.dbl || def.dbl) { // supporting fighters stay quieter than the main duel

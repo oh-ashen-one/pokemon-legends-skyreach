@@ -21,6 +21,95 @@ export const QUALITIES = ['high', 'medium', 'low'];
 // Unknown names keep the historical behaviour and fall back to Medium.
 export const presetFor = q => (Object.prototype.hasOwnProperty.call(PRESETS, q) ? PRESETS[q] : PRESETS.medium);
 
+// ---------------------------------------------------------------- granular settings
+// Each preset is also described as a set of individual options. While every option matches one of the
+// three original presets, the original preset object is used untouched.
+// scale: null follows the preset's pixel budget; a number is a percentage of the screen's native resolution.
+// mons: 12 and npcs: 0 ('All') leave spawning and culling as they were.
+export const MONS_STD = 12;
+const COMMON = { scale: null, dynres: true, target: 60, cap: 0 };
+export const GFX_PRESETS = {
+  low: { name: 'Low', legacy: 'low', lite: true, desc: 'Lighter scenery and a lower resolution for the smoothest play on modest hardware.',
+    budget: { pixels: 0.75e6, maxRatio: 0.75, minRatio: 0.4 },
+    o: { ...COMMON, shadows: 'low', aa: 'off', foliage: 60, view: 60, reflect: 'off', rays: 'lite', ao: false, bloom: 'low', particles: 50, mons: 12, npcs: 0 } },
+  lowplus: { name: 'Low+', legacy: 'low', lite: true, desc: 'Light scenery with denser grass, softer edges and a longer view.',
+    budget: { pixels: 0.95e6, maxRatio: 0.9, minRatio: 0.45 },
+    o: { ...COMMON, shadows: 'medium', aa: 'fxaa', foliage: 80, view: 70, reflect: 'off', rays: 'lite', ao: false, bloom: 'low', particles: 75, mons: 12, npcs: 0 } },
+  medium: { name: 'Medium', legacy: 'medium', lite: false, desc: 'Full scenery detail without the costliest lighting and reflection effects.',
+    budget: { pixels: 1.2e6, maxRatio: 1, minRatio: 0.5 },
+    o: { ...COMMON, shadows: 'medium', aa: 'msaa4', foliage: 100, view: 80, reflect: 'off', rays: 'off', ao: false, bloom: 'high', particles: 100, mons: 12, npcs: 0 } },
+  mediumplus: { name: 'Medium+', legacy: 'medium', lite: false, desc: 'Sharper image with light rays and lighter water reflections.',
+    budget: { pixels: 1.8e6, maxRatio: 1.25, minRatio: 0.5 },
+    o: { ...COMMON, shadows: 'medium', aa: 'msaa4', foliage: 100, view: 90, reflect: 'half', rays: 'full', ao: false, bloom: 'high', particles: 100, mons: 12, npcs: 0 } },
+  high: { name: 'High', legacy: 'high', lite: false, desc: 'Every effect at full quality: crisp shadows, light rays and mirror-like water.',
+    budget: { pixels: 2.6e6, maxRatio: 1.5, minRatio: 0.5 },
+    o: { ...COMMON, shadows: 'high', aa: 'msaa4', foliage: 100, view: 100, reflect: 'full', rays: 'full', ao: true, bloom: 'high', particles: 100, mons: 12, npcs: 0 } },
+};
+export const GFX_ORDER = ['low', 'lowplus', 'medium', 'mediumplus', 'high'];
+const steps = (a, b, s) => Array.from({ length: Math.round((b - a) / s) + 1 }, (_, i) => a + i * s);
+const pct = v => v + '%';
+const onOff = [[false, 'Off'], [true, 'On']];
+const list = (vals, f = String) => vals.map(v => [v, f(v)]);
+// cost: 0..3, shown as a performance hint.
+export const GFX_OPTIONS = [
+  { k: 'scale', g: 'Display', t: 'Render scale', kind: 'range', vals: list([...steps(30, 100, 5), 125, 150], pct), cost: 3, d: 'How many pixels the world is drawn with, compared with your screen. Lowering it is the quickest way to gain speed.' },
+  { k: 'dynres', g: 'Display', t: 'Dynamic resolution', kind: 'toggle', vals: onOff, cost: 0, d: 'Gently lowers the resolution in busy scenes to hold your target frame rate, then raises it again when there is room.' },
+  { k: 'target', g: 'Display', t: 'Target FPS', kind: 'range', vals: list([30, 40, 45, 50, 60, 75, 90, 120], v => v + ' FPS'), cost: 0, need: 'dynres', d: 'The frame rate dynamic resolution tries to hold. It never aims higher than your frame cap.' },
+  { k: 'cap', g: 'Display', t: 'Frame cap', kind: 'choice', vals: [[30, '30 FPS'], [40, '40 FPS'], [60, '60 FPS'], [0, 'Uncapped']], cost: 0, d: 'Limits how many frames are drawn each second. A cap saves battery and keeps laptops cooler.' },
+  { k: 'aa', g: 'Display', t: 'Anti-aliasing', kind: 'choice', vals: [['off', 'Off'], ['fxaa', 'FXAA'], ['msaa2', 'MSAA 2×'], ['msaa4', 'MSAA 4×']], cost: 2, d: 'Smooths jagged edges. FXAA is cheap and slightly soft; MSAA is cleaner and costs more.' },
+  { k: 'shadows', g: 'Lighting', t: 'Shadows', kind: 'choice', vals: [['off', 'Off'], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High']], cost: 3, d: 'Sharpness and reach of the shadows cast by trees, buildings and Pokémon.' },
+  { k: 'rays', g: 'Lighting', t: 'Light rays', kind: 'choice', vals: [['off', 'Off'], ['lite', 'Simple'], ['full', 'Volumetric']], cost: 2, d: 'Sunlight glowing through the air. Volumetric rays break into shafts between trees.' },
+  { k: 'ao', g: 'Lighting', t: 'Ambient occlusion', kind: 'toggle', vals: onOff, cost: 2, d: 'Soft contact shading in corners and under objects.' },
+  { k: 'bloom', g: 'Lighting', t: 'Bloom', kind: 'choice', vals: [['off', 'Off'], ['low', 'Low'], ['high', 'High']], cost: 1, d: 'The glow around bright lights, fire and attacks.' },
+  { k: 'reflect', g: 'Lighting', t: 'Water reflections', kind: 'choice', vals: [['off', 'Off'], ['half', 'Reduced'], ['full', 'Full']], cost: 3, d: 'Mirrors the landscape in lakes and the sea. Reduced updates reflections less often.' },
+  { k: 'foliage', g: 'World', t: 'Grass & foliage', kind: 'range', vals: list(steps(20, 120, 10), pct), cost: 3, d: 'Density of grass, flowers, ferns and bushes.' },
+  { k: 'view', g: 'World', t: 'View distance', kind: 'range', vals: list(steps(50, 130, 10), pct), cost: 2, d: 'How far away trees, landmarks, Pokémon and people stay visible and detailed.' },
+  { k: 'particles', g: 'World', t: 'Particles', kind: 'range', vals: list([25, 50, 75, 100], pct), cost: 1, d: 'Amount of sparks, smoke, rain, snow and drifting leaves.' },
+  { k: 'mons', g: 'World', t: 'Visible Pokémon', kind: 'range', vals: list([4, 6, 8, 10, 12, 16, 20]), cost: 2, d: 'How many wild Pokémon roam around you at once. Your partner and opponents are always shown.' },
+  { k: 'npcs', g: 'World', t: 'Visible people', kind: 'range', vals: list([4, 6, 8, 12, 16, 0], v => v ? String(v) : 'All'), cost: 1, d: 'How many townspeople and trainers are drawn at once. Anyone nearby or important to your journey stays visible.' },
+];
+
+const SHADOWS = {
+  off: { map: 256, range: 0.6, bias: -0.0006, nbias: 0.1, radius: 1.5 },
+  low: { map: 1024, range: 0.6, bias: -0.0006, nbias: 0.1, radius: 1.5 },
+  medium: { map: 2048, range: 1, bias: -0.0004, nbias: 0.06, radius: 2.5 },
+  high: { map: 4096, range: 1, bias: -0.0004, nbias: 0.06, radius: 2.5 },
+};
+const mix = (a, b, t) => a + (b - a) * t, lim = (v, a, b) => Math.max(a, Math.min(b, v));
+
+// Turns a base preset plus individual options into the object World applies.
+export function resolveGfx(base, o) {
+  const B = GFX_PRESETS[base] || GFX_PRESETS.medium, D0 = B.o;
+  const same = Object.keys(D0).every(k => k in COMMON && k !== 'scale' || o[k] === D0[k]);
+  if (same && PRESETS[base]) return PRESETS[base];
+  const S = SHADOWS[o.shadows] || SHADOWS.medium, f = o.foliage / 100, v = o.view / 100;
+  const Q = {
+    lodScale: v, rays: o.rays === 'full', ao: !!o.ao, reflect: o.reflect !== 'off', reflectHalf: o.reflect === 'half',
+    shadowMap: S.map, shadowOff: o.shadows === 'off', shadow: S, ...B.budget, scale: o.scale ? o.scale / 100 : 0,
+    msaa: o.aa === 'msaa4' ? 4 : o.aa === 'msaa2' ? 2 : 0, fxaa: o.aa === 'fxaa',
+    bloom: o.bloom === 'off' ? 0 : o.bloom === 'low' ? 4 : 6, bloomLite: o.bloom === 'low', lite: o.rays === 'lite',
+    // Low has always thinned only the ambient particles, so effects follow relative to that.
+    particles: o.particles / 100, fxParticles: B.lite ? Math.min(1, o.particles / 50) : o.particles / 100, mons: o.mons, npcs: o.npcs, detail: null, tune: null, custom: true,
+  };
+  if (B.lite) {
+    const L = PRESETS.low.detail;
+    if (o.foliage === 60 && o.view === 60) Q.detail = L;
+    else {
+      const k = v / 0.6, t = lim((f - 0.6) / 0.4, -1, 1.5), u = lim((v - 0.6) / 0.4, -0.5, 1.5);
+      Q.detail = { ...L, custom: true, shadowRange: S.range, shadowBias: S.bias, shadowNormalBias: S.nbias, shadowRadius: S.radius, particles: Q.particles,
+        grass: f, grassRange: lim(0.8 * k, 0.6, 1.25), tallGrass: Math.min(1, f), tallRange: lim(0.65 * k, 0.5, 1), flowers: f,
+        scatterKeep: lim(f / 1.2, 0.15, 1), scatterScale: lim(0.65 * k, 0.5, 1),
+        treeNear: Math.round(50 * k), treeMid: Math.round(170 * k), treeFar: Math.round(Math.min(1400, 900 * k)), treeThin: lim(mix(0.7, 1, t), 0.4, 1), treeThinFrom: Math.round(300 * k),
+        smallNear: lim(0.55 * k, 0.4, 1), smallKeep: lim(mix(0.65, 1, t), 0.3, 1), rockNear: Math.round(50 * k), rockFar: Math.round(380 * k),
+        terrainMid: Math.round(160 * k), landmark: lim(v, 0.5, 1), landmarkMin: Math.round(300 * Math.min(1.5, k)), landmarkShadow: Math.round(mix(90, 130, lim(u, 0, 1))) };
+    }
+  } else if (o.foliage !== D0.foliage || o.view !== D0.view) {
+    // Medium and High share the same scenery distances, so custom distances move relative to the preset they started from.
+    Q.tune = { foliage: f, view: lim(o.view / D0.view, 0.5, 1.5) };
+  }
+  return Q;
+}
+
 const TIERS = ['low', 'medium', 'high'];
 
 function gpuString(renderer) {

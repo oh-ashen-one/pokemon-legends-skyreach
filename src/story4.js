@@ -1,5 +1,7 @@
 // Content for the expanded campaign: the Order of the Falling Star, set pieces, choices and endings.
 import { PROF, RIVAL, CHAPTERS } from './story.js';
+import EXTRA6 from './extra6.json';
+import ROSTER6 from './roster6.json';
 
 export const CULT = 'Order of the Falling Star';
 // People introduced in this expansion. `at` is a settlement for those who live there.
@@ -28,6 +30,7 @@ export const STARTERS = [
   ['sprigatito', 'Playful and proud'], ['fuecoco', 'Easygoing powerhouse'], ['quaxly', 'Neat and determined'],
   ['chespin', 'Spiky and stubborn'], ['tepig', 'Hearty and headstrong'], ['oshawott', 'Brave little duelist'],
   ['eevee', 'Endless possibilities'], ['riolu', 'Loyal fighter'], ['dratini', 'A dragon in the making'],
+  ...EXTRA6.starters,
 ];
 
 // ---------------------------------------------------------------- choices
@@ -256,9 +259,16 @@ export const HUNTS = [
   H('hoopa', 'hoopa', 'u5', 9, 60, 'grave', 'Things have gone missing all over Skyreach: carts, statues, one very confused Snorlax. Witnesses mention golden rings.', ['Half a rowboat, cut impossibly clean.', 'A pile of doughnuts from six different towns.', 'Laughter echoes from nowhere.'], { name: 'Rings of Mischief', short: 'Hoopa', color: 0xffc040, waves: ['alakazam', 'gengar'], appear: 'A golden ring yawns open and Hoopa tumbles out, grinning!' }),
   H('landorus', 'landorus', 'u7', 9, 60, 'coast', 'Where storms and thunder meet, a third power keeps the harvest. Landorus walks the western shore.', ['Sand turned to rich black soil.', 'Grain growing sideways in the wind.', 'An offering bowl, freshly filled.'], { name: 'Keeper of the Harvest', short: 'Landorus', color: 0xffa040, waves: ['tornadus', 'torterra|venusaur'], appear: 'The wind dies. Landorus descends to judge the harvest.' }),
 ];
+// Hunts of the third expansion: [site, chapter, level, clue offset, color].
+const HUNT6 = { jirachi: ['s_valley', 6, 48, 3, 0xffe060], marshadow: ['s_grave', 7, 52, 1, 0x70ff90], kyurem: ['r_snow', 9, 62, 1, 0x80d0ff], 'ho-oh': ['r_volcano', 9, 62, 1, 0xffb040] };
+for (const h of EXTRA6.hunts) { const [at, ch, lv, off, color] = HUNT6[h.id]; HUNTS.push(H(h.id, h.id, at, ch, lv, h.reg, h.intro, h.clues, { name: h.name, short: ROSTER6[h.id].name, off, color, waves: h.waves, appear: h.appear })); }
 
 // ---------------------------------------------------------------- boss definitions for new legendaries
 export const BOSSES4 = {
+  'ho-oh': { title: 'Guardian of the Skies', pal: 'gold', glow: 0xffb040, size: 8, hover: 2.5, haz: 'fireBlast', style: 'ring', mech: 'tide' },
+  kyurem: { title: 'The Boundary Dragon', pal: 'ice', glow: 0x80d0ff, size: 8, hover: 0, haz: 'blizzard', style: 'line', mech: 'storm' },
+  jirachi: { title: 'Wish Maker', pal: 'gold', glow: 0xffe060, size: 4.5, hover: 2, haz: 'psychic', style: 'orb', mech: 'judge' },
+  marshadow: { title: 'Gloomdweller', pal: 'ghost', glow: 0x70ff90, size: 4.5, hover: 0, haz: 'shadowBall', style: 'spikes', mech: 'shield' },
   lugia: { title: 'Guardian of the Silver Sea', pal: 'azure', glow: 0x80c0ff, size: 9, hover: 2.5, haz: 'hurricane', style: 'ring', mech: 'tide', p2: 'Lugia calls the raging sea!', p3: 'Lugia unleashes Aeroblast!' },
   zamazenta: { title: 'Shield of Ancient Kings', pal: 'red', glow: 0xff3050, size: 6.5, haz: 'flashCannon', style: 'line', mech: 'shield', p2: 'Zamazenta raises its shield!', p3: 'Zamazenta fights with dauntless fury!' },
   arceus: { title: 'The Original One', pal: 'gold', glow: 0xffd060, size: 10, hover: 1.5, haz: 'hyperBeam', style: 'orb', mech: 'judge', p2: 'Arceus shifts between types!', p3: 'Judgment falls upon Skyreach!', music: 'final' },

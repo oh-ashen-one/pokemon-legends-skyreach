@@ -21,8 +21,58 @@ export function loadModel(n) {
 export async function loadModels(names, onEach) {
   await Promise.all(names.map(async n => { await loadModel(n); onEach?.(n); }));
 }
+// Optional pacing for live play (gfx6_warm.js): { active(), parse(fn), warm(name, M) }.
+// A model is published only once it is fully prepared, so it is always usable the moment loadModel resolves.
+let pacer = null;
+export const setModelPacer = p => { pacer = p; };
+async function fetchModel(n) {
+  const url = `${modelBase}${n}.glb`;
+  if (!pacer?.active()) return loader.loadAsync(url);
+  const res = await fetch(url); if (!res.ok) throw new Error(`fetch for "${url}" responded with ${res.status}: ${res.statusText}`);
+  const buf = await res.arrayBuffer();
+  return pacer.parse(() => pacedLoader.parseAsync(buf, url.slice(0, url.lastIndexOf('/') + 1)));
+}
+// Same loader, but animation clips are decoded a few at a time.
+const pacedLoader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).register(parser => {
+  const all = parser.getDependencies.bind(parser); let anims = null;
+  parser.getDependencies = type => {
+    if (type !== 'animation') return all(type);
+    return anims ||= (async () => {
+      await all('scene'); const defs = parser.json.animations || [], out = []; let i = 0, cost = 0, batch = [];
+      while (i < defs.length) {
+        cost += defs[i].channels.length; batch.push(parser.getDependency('animation', i++));
+        if (cost > 500 || i === defs.length) { out.push(...await Promise.all(batch)); batch = []; cost = 0; if (i < defs.length) await pacer.slot(); }
+      }
+      return out;
+    })();
+  };
+  return { name: 'SKYREACH_paced' };
+});
+// Exporters give every mesh its own skin. Folding them into one shared skeleton means one bone texture
+// and one matrix update per character instead of one per mesh. The result is identical.
+function shareSkeletons(root) {
+  const list = []; root.traverse(o => { if (o.isSkinnedMesh && o.geometry.attributes.skinIndex) list.push(o); });
+  if (new Set(list.map(o => o.skeleton)).size < 2) return;
+  if (new Set(list.map(o => o.geometry)).size !== list.length) return;
+  const bones = [], inv = [], byBone = new Map(), maps = new Map();
+  for (const o of list) {
+    const S = o.skeleton; if (maps.has(S)) continue; const map = new Uint16Array(S.bones.length);
+    S.bones.forEach((b, i) => { const M = S.boneInverses[i]; let c = byBone.get(b); if (!c) byBone.set(b, c = []);
+      let k = c.find(k => inv[k].equals(M)); if (k === undefined) { k = bones.length; bones.push(b); inv.push(M); c.push(k); } map[i] = k; });
+    maps.set(S, map);
+  }
+  if (bones.length > 1024) return;
+  const U_ = new THREE.Skeleton(bones, inv), Arr = bones.length > 255 ? Uint16Array : Uint8Array;
+  for (const o of list) {
+    const map = maps.get(o.skeleton), a = o.geometry.attributes.skinIndex, out = new Arr(a.count * 4);
+    for (let i = 0; i < a.count; i++) { out[i * 4] = map[a.getX(i)]; out[i * 4 + 1] = map[a.getY(i)]; out[i * 4 + 2] = map[a.getZ(i)]; out[i * 4 + 3] = map[a.getW(i)]; }
+    o.geometry.setAttribute('skinIndex', new THREE.BufferAttribute(out, 4)); o.skeleton = U_;
+  }
+}
 async function loadOne(n) {
-    const g = await loader.loadAsync(`${modelBase}${n}.glb`);
+    const g = await fetchModel(n);
+    if (pacer?.active()) await pacer.slot();
+    shareSkeletons(g.scene);
     let alias = {}, meta = {}; g.scene.traverse(o => { if (o.userData.alias) { alias = o.userData.alias; meta = o.userData; } });
     const clips = {}; for (const c of g.animations) clips[c.name] = c;
     for (const k in alias) clips[k] = clips[alias[k]];
@@ -32,12 +82,15 @@ async function loadOne(n) {
     const box = new THREE.Box3().setFromObject(g.scene, true);
     mixer.stopAllAction(); mixer.uncacheRoot(g.scene);
     if (meta.v2) for (const k in FALLBACK) if (!clips[k]) clips[k] = clips[FALLBACK[k]] || clips.idle;
-    return MODELS[n] = { scene: g.scene, clips, box, size: box.getSize(new THREE.Vector3()), air: !!meta.air, v2: !!meta.v2, users: 0, used: performance.now() / 1000 };
+    const M = { scene: g.scene, clips, box, size: box.getSize(new THREE.Vector3()), air: !!meta.air, v2: !!meta.v2, users: 0, used: performance.now() / 1000 };
+    if (pacer?.active()) { try { await pacer.warm(n, M); } catch (e) { console.warn('warm-up skipped', n, e); } M.used = performance.now() / 1000; }
+    return MODELS[n] = M;
 }
 // Release a model's GPU and CPU memory. The next loadModel() fetches it again.
 export function unloadModel(n) {
   const M = MODELS[n]; if (!M || M.users > 0) return false;
   M.scene.traverse(o => { if (!o.isMesh) return; o.geometry.dispose(); for (const m of [].concat(o.material)) { for (const k in m) if (m[k]?.isTexture) { m[k].dispose(); m[k].image?.close?.(); } m.dispose(); } o.skeleton?.dispose(); });
+  M.spare?.drop(); M.spare = null;
   delete MODELS[n]; delete pending[n]; return true;
 }
 const FALLBACK = { battle: 'idle', run: 'walk', attack2: 'attack', ranged: 'attack', hit2: 'hit', roar: 'ranged', notice: 'roar', cheer: 'roar', fidget: 'notice', sleep: 'idle', wake: 'notice', eat: 'idle', beamStart: 'ranged', beam: 'battle' };
@@ -49,6 +102,32 @@ function getBlob() {
   return blobTex ||= canvasTex(64, 64, (g) => { const r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(0,0,0,0.55)'); r.addColorStop(0.6, 'rgba(0,0,0,0.25)'); r.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); });
 }
 const blobGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+
+const charUniforms = () => ({ uFlashC: { value: new THREE.Color(1, 1, 1) }, uFlashA: { value: 0 }, uGlowC: { value: new THREE.Color(1, 0.2, 0.1) }, uGlowA: { value: 0 }, uFade: { value: 1 }, uGlowPulse: { value: 1 }, uHue: { value: 0 } });
+// Stand-in for an Actor, used to prepare a model's shaders, textures and buffers off screen.
+export function warmProxy(M, name) {
+  const root = cloneRig(M.scene), u = charUniforms(), cache = new Map(), meshes = [];
+  root.traverse(o => { if (!o.isMesh) return; if (!cache.has(o.material)) cache.set(o.material, charMaterial(o.material, u, M, name)); o.material = cache.get(o.material); o.castShadow = true; o.receiveShadow = false; o.frustumCulled = false; meshes.push(o); });
+  return { root, meshes, u, mats: [...cache.values()], drop() { for (const m of this.mats) m.dispose(); for (const o of meshes) o.skeleton?.dispose(); } };
+}
+// One material per common character shader variant, so they can be compiled ahead of need.
+export function charVariants() {
+  const tex = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); tex.colorSpace = THREE.SRGBColorSpace; tex.needsUpdate = true;
+  const u = charUniforms(), out = [];
+  const add = (v2, o, name = '') => out.push(charMaterial({ name: 'body', map: tex, color: new THREE.Color(1, 1, 1), opacity: 1, metalness: 0, roughness: 0.6, transparent: false, alphaTest: 0, side: THREE.FrontSide, emissiveMap: null, ...o }, u, { v2 }, name));
+  add(true, {}); add(true, { emissiveMap: tex }); add(true, { map: null }); add(false, {}); add(true, { transparent: true }); add(true, { map: null, emissiveMap: tex });
+  add(true, { name: 'fire' }); add(true, { transparent: true, emissiveMap: tex }); add(false, { name: 'fire' }); add(false, { transparent: true });
+  add(true, { side: THREE.DoubleSide }); add(true, { side: THREE.DoubleSide, emissiveMap: tex }); add(true, { name: 'fire', map: null });
+  add(true, { transparent: true, side: THREE.DoubleSide });
+  for (const k in FIRE) add(true, { name: 'fire', map: k === 'ceruledge' ? null : tex }, k);
+  return out;
+}
+function cloneRig(src) {
+  const root = SkeletonUtils.clone(src), map = new Map(), a = [], b = [];
+  src.traverse(o => { if (o.isSkinnedMesh) a.push(o); }); root.traverse(o => { if (o.isSkinnedMesh) b.push(o); });
+  a.forEach((o, i) => { const S = map.get(o.skeleton); if (!S) map.set(o.skeleton, b[i].skeleton); else b[i].skeleton = S; });
+  return root;
+}
 
 function charMaterial(src, u, M, name) {
   const isEye = /eye/i.test(src.name) && !/brow|lash|lens/i.test(src.name);
@@ -97,14 +176,16 @@ export class Actor {
   constructor(name, scale = 1) {
     const M = MODELS[name]; this.name = name; this.M = M; M.users++; M.used = performance.now() / 1000;
     this.root = new THREE.Group(); this.body = new THREE.Group(); this.root.add(this.body);
-    this.model = SkeletonUtils.clone(M.scene); this.model.scale.setScalar(scale); this.body.add(this.model);
+    const S = M.spare; M.spare = null; // a rig prepared ahead of time, if there is one
+    this.model = S ? S.root : cloneRig(M.scene); this.model.scale.setScalar(scale); this.body.add(this.model);
     this.scale = scale; this.height = M.size.y * scale; this.size = M.size.clone().multiplyScalar(scale);
-    this.u = { uFlashC: { value: new THREE.Color(1, 1, 1) }, uFlashA: { value: 0 }, uGlowC: { value: new THREE.Color(1, 0.2, 0.1) }, uGlowA: { value: 0 }, uFade: { value: 1 }, uGlowPulse: { value: 1 }, uHue: { value: 0 } };
+    this.u = S ? S.u : charUniforms();
     this.meshes = []; this.bones = {};
     const cache = new Map();
     this.model.traverse(o => {
       if (o.isBone || o.type === 'Object3D' || o.type === 'Group') { if (!this.bones[o.name]) this.bones[o.name] = o; }
-      if (o.isMesh) {
+      if (o.isMesh && S) this.meshes.push(o);
+      else if (o.isMesh) {
         if (!cache.has(o.material)) cache.set(o.material, charMaterial(o.material, this.u, M, name));
         o.material = cache.get(o.material); o.castShadow = true; o.receiveShadow = false; o.frustumCulled = false; this.meshes.push(o);
       }

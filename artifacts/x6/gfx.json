@@ -1,0 +1,837 @@
+{
+ "method": {
+  "script": "tools/x6g_bench.mjs",
+  "query": "?play=1&story=1&x4=1&fixedres=1&quality=medium",
+  "viewport": "1920x1080",
+  "frameCost": "async main-thread work since the previous frame + game.frame() + GPU completion, fixed 1/60 s step, fresh browser profile per run",
+  "low1": "average of the slowest 1% of frames",
+  "spike": "a frame costing more than max(2x median, median + 8 ms)",
+  "aggregate": "median across runs"
+ },
+ "before": {
+  "date": "2027-01-01T23:25:29.347Z",
+  "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M3 Ultra, Unspecified Version)",
+  "res": "1460x821",
+  "quality": "medium",
+  "cpuThrottle": 1,
+  "runs": 3,
+  "phases": {
+   "traversal": {
+    "name": "Cold traversal (Whisperwood to Mirefen, models streaming in)",
+    "secs": 24,
+    "frames": 1440,
+    "avgFps": 115.9,
+    "low1Fps": 41,
+    "low1Ms": 24.4,
+    "medianMs": 8.2,
+    "p99Ms": 19.1,
+    "worstMs": 34.7,
+    "spikes": 26,
+    "spikeExcessMs": 319,
+    "over33": 1,
+    "over50": 0,
+    "models": 22,
+    "programs": 5,
+    "spawned": 22
+   },
+   "battle": {
+    "name": "Battle start (first fight of the session, cold opponent models)",
+    "secs": 16,
+    "frames": 960,
+    "avgFps": 110.4,
+    "low1Fps": 33.7,
+    "low1Ms": 29.7,
+    "medianMs": 8.6,
+    "p99Ms": 20.9,
+    "worstMs": 46.3,
+    "spikes": 14,
+    "spikeExcessMs": 248.3,
+    "over33": 2,
+    "over50": 0,
+    "models": 6,
+    "programs": 5,
+    "spawned": 2,
+    "fights": 2
+   }
+  },
+  "each": [
+   {
+    "load": 8.7,
+    "phases": {
+     "traversal": {
+      "frames": 1440,
+      "avgFps": 118.9,
+      "low1Fps": 39.3,
+      "low1Ms": 25.5,
+      "medianMs": 7.9,
+      "p99Ms": 19.9,
+      "worstMs": 34.7,
+      "spikes": 26,
+      "spikeExcessMs": 366.7,
+      "over33": 2,
+      "over50": 0,
+      "models": 23,
+      "programs": 5,
+      "spawned": 22
+     },
+     "battle": {
+      "frames": 960,
+      "avgFps": 111.4,
+      "low1Fps": 33.7,
+      "low1Ms": 29.7,
+      "medianMs": 8.6,
+      "p99Ms": 20.3,
+      "worstMs": 43.9,
+      "spikes": 13,
+      "spikeExcessMs": 242.2,
+      "over33": 2,
+      "over50": 0,
+      "models": 6,
+      "programs": 5,
+      "spawned": 2,
+      "fights": 2
+     }
+    }
+   },
+   {
+    "load": 8.4,
+    "phases": {
+     "traversal": {
+      "frames": 1440,
+      "avgFps": 115.9,
+      "low1Fps": 43.4,
+      "low1Ms": 23,
+      "medianMs": 8.2,
+      "p99Ms": 18.9,
+      "worstMs": 33.6,
+      "spikes": 26,
+      "spikeExcessMs": 319,
+      "over33": 1,
+      "over50": 0,
+      "models": 21,
+      "programs": 4,
+      "spawned": 21
+     },
+     "battle": {
+      "frames": 960,
+      "avgFps": 110.4,
+      "low1Fps": 34.3,
+      "low1Ms": 29.1,
+      "medianMs": 8.6,
+      "p99Ms": 20.9,
+      "worstMs": 50.5,
+      "spikes": 14,
+      "spikeExcessMs": 248.3,
+      "over33": 2,
+      "over50": 1,
+      "models": 6,
+      "programs": 5,
+      "spawned": 2,
+      "fights": 2
+     }
+    }
+   },
+   {
+    "load": 7.5,
+    "phases": {
+     "traversal": {
+      "frames": 1440,
+      "avgFps": 113.6,
+      "low1Fps": 41,
+      "low1Ms": 24.4,
+      "medianMs": 8.3,
+      "p99Ms": 19.1,
+      "worstMs": 35.1,
+      "spikes": 23,
+      "spikeExcessMs": 308.8,
+      "over33": 1,
+      "over50": 0,
+      "models": 22,
+      "programs": 5,
+      "spawned": 22
+     },
+     "battle": {
+      "frames": 960,
+      "avgFps": 104.3,
+      "low1Fps": 32.8,
+      "low1Ms": 30.5,
+      "medianMs": 9,
+      "p99Ms": 22.1,
+      "worstMs": 46.3,
+      "spikes": 15,
+      "spikeExcessMs": 271.1,
+      "over33": 4,
+      "over50": 0,
+      "models": 6,
+      "programs": 5,
+      "spawned": 2,
+      "fights": 2
+     }
+    }
+   }
+  ]
+ },
+ "after": {
+  "date": "2027-01-01T23:43:07.726Z",
+  "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M3 Ultra, Unspecified Version)",
+  "res": "1460x821",
+  "quality": "medium",
+  "cpuThrottle": 1,
+  "runs": 3,
+  "phases": {
+   "traversal": {
+    "name": "Cold traversal (Whisperwood to Mirefen, models streaming in)",
+    "secs": 24,
+    "frames": 1440,
+    "avgFps": 129.1,
+    "low1Fps": 56.4,
+    "low1Ms": 17.7,
+    "medianMs": 7.3,
+    "p99Ms": 15.3,
+    "worstMs": 24,
+    "spikes": 14,
+    "spikeExcessMs": 145.9,
+    "over33": 0,
+    "over50": 0,
+    "models": 23,
+    "programs": 0,
+    "spawned": 20
+   },
+   "battle": {
+    "name": "Battle start (first fight of the session, cold opponent models)",
+    "secs": 16,
+    "frames": 960,
+    "avgFps": 120.7,
+    "low1Fps": 45.5,
+    "low1Ms": 22,
+    "medianMs": 7.9,
+    "p99Ms": 17,
+    "worstMs": 31.2,
+    "spikes": 12,
+    "spikeExcessMs": 141,
+    "over33": 0,
+    "over50": 0,
+    "models": 6,
+    "programs": 0,
+    "spawned": 2,
+    "fights": 2
+   }
+  },
+  "each": [
+   {
+    "load": 5.2,
+    "phases": {
+     "traversal": {
+      "frames": 1440,
+      "avgFps": 130.5,
+      "low1Fps": 56.4,
+      "low1Ms": 17.7,
+      "medianMs": 7.3,
+      "p99Ms": 15.3,
+      "worstMs": 24,
+      "spikes": 14,
+      "spikeExcessMs": 145.9,
+      "over33": 0,
+      "over50": 0,
+      "models": 23,
+      "programs": 0,
+      "spawned": 20
+     },
+     "battle": {
+      "frames": 960,
+      "avgFps": 116.2,
+      "low1Fps": 42.1,
+      "low1Ms": 23.7,
+      "medianMs": 8.3,
+      "p99Ms": 17.4,
+      "worstMs": 45.7,
+      "spikes": 14,
+      "spikeExcessMs": 188.7,
+      "over33": 1,
+      "over50": 0,
+      "models": 6,
+      "programs": 0,
+      "spawned": 2,
+      "fights": 2
+     }
+    }
+   },
+   {
+    "load": 4.2,
+    "phases": {
+     "traversal": {
+      "frames": 1440,
+      "avgFps": 128.6,
+      "low1Fps": 49.6,
+      "low1Ms": 20.2,
+      "medianMs": 7.3,
+      "p99Ms": 15.5,
+      "worstMs": 50.2,
+      "spikes": 15,
+      "spikeExcessMs": 188.5,
+      "over33": 1,
+      "over50": 1,
+      "models": 22,
+      "programs": 0,
+      "spawned": 20
+     },
+     "battle": {
+      "frames": 960,
+      "avgFps": 120.7,
+      "low1Fps": 45.5,
+      "low1Ms": 22,
+      "medianMs": 7.9,
+      "p99Ms": 16,
+      "worstMs": 31.2,
+      "spikes": 10,
+      "spikeExcessMs": 141,
+      "over33": 0,
+      "over50": 0,
+      "models": 6,
+      "programs": 0,
+      "spawned": 2,
+      "fights": 2
+     }
+    }
+   },
+   {
+    "load": 4,
+    "phases": {
+     "traversal": {
+      "frames": 1440,
+      "avgFps": 129.1,
+      "low1Fps": 60.9,
+      "low1Ms": 16.4,
+      "medianMs": 7.4,
+      "p99Ms": 14.5,
+      "worstMs": 21.5,
+      "spikes": 7,
+      "spikeExcessMs": 74,
+      "over33": 0,
+      "over50": 0,
+      "models": 23,
+      "programs": 0,
+      "spawned": 21
+     },
+     "battle": {
+      "frames": 960,
+      "avgFps": 127.3,
+      "low1Fps": 52.5,
+      "low1Ms": 19,
+      "medianMs": 7.5,
+      "p99Ms": 17,
+      "worstMs": 26.6,
+      "spikes": 12,
+      "spikeExcessMs": 132.6,
+      "over33": 0,
+      "over50": 0,
+      "models": 6,
+      "programs": 0,
+      "spawned": 3,
+      "fights": 2
+     }
+    }
+   }
+  ]
+ },
+ "delta": {
+  "traversal": {
+   "avgFps": [
+    115.9,
+    129.1
+   ],
+   "low1Fps": [
+    41,
+    56.4
+   ],
+   "low1Ms": [
+    24.4,
+    17.7
+   ],
+   "medianMs": [
+    8.2,
+    7.3
+   ],
+   "p99Ms": [
+    19.1,
+    15.3
+   ],
+   "worstMs": [
+    34.7,
+    24
+   ],
+   "spikes": [
+    26,
+    14
+   ],
+   "spikeExcessMs": [
+    319,
+    145.9
+   ],
+   "over33": [
+    1,
+    0
+   ],
+   "over50": [
+    0,
+    0
+   ]
+  },
+  "battle": {
+   "avgFps": [
+    110.4,
+    120.7
+   ],
+   "low1Fps": [
+    33.7,
+    45.5
+   ],
+   "low1Ms": [
+    29.7,
+    22
+   ],
+   "medianMs": [
+    8.6,
+    7.9
+   ],
+   "p99Ms": [
+    20.9,
+    17
+   ],
+   "worstMs": [
+    46.3,
+    31.2
+   ],
+   "spikes": [
+    14,
+    12
+   ],
+   "spikeExcessMs": [
+    248.3,
+    141
+   ],
+   "over33": [
+    2,
+    0
+   ],
+   "over50": [
+    0,
+    0
+   ]
+  }
+ },
+ "interleaved": {
+  "before": {
+   "date": "2027-01-01T23:47:03.145Z",
+   "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M3 Ultra, Unspecified Version)",
+   "res": "1460x821",
+   "quality": "medium",
+   "cpuThrottle": 1,
+   "runs": 3,
+   "phases": {
+    "traversal": {
+     "name": "Cold traversal (Whisperwood to Mirefen, models streaming in)",
+     "secs": 24,
+     "frames": 1440,
+     "avgFps": 126.4,
+     "low1Fps": 41.7,
+     "low1Ms": 24,
+     "medianMs": 7.4,
+     "p99Ms": 17.7,
+     "worstMs": 34.3,
+     "spikes": 25,
+     "spikeExcessMs": 335.2,
+     "over33": 1,
+     "over50": 0,
+     "models": 22,
+     "programs": 5,
+     "spawned": 22
+    },
+    "battle": {
+     "name": "Battle start (first fight of the session, cold opponent models)",
+     "secs": 16,
+     "frames": 960,
+     "avgFps": 119.7,
+     "low1Fps": 33.4,
+     "low1Ms": 29.9,
+     "medianMs": 7.9,
+     "p99Ms": 19.7,
+     "worstMs": 47.7,
+     "spikes": 15,
+     "spikeExcessMs": 268,
+     "over33": 4,
+     "over50": 0,
+     "models": 6,
+     "programs": 6,
+     "spawned": 2,
+     "fights": 2
+    }
+   },
+   "each": [
+    {
+     "load": 3.9,
+     "phases": {
+      "traversal": {
+       "frames": 1440,
+       "avgFps": 126.4,
+       "low1Fps": 41.1,
+       "low1Ms": 24.3,
+       "medianMs": 7.4,
+       "p99Ms": 18.2,
+       "worstMs": 34.3,
+       "spikes": 25,
+       "spikeExcessMs": 339.3,
+       "over33": 1,
+       "over50": 0,
+       "models": 22,
+       "programs": 5,
+       "spawned": 22
+      },
+      "battle": {
+       "frames": 960,
+       "avgFps": 122.6,
+       "low1Fps": 36.4,
+       "low1Ms": 27.4,
+       "medianMs": 7.7,
+       "p99Ms": 19.7,
+       "worstMs": 40.8,
+       "spikes": 15,
+       "spikeExcessMs": 244.7,
+       "over33": 3,
+       "over50": 0,
+       "models": 6,
+       "programs": 6,
+       "spawned": 2,
+       "fights": 2
+      }
+     }
+    },
+    {
+     "load": 3.2,
+     "phases": {
+      "traversal": {
+       "frames": 1440,
+       "avgFps": 126.9,
+       "low1Fps": 41.7,
+       "low1Ms": 24,
+       "medianMs": 7.4,
+       "p99Ms": 17,
+       "worstMs": 32.1,
+       "spikes": 23,
+       "spikeExcessMs": 309.8,
+       "over33": 0,
+       "over50": 0,
+       "models": 23,
+       "programs": 5,
+       "spawned": 22
+      },
+      "battle": {
+       "frames": 960,
+       "avgFps": 118.3,
+       "low1Fps": 33.4,
+       "low1Ms": 29.9,
+       "medianMs": 8,
+       "p99Ms": 18.7,
+       "worstMs": 47.7,
+       "spikes": 15,
+       "spikeExcessMs": 268,
+       "over33": 4,
+       "over50": 0,
+       "models": 6,
+       "programs": 6,
+       "spawned": 2,
+       "fights": 2
+      }
+     }
+    },
+    {
+     "load": 2.6,
+     "phases": {
+      "traversal": {
+       "frames": 1440,
+       "avgFps": 125.7,
+       "low1Fps": 42.4,
+       "low1Ms": 23.6,
+       "medianMs": 7.4,
+       "p99Ms": 17.7,
+       "worstMs": 36.6,
+       "spikes": 26,
+       "spikeExcessMs": 335.2,
+       "over33": 1,
+       "over50": 0,
+       "models": 22,
+       "programs": 5,
+       "spawned": 22
+      },
+      "battle": {
+       "frames": 960,
+       "avgFps": 119.7,
+       "low1Fps": 33,
+       "low1Ms": 30.3,
+       "medianMs": 7.9,
+       "p99Ms": 19.9,
+       "worstMs": 50.9,
+       "spikes": 15,
+       "spikeExcessMs": 270.1,
+       "over33": 4,
+       "over50": 1,
+       "models": 6,
+       "programs": 5,
+       "spawned": 2,
+       "fights": 2
+      }
+     }
+    }
+   ]
+  },
+  "after": {
+   "date": "2027-01-01T23:47:03.145Z",
+   "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M3 Ultra, Unspecified Version)",
+   "res": "1460x821",
+   "quality": "medium",
+   "cpuThrottle": 1,
+   "runs": 3,
+   "phases": {
+    "traversal": {
+     "name": "Cold traversal (Whisperwood to Mirefen, models streaming in)",
+     "secs": 24,
+     "frames": 1440,
+     "avgFps": 140.9,
+     "low1Fps": 54.1,
+     "low1Ms": 18.5,
+     "medianMs": 6.7,
+     "p99Ms": 14.5,
+     "worstMs": 33.3,
+     "spikes": 13,
+     "spikeExcessMs": 149.1,
+     "over33": 1,
+     "over50": 0,
+     "models": 22,
+     "programs": 0,
+     "spawned": 20
+    },
+    "battle": {
+     "name": "Battle start (first fight of the session, cold opponent models)",
+     "secs": 16,
+     "frames": 960,
+     "avgFps": 121.2,
+     "low1Fps": 47.7,
+     "low1Ms": 21,
+     "medianMs": 7.9,
+     "p99Ms": 15.3,
+     "worstMs": 40.3,
+     "spikes": 9,
+     "spikeExcessMs": 120,
+     "over33": 1,
+     "over50": 0,
+     "models": 6,
+     "programs": 0,
+     "spawned": 3,
+     "fights": 2
+    }
+   },
+   "each": [
+    {
+     "load": 3.3,
+     "phases": {
+      "traversal": {
+       "frames": 1440,
+       "avgFps": 142.4,
+       "low1Fps": 57.3,
+       "low1Ms": 17.5,
+       "medianMs": 6.6,
+       "p99Ms": 13.9,
+       "worstMs": 26.4,
+       "spikes": 13,
+       "spikeExcessMs": 144.3,
+       "over33": 0,
+       "over50": 0,
+       "models": 22,
+       "programs": 0,
+       "spawned": 20
+      },
+      "battle": {
+       "frames": 960,
+       "avgFps": 117.8,
+       "low1Fps": 50.7,
+       "low1Ms": 19.7,
+       "medianMs": 8.3,
+       "p99Ms": 15.3,
+       "worstMs": 28,
+       "spikes": 9,
+       "spikeExcessMs": 107.3,
+       "over33": 0,
+       "over50": 0,
+       "models": 6,
+       "programs": 0,
+       "spawned": 3,
+       "fights": 2
+      }
+     }
+    },
+    {
+     "load": 3,
+     "phases": {
+      "traversal": {
+       "frames": 1440,
+       "avgFps": 130.7,
+       "low1Fps": 51.9,
+       "low1Ms": 19.3,
+       "medianMs": 7.2,
+       "p99Ms": 15.8,
+       "worstMs": 33.3,
+       "spikes": 17,
+       "spikeExcessMs": 193.9,
+       "over33": 1,
+       "over50": 0,
+       "models": 24,
+       "programs": 0,
+       "spawned": 22
+      },
+      "battle": {
+       "frames": 960,
+       "avgFps": 121.2,
+       "low1Fps": 44.5,
+       "low1Ms": 22.5,
+       "medianMs": 7.9,
+       "p99Ms": 16.7,
+       "worstMs": 40.3,
+       "spikes": 11,
+       "spikeExcessMs": 154.2,
+       "over33": 1,
+       "over50": 0,
+       "models": -10,
+       "programs": 0,
+       "spawned": 3,
+       "fights": 2
+      }
+     }
+    },
+    {
+     "load": 3,
+     "phases": {
+      "traversal": {
+       "frames": 1440,
+       "avgFps": 140.9,
+       "low1Fps": 54.1,
+       "low1Ms": 18.5,
+       "medianMs": 6.7,
+       "p99Ms": 14.5,
+       "worstMs": 38.3,
+       "spikes": 12,
+       "spikeExcessMs": 149.1,
+       "over33": 1,
+       "over50": 0,
+       "models": 22,
+       "programs": 0,
+       "spawned": 20
+      },
+      "battle": {
+       "frames": 960,
+       "avgFps": 128.1,
+       "low1Fps": 47.7,
+       "low1Ms": 21,
+       "medianMs": 7.5,
+       "p99Ms": 14.8,
+       "worstMs": 43.5,
+       "spikes": 8,
+       "spikeExcessMs": 120,
+       "over33": 1,
+       "over50": 0,
+       "models": 6,
+       "programs": 0,
+       "spawned": 2,
+       "fights": 2
+      }
+     }
+    }
+   ]
+  },
+  "delta": {
+   "traversal": {
+    "avgFps": [
+     126.4,
+     140.9
+    ],
+    "low1Fps": [
+     41.7,
+     54.1
+    ],
+    "low1Ms": [
+     24,
+     18.5
+    ],
+    "medianMs": [
+     7.4,
+     6.7
+    ],
+    "p99Ms": [
+     17.7,
+     14.5
+    ],
+    "worstMs": [
+     34.3,
+     33.3
+    ],
+    "spikes": [
+     25,
+     13
+    ],
+    "spikeExcessMs": [
+     335.2,
+     149.1
+    ],
+    "over33": [
+     1,
+     1
+    ],
+    "over50": [
+     0,
+     0
+    ]
+   },
+   "battle": {
+    "avgFps": [
+     119.7,
+     121.2
+    ],
+    "low1Fps": [
+     33.4,
+     47.7
+    ],
+    "low1Ms": [
+     29.9,
+     21
+    ],
+    "medianMs": [
+     7.9,
+     7.9
+    ],
+    "p99Ms": [
+     19.7,
+     15.3
+    ],
+    "worstMs": [
+     47.7,
+     40.3
+    ],
+    "spikes": [
+     15,
+     9
+    ],
+    "spikeExcessMs": [
+     268,
+     120
+    ],
+    "over33": [
+     4,
+     1
+    ],
+    "over50": [
+     0,
+     0
+    ]
+   }
+  }
+ }
+}

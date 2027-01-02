@@ -37,7 +37,7 @@ INTERLUDES.forEach(Q => tag(Q, 'main')); POST.forEach(Q => tag(Q, 'post')); [...
 export const QUESTS4 = Object.fromEntries([...TALES, ...HUNTS].map(q => [q.id, q]));
 const STORY_LEGENDS = new Set([...POST.flatMap(c => c.steps.filter(t => t.k === 'boss4').map(t => t.id)), ...HUNTS.map(h => h.hunt)]);
 const TRIO = {}; for (let i = 0; i < 18; i += 3) { const [g, f, w] = STARTERS.slice(i, i + 3).map(s => s[0]); TRIO[g] = f; TRIO[f] = w; TRIO[w] = g; }
-Object.assign(TRIO, { eevee: 'riolu', riolu: 'rowlet', dratini: 'froakie' });
+Object.assign(TRIO, { eevee: 'riolu', riolu: 'rowlet', dratini: 'froakie', treecko: 'torchic', torchic: 'mudkip', mudkip: 'treecko', litten: 'popplio', popplio: 'treecko', togepi: 'riolu', trapinch: 'popplio', 'jangmo-o': 'togepi' });
 const finalForm = id => { while (EVOS[id]) id = EVOS[id][0].to; return id; };
 
 const fresh = () => ({ v: 1, inter: {}, ch: {}, allies: {}, end: null, post: { c: 0, s: 0 }, prog: {}, tales: {}, track: null, badges: {}, champ: 0, towns: {}, dens: {}, beaten: {}, seen: {} });
@@ -430,7 +430,7 @@ export class Saga {
   }
   bossMon(c) { const B = c.alpha; this.lastBoss = B; const m = makeMon(c.id, Math.min(c.mon.level, B.raid ? Math.max(20, Math.min(60, this.A.topLevel())) : 65)); return m; }
   onBoss(id, mon) {
-    const B = this.lastBoss, g = this.g, A = this.A, s = this.s; this.lastBoss = null; const had = !!g.dex[id]?.caught;
+    const B = this.lastBoss, g = this.g, A = this.A, s = this.s; this.lastBoss = null; if (B.coop) return g.coop.fights.bossPrize(B, mon); const had = !!g.dex[id]?.caught;
     s.beaten[id] = 1; A.event(B.raid ? 'raid' : 'boss4'); g.giveExp(A.expFor(B.lv) * (B.raid || B.hunt ? 6 : 9), null); g.healAll();
     if (B.raid) { s.dens[B.raid] = g.playTime; A.give({ cash: 3000 + B.lv * 100, items: { candy: 2, ultra: 5, ['st_' + pick(['fire', 'water', 'thunder', 'leaf', 'moon', 'sun', 'shiny'])]: 1 } }); this.dropBoss(B); for (const n of B.npcs || []) this.dropNpc(n); g.ui.toast(`${SPECIES[id].name} raid cleared!`, { kind: 'level', label: 'Raid Victory', icon: SPECIES[id].icon }); return had ? null : mon; }
     A.earn(3000 + B.lv * 80, true); const R = B.run; B.gone = true; const i = g.x.alphas.indexOf(B); if (i >= 0) g.x.alphas.splice(i, 1); R.boss = null;

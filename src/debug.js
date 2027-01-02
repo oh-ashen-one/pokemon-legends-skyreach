@@ -4,13 +4,13 @@ import { L, getHeight, ascentPath } from './terrain.js';
 import { groundY } from './creature.js';
 import { loadModel, loadModels, MODELS, Actor, unloadModel } from './models.js'; import * as WILD from './wild4.js'; import * as SAGA from './saga.js'; import * as STORY4 from './story4.js'; import * as WORLD4 from './world4.js'; import SITES4 from './sites4.json'; import MUSIC4 from './music4.json';
 import * as DATA from './data.js'; import * as TER from './terrain.js'; import * as X from './expansion.js'; import { MOUNTS } from './player.js';
-import * as DIFF from './difficulty.js'; import * as NUZ from './nuzlocke.js';
+import * as DIFF from './difficulty.js'; import * as W6 from './world6.js'; import * as COOP from './coop6.js'; import * as NET from './net6.js'; import * as SEA from './seasons6.js'; import * as J6 from './jumps6.js'; import * as NUZ from './nuzlocke.js';
 import * as ADV from './adventure.js'; import * as STORY from './story.js'; import * as GROW from './growth.js'; import * as CX from './combat.js'; import * as MECH from './bossmech.js'; import * as Q from './quality.js'; import * as IN from './input.js'; import * as UTIL from './util.js'; import { nearCollider, collide } from './foliage.js'; import SPOTS from './spots.json'; import NPCS from './npcs.json'; import MUSIC3 from './music3.json';
 
 // Test & inspection hooks (used by the automated playtests in tools/).
 export function installDebug(g) {
   const D = window.dbg = {
-    L, g, DIFF, NUZ, ADV, STORY, GROW, CX, MECH, Q, IN, UTIL, nearCollider, collide, SPOTS, NPCS, MUSIC3, ascent: ascentPath, load: loadModel, unload: unloadModel, WILD, SAGA, STORY4, WORLD4, SITES4, MUSIC4, loadAll: loadModels, MODELS, Actor, DATA, TER, X, MOUNTS,
+    L, g, COOP, NET, W6, SEA, J6, DIFF, NUZ, ADV, STORY, GROW, CX, MECH, Q, IN, UTIL, nearCollider, collide, SPOTS, NPCS, MUSIC3, ascent: ascentPath, load: loadModel, unload: unloadModel, WILD, SAGA, STORY4, WORLD4, SITES4, MUSIC4, loadAll: loadModels, MODELS, Actor, DATA, TER, X, MOUNTS,
     noWild() { g.x.clear(); g.x.enabled = false; for (const c of [...g.creatures]) if (c.wild2) g.removeCreature(c); },
     advance(sec, fps = 30, render = true) { g.manual = true; const n = Math.round(sec * fps); for (let i = 0; i < n; i++) g.step(1 / fps, 1 / fps); if (render) g.world.render(); },
     resume() { g.manual = false; g.last = performance.now(); },

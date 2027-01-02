@@ -98,7 +98,7 @@ export class Water {
     this.mat.uniforms.uRain.value = this.sky.w.rain;
     _fr.setFromProjectionMatrix(_pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
     let ld = 1e9; for (const t of this.tiles) { const d = Math.max(0, Math.hypot(camera.position.x - t.center.x, camera.position.z - t.center.z) - 60); if (d < ld && d < 450 && _fr.intersectsSphere(t)) ld = d; }
-    const near = ld < 450 && camera.position.y > 0.2; this.half = ld > 60;
+    const near = ld < 450 && camera.position.y > 0.2; this.half = ld > 60 || !!this.reduced;
     const on = this.reflect && near;
     if (on && this.half && (this.fc = (this.fc || 0) + 1) % 2 === 0 && this.mat.uniforms.uUseRefl.value && this.lastP && this.lastP.distanceToSquared(camera.position) < 1) return;
     (this.lastP ||= new THREE.Vector3()).copy(camera.position);

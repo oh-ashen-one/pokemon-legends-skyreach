@@ -16,6 +16,7 @@ export function buildGrass(quality = 1) {
   const up = grp.userData.update, sd = grp.userData.setDetail;
   grp.userData.update = (cam, fwd) => { up(cam, fwd); sc.userData.update(cam); };
   grp.userData.setDetail = D => { sd(D); sc.userData.setDetail(D); };
+  const tn = grp.userData.setTune; grp.userData.setTune = T => { tn(T); sc.userData.setTune(T); };
   grp.userData.scatter = sc;
   return grp;
 }
@@ -376,19 +377,29 @@ class Scatter {
   setDetail(D) {
     this.D = D;
     for (const s of this.sets) {
-      if (D && !s.L) this.buildLite(s);
+      if (D && !s.L) this.buildLite(s); else if (D && s.L.D !== D) this.tuneLite(s, D);
       if (s.L) for (const t of s.L.tiers) for (const m of t) { m.visible = false; m.count = 0; }
       if (D) for (const m of [...s.hi, ...s.lo]) { m.visible = false; m.count = 0; }
     }
     this.last.set(1e9, 0, 0);
   }
-  buildLite(s) {
-    const D = this.D, geos = s.lite ? s.lite() : s.parts.map(p => [p.geo, p.lodGeo, p.lodGeo]);
+  // Custom settings: same tiers, different distances.
+  setTune(T) {
+    this.T = T; this.last.set(1e9, 0, 0);
+    if (T) for (const s of this.sets) for (const it of s.items) if (it.h === undefined) { const e = it.m.elements; it.sc = Math.max(Math.hypot(e[0], e[1], e[2]), Math.hypot(e[4], e[5], e[6])); it.h = hash01(it.x, it.z); }
+  }
+  tuneLite(s, D) { const { dist, keep, thinFrom, thin } = this.liteParams(s, s.L.geos, D); Object.assign(s.L, { dist, keep, thinFrom, thin, D }); }
+  liteParams(s, geos, D) {
     let dist, keep = 1, thinFrom = 0, thin = 1, shadow = s.shadow;
     if (s.kind === 'tree') { dist = [D.treeNear, D.treeMid, D.treeFar]; thinFrom = D.treeThinFrom; thin = D.treeThin; }
     else if (s.kind === 'rock') dist = [D.rockNear, D.rockFar, D.rockFar];
     else if (s.kind === 'big') dist = geos[0][1] ? [Math.min(s.near * 0.5, 80), Math.min(s.far, 600), 0] : [s.near * 0.7, 0, 0];
     else { dist = [s.near * (s.kind === 'solid' ? 0.7 : D.smallNear), 0, 0]; if (s.kind !== 'solid') { keep = D.smallKeep; shadow = false; } }
+    return { dist, keep, thinFrom, thin, shadow };
+  }
+  buildLite(s) {
+    const D = this.D, geos = s.lite ? s.lite() : s.parts.map(p => [p.geo, p.lodGeo, p.lodGeo]);
+    const { dist, keep, thinFrom, thin, shadow } = this.liteParams(s, geos, D);
     const tiers = [0, 1, 2].map(t => s.parts.map((p, i) => {
       const geo = geos[i][t]; if (!geo || !dist[t]) return null;
       const im = new THREE.InstancedMesh(geo, p.mat, s.items.length); im.castShadow = shadow && t === 0; im.receiveShadow = true;
@@ -399,7 +410,7 @@ class Scatter {
     }).filter(Boolean));
     let rad = 1, cy = 0; for (const g of geos) if (g[0]) { if (!g[0].boundingSphere) g[0].computeBoundingSphere(); rad = Math.max(rad, g[0].boundingSphere.radius); cy = Math.max(cy, g[0].boundingSphere.center.y); }
     for (const it of s.items) { const e = it.m.elements; it.sc = Math.max(Math.hypot(e[0], e[1], e[2]), Math.hypot(e[4], e[5], e[6])); it.h = hash01(it.x, it.z); }
-    s.L = { tiers, dist, keep, thinFrom, thin, shadow, rad, cy };
+    s.L = { tiers, dist, keep, thinFrom, thin, shadow, rad, cy, geos, D };
   }
   updateLite(cam) {
     const C = this.cam; let cull = false;
@@ -436,15 +447,35 @@ class Scatter {
       this.last.copy(cam); this.updateLite(cam); return;
     }
     if (!force && cam.distanceToSquared(this.last) < 100) return; this.last.copy(cam);
+    const T = this.T;
     for (const s of this.sets) {
       let a = 0, b = 0;
+      if (T) {
+        const near = s.near * T.view, far = s.far * T.view, keep = s.kind === 'small' ? Math.min(1, T.foliage) : 1, thin = s.kind === 'tree' ? Math.min(1, 0.5 + T.foliage * 0.5) : 1;
+        for (const it of s.items) {
+          if (it.off) continue;
+          const d = Math.hypot(it.x - cam.x, it.z - cam.z, (it.y - cam.y) * 0.5);
+          if (keep < 1 && it.h > lerp(1, keep, smooth(12, 40, d))) continue;
+          if (thin < 1 && d > 300 && it.sc < 1.7 && it.h > lerp(1, thin, smooth(300, 500, d))) continue;
+          const arr = d < near ? s.hi : d < far && s.lo.length ? s.lo : null; if (!arr) continue;
+          const k = arr === s.hi ? a++ : b++;
+          for (const m of arr) { m.setMatrixAt(k, it.m); const c = m.instanceColor.array, o = k * 3; if (!m.material.alphaTest && !it.tintAll) c[o] = c[o + 1] = c[o + 2] = 1; else { c[o] = it.c[0]; c[o + 1] = it.c[1]; c[o + 2] = it.c[2]; } }
+        }
+        for (const [arr, n] of [[s.hi, a], [s.lo, b]]) for (const m of arr) { m.count = n; m.visible = n > 0; if (!n) continue;
+          m.instanceMatrix.clearUpdateRanges(); m.instanceMatrix.addUpdateRange(0, n * 16); m.instanceMatrix.needsUpdate = true;
+          m.instanceColor.clearUpdateRanges(); m.instanceColor.addUpdateRange(0, n * 3); m.instanceColor.needsUpdate = true; }
+        continue;
+      }
       for (const it of s.items) {
         if (it.off) continue;
         const d = Math.hypot(it.x - cam.x, it.z - cam.z, (it.y - cam.y) * 0.5);
         if (d < s.near) { for (const m of s.hi) { m.setMatrixAt(a, it.m); m.instanceColor.setXYZ(a, ...(m.userData.noTint || !m.material.alphaTest && !it.tintAll ? [1, 1, 1] : it.c)); } a++; }
         else if (d < s.far && s.lo.length) { for (const m of s.lo) { m.setMatrixAt(b, it.m); m.instanceColor.setXYZ(b, ...(!m.material.alphaTest && !it.tintAll ? [1, 1, 1] : it.c)); } b++; }
       }
-      for (const [arr, n] of [[s.hi, a], [s.lo, b]]) for (const m of arr) { m.count = n; m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; m.visible = n > 0; }
+      for (const [arr, n] of [[s.hi, a], [s.lo, b]]) for (const m of arr) { m.count = n; m.visible = n > 0; if (!n) continue;
+        // only the filled part of each buffer goes to the GPU
+        m.instanceMatrix.clearUpdateRanges(); m.instanceMatrix.addUpdateRange(0, n * 16); m.instanceMatrix.needsUpdate = true;
+        m.instanceColor.clearUpdateRanges(); m.instanceColor.addUpdateRange(0, n * 3); m.instanceColor.needsUpdate = true; }
     }
   }
 }
@@ -729,6 +760,7 @@ export function buildVegetation(tex) {
     sc.last.set(1e9, 0, 0);
   };
   group.userData.setDetail = (D, camera) => { sc.cam = camera; sc.setDetail(D); };
+  group.userData.setTune = T => sc.setTune(T);
   group.userData.treeCount = total; group.userData.rockM = rockM; group.userData.rockGeo = rockGeo;
   return group;
 }

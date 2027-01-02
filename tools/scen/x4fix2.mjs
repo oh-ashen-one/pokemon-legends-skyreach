@@ -23,7 +23,7 @@ export default async (ctx) => {
   check('failed images retry and fall back', await ev(() => { const ok = fl.naturalWidth > 0 && fl.src.includes('?r=1') && gone.src.includes('poke-ball') && !fl.style.visibility; fl.remove(); gone.remove(); return ok; }));
   await ev(() => { game.dex[dbg.DATA.DEX_ORDER[0]] = { seen: true, caught: true, count: 1 }; game.ui.updateMenu(game.menuState()); });
   check('new catches still refresh the grid', await ev(() => document.querySelector('.pk-dcell').classList.contains('caught')));
-  await ev(() => { game.ui.closeMenu(); game.openMenu('dex'); }); check('reopening rebuilds the grid', await page.locator('.pk-dcell').count() === 405); await ev(() => game.ui.closeMenu());
+  await ev(() => { game.ui.closeMenu(); game.openMenu('dex'); }); check('reopening rebuilds the grid', await page.locator('.pk-dcell').count() === 605); await ev(() => game.ui.closeMenu());
 
   check('a stray frame error is survived', await ev(async () => { const f = game.frame, ce = console.error; let k = 0; console.error = () => {}; game.frame = function (dt) { if (!k++) throw new Error('blip'); return f.call(this, dt); }; dbg.resume(); await new Promise(r => setTimeout(r, 400)); game.frame = f; console.error = ce; game.manual = true; return k > 3 && !game.lost; }));
   await ev(async () => { game.save(); game.prevAt = 1; game.save(); const ce = console.error; console.error = () => {}; game.frame = () => { throw new Error('boom'); }; dbg.resume(); await new Promise(r => setTimeout(r, 1500)); console.error = ce; });

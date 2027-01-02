@@ -1,6 +1,6 @@
 // Adventure interface: dialogue, shops, move learning, evolution captions, credits and extra HUD.
 import { SPECIES, MOVES, TYPE_COLORS } from './data.js';
-import { INPUT, keyName, glyph, padFor, fill } from './input.js';
+import { INPUT, keyName, glyph, padFor, fill, talkKey, BIND } from './input.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const cap = s => (s ? s[0].toUpperCase() + s.slice(1) : '');
@@ -37,7 +37,7 @@ export class UI3 {
     const onKey = e => {
       if (this.onAnyKey && !e.repeat && this.onAnyKey(e.code)) { e.preventDefault(); e.stopImmediatePropagation(); return; }
       if (!this.modal) return; if (this.modal.type && e.timeStamp > this.guard && this.modal.type(e)) { e.preventDefault(); e.stopImmediatePropagation(); return; } e.preventDefault(); e.stopImmediatePropagation();
-      if (e.timeStamp <= this.guard) return; const k = KEYMAP[e.code]; if (!k) return; if (e.repeat && (k === 'ok' || k === 'back')) return; this.nav(k);
+      if (e.timeStamp <= this.guard) return; let k = KEYMAP[e.code]; if (this.modal.kind === 'talk') { if (talkKey(e.code)) k = 'ok'; else if ((e.code === 'KeyE' && BIND.keys.KeyE) || (e.code === 'Enter' && BIND.keys.Enter)) k = null; } if (!k) return; if (e.repeat && (k === 'ok' || k === 'back')) return; this.nav(k);
     };
     addEventListener('keydown', onKey, true);
     // The menu listens first, so it hands keys over while a modal sits on top of it.
@@ -77,7 +77,7 @@ export class UI3 {
   show(m) { if (this.modal) this.close(true); this.modal = m; m.i = m.i || 0; this.guard = performance.now(); this.layer.className = 'pk-layer pk-modal m-' + m.kind; vis(this.layer, true); this.ui.el.classList.add('x3-open'); vis(this.chapter, false); this.onOpen?.(m); this.render(); }
   close(silent) { const m = this.modal; if (!m) return; this.closedAt = performance.now(); clearInterval(m.iv); this.modal = null; vis(this.layer, false); this.layer.innerHTML = ''; this.ui.el.classList.remove('x3-open'); this.onClose?.(m, silent); }
   paint() { this.layer.querySelectorAll('[data-i]').forEach(n => { const on = +n.dataset.i === this.modal.i; n.classList.toggle('focus', on); if (on && n.scrollIntoView && this.modal.kind !== 'talk') { const sc = n.closest('.sc'); if (sc) { const a = n.getBoundingClientRect(), b = sc.getBoundingClientRect(); if (a.top < b.top) sc.scrollTop -= b.top - a.top + 6; else if (a.bottom > b.bottom) sc.scrollTop += a.bottom - b.bottom + 6; } } }); this.modal.detail?.(); }
-  click(e) { const m = this.modal; if (!m) return; const t = e.target.closest('[data-tab]'); if (t) return m.tab?.(+t.dataset.tab); if (e.target.closest('[data-x]')) return this.nav('back'); const n = e.target.closest('[data-i]'); if (n) { m.i = +n.dataset.i; return this.nav('ok'); } if (m.kind === 'talk' && !m.choices) this.nav('ok'); }
+  click(e) { const m = this.modal; if (!m) return; const t = e.target.closest('[data-tab]'); if (t) return m.tab?.(+t.dataset.tab); if (e.target.closest('[data-x]')) return this.nav('back'); const n = e.target.closest('[data-i]'); if (n) { m.i = +n.dataset.i; return this.nav('ok'); } }
   nav(k) {
     const m = this.modal; if (!m) return;
     if (m.nav?.(k)) return;
@@ -94,15 +94,15 @@ export class UI3 {
     return new Promise(res => {
       const L = lines.map(l => typeof l === 'string' ? { text: l } : l); let idx = -1, val;
       const m = { kind: 'talk', block: false, res, lines: L };
-      m.render = () => { this.layer.innerHTML = `<div class="pk-choices"></div><div class="pk-talk"><div class="face"><img alt=""></div><div class="who"></div><div class="box"><span class="a"></span><span class="b"></span></div><i class="more">▼</i></div>`; };
+      m.render = () => { this.layer.innerHTML = `<div class="pk-choices"></div><div class="pk-talk"><div class="face"><img alt=""></div><div class="who"></div><div class="box"><span class="a"></span><span class="b"></span></div><i class="more"></i></div>`; };
       const next = () => {
         idx++; if (idx >= L.length) { this.close(); res(val); return; }
         const l = m.line = L[idx]; const name = l.who ?? who.name ?? '', face = l.face ?? who.face; l.onShow?.();
         const T = $(this.layer, '.pk-talk'); setT($(T, '.who'), name); vis($(T, '.who'), name); vis($(T, '.face'), face); if (face) $(T, '.face img').src = face; T.classList.toggle('noface', !face);
-        m.text = fill(l.text); m.shown = 0; m.choices = null; m.n = 0; m.i = 0; $(this.layer, '.pk-choices').innerHTML = ''; T.classList.remove('done');
+        m.text = fill(l.text); m.shown = 0; m.choices = null; $(T, '.more').hidden = false; m.n = 0; m.i = 0; $(this.layer, '.pk-choices').innerHTML = ''; T.classList.remove('done'); setH($(T, '.more'), INPUT.split ? K('Next', 'world') : '▼'); $(T, '.more').classList.toggle('k6', !!INPUT.split);
         const A = $(T, '.a'), B = $(T, '.b'); clearInterval(m.iv);
         m.finish = () => { clearInterval(m.iv); m.shown = m.text.length; A.textContent = m.text; B.textContent = ''; T.classList.add('done');
-          if (l.choices) { m.choices = l.choices; m.n = l.choices.length; m.i = 0; $(this.layer, '.pk-choices').innerHTML = l.choices.map((c, i) => `<button data-i="${i}">${c.icon ? `<img src="${c.icon}" alt="">` : ''}<span>${esc(c.t)}${c.sub ? `<small>${esc(c.sub)}</small>` : ''}</span></button>`).join(''); this.paint(); } };
+          if (l.choices) { m.choices = l.choices; if (INPUT.split) $(T, '.more').hidden = true; m.n = l.choices.length; m.i = 0; $(this.layer, '.pk-choices').innerHTML = l.choices.map((c, i) => `<button data-i="${i}">${c.icon ? `<img src="${c.icon}" alt="">` : ''}<span>${esc(c.t)}${c.sub ? `<small>${esc(c.sub)}</small>` : ''}</span></button>`).join(''); this.paint(); } };
         if (this.fast) return m.finish();
         const t0 = performance.now(); const step = () => { m.shown = Math.min(m.text.length, Math.ceil((performance.now() - t0) / 14)); A.textContent = m.text.slice(0, m.shown); B.textContent = m.text.slice(m.shown); if (m.shown >= m.text.length) m.finish(); };
         step(); if (m.shown < m.text.length) m.iv = setInterval(step, 16);

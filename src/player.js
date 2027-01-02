@@ -21,7 +21,7 @@ export const MOUNTS = {
 };
 const saddles = {};
 // Fit a saddle: find the top of the back above the spine in the riding pose.
-function fitSaddle(id, A, clip) {
+export function fitSaddle(id, A, clip) {
   if (saddles[id]) return saddles[id];
   A.play(clip, 0); A.mixer.update(0.2); A.root.updateMatrixWorld(true);
   const bone = A.bone('spine_01', 'spine_02', 'waist', 'Waist', 'EffCenter01', 'Spine1', 'spine') || A.bone('neck', 'head');

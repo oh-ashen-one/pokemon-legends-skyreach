@@ -6,6 +6,7 @@ import SPOTS from './spots.json';
 import NPCS from './npcs.json';
 import NPCS4 from './npcs4.json';
 import { Saga, JUMPS4, TUNE4 } from './saga.js';
+import { jump6, beforeJump6, afterJump6 } from './jumps6.js';
 Object.assign(NPCS, NPCS4);
 import { Actor, loadModel, modelReady, MODELS } from './models.js';
 import { Creature, groundY } from './creature.js';
@@ -223,7 +224,7 @@ export class Adventure {
       if (wx < BOUNDS.x0 || wx > BOUNDS.x1 || wz < BOUNDS.z0 || wz > BOUNDS.z1 || !this.locked(wx, wz)) continue; const o = (j * N + i) * 4; im.data[o] = 200; im.data[o + 1] = 20; im.data[o + 2] = 50; im.data[o + 3] = (i + j) % 8 < 2 ? 150 : 95; }
     x.putImageData(im, 0, 0); this.ovSig = sig; return c;
   }
-  isJump(name) { return !!JUMPS3[name] || !!JUMPS4[name] || name === 'eternatus'; }
+  isJump(name) { return !!JUMPS3[name] || !!JUMPS4[name] || !!jump6(name) || name === 'eternatus'; }
   leaveJump() { const g = this.g; g.clearWorld(); this.enable(false); g.setX4(false); g.resetState(); g.populate(); g.mode = 'play'; g.ui.setLetterbox(false); g.ui.showHud(true); }
   // Put the campaign at a given chapter and step, granting everything earned before it.
   setStage(ch, st = 0, done = false) {
@@ -236,7 +237,7 @@ export class Adventure {
     return s;
   }
   async jump(name) {
-    const g = this.g, X = g.x, J4 = !JUMPS3[name] && JUMPS4[name], J = J4 || JUMPS3[name];
+    const g = this.g, X = g.x, J4 = !JUMPS3[name] && (JUMPS4[name] || jump6(name)), J = J4 || JUMPS3[name];
     g.clearWorld(); g.resetState(); g.resetHud(); this.enable(true); g.setX4(!!J4 || g.params.get('x4') === '1'); g.timers = []; g.flags.fought = g.flags.noticed = g.flags.rode = g.flags.flew = 1; g.ui.showHud(true); g.ui.setLetterbox(false);
     const sky = g.world.sky; sky.time = J.t; sky.envT = -99; sky.setWeather('clear', true);
     let s;
@@ -251,6 +252,7 @@ export class Adventure {
     }
     g.party.forEach(m => g.dex[m.id] = { seen: true, caught: true, count: 1 }); g.lead = 0; g.bond = J.go === 'teamup' ? 1 : 0.5;
     if (J.boss === 'rayquaza' || J.done) await loadModel('rayquaza');
+    beforeJump6(g, J);
     g.populate();
     let x = L.camp.x + 2, z = L.camp.z - 8, yaw = 0; const face = (tx, tz) => yaw = Math.atan2(x - tx, z - tz);
     if (J.at) [x, z, yaw] = J.at;
@@ -269,6 +271,7 @@ export class Adventure {
     if (J.go === 'shop') g.after(0.8, () => this.talkTo(this.byId[J.near]));
     if (J.go === 'trainer') g.after(1, () => { if (!this.busy && !g.battle) this.alert(this.byId[J.near]); });
     if (J.go === 'teamup') { await loadModel('tyranitar'); const c = X.make('tyranitar', x, z - 12, { level: 42, shiny: false }); c.mon.maxHp = c.mon.hp *= 4; g.after(0.8, () => { g.startBattle(c); g.ui.toast(g.fmt('Press {K@battle} for a team-up attack!'), { kind: 'level', label: 'Team-Up' }); }); }
+    if (J.x6) await afterJump6(g, J);
     return J;
   }
   addNpc(n) { this.npcs.push(n); this.byId[n.id] = n; return n; }
@@ -277,13 +280,13 @@ export class Adventure {
   isOpen(r) { return !r || r === 'valley' || !!this.s.free || !!this.s.open[r] || this.s.done; }
   bossReady(id) { if (!this.on || !this.s || this.s.done) return true; const t = this.step; return !!t && t.k === 'boss' && t.id === id; }
   locked(x, z) {
-    const r = biomeAt(x, z, 0.5); if (r && !this.isOpen(r)) return r;
-    if (!this.isOpen('summit') && Math.hypot(x - L.summit.x, z - L.summit.z) < SUMMIT_SEAL) return 'summit';
+    const r = biomeAt(x, z, 0.5), v6 = this.visit6; if (r && !this.isOpen(r) && !v6?.[r]) return r;
+    if (!this.isOpen('summit') && !v6?.summit && Math.hypot(x - L.summit.x, z - L.summit.z) < SUMMIT_SEAL) return 'summit';
     return null;
   }
   sealedArena(x, z) {
     if (this.s.free || this.s.done) return null;
-    for (const id in ALPHAS) { const S = SITES[SPECIES[id].alpha]; if (Math.abs(x - S.x) < ARENA_SEAL && Math.abs(z - S.z) < ARENA_SEAL && Math.hypot(x - S.x, z - S.z) < ARENA_SEAL && !this.s.bosses[id] && !this.g.x.s.alphas[id] && !this.bossReady(id)) return id; }
+    for (const id in ALPHAS) { const S = SITES[SPECIES[id].alpha]; if (Math.abs(x - S.x) < ARENA_SEAL && Math.abs(z - S.z) < ARENA_SEAL && Math.hypot(x - S.x, z - S.z) < ARENA_SEAL && !this.s.bosses[id] && !this.g.x.s.alphas[id] && !this.bossReady(id) && !this.visit6?.[id]) return id; }
     return null;
   }
   blocks(x, z) {
@@ -305,12 +308,12 @@ export class Adventure {
         if (j > 0 && cells[(j - 1) * W + i] !== c) E.push([x, z, x + S, z, cells[(j - 1) * W + i]]); if (j < H - 1 && cells[(j + 1) * W + i] !== c) E.push([x, z + S, x + S, z + S, cells[(j + 1) * W + i]]); }
     }
     const pos = [], uv = [];
-    for (const r in this.edge) { if (this.isOpen(r)) continue; for (const [ax, az, bx, bz, o] of this.edge[r]) { if (o && !this.isOpen(o)) continue; const ya = Math.max(0, getHeight(ax, az)) - 6, yb = Math.max(0, getHeight(bx, bz)) - 6, h = 140, u0 = ax + az, u1 = bx + bz;
+    for (const r in this.edge) { if (this.isOpen(r) || this.visit6?.[r]) continue; for (const [ax, az, bx, bz, o] of this.edge[r]) { if (o && !this.isOpen(o)) continue; const ya = Math.max(0, getHeight(ax, az)) - 6, yb = Math.max(0, getHeight(bx, bz)) - 6, h = 140, u0 = ax + az, u1 = bx + bz;
       pos.push(ax, ya, az, bx, yb, bz, bx, yb + h, bz, ax, ya, az, bx, yb + h, bz, ax, ya + h, az); uv.push(u0, 0, u1, 0, u1, 1, u0, 0, u1, 1, u0, 1); } }
     const add = m => { m.frustumCulled = false; m.renderOrder = 11; this.g.world.fxScene.add(m); this.walls.push(m); };
     if (pos.length) { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); add(new THREE.Mesh(geo, wallMat(0xff2848))); }
     const dome = (x, y, z, r, h) => { const geo = new THREE.CylinderGeometry(r, r, h, 48, 1, true).translate(0, h / 2 - 4, 0); const u = geo.attributes.uv; for (let i = 0; i < u.count; i++) u.setX(i, u.getX(i) * r * 6.28); const m = new THREE.Mesh(geo, wallMat(0xff3050)); m.material.uniforms.uR.value = 500; m.position.set(x, y, z); add(m); };
-    if (!this.isOpen('summit')) dome(L.summit.x, L.summit.y - 20, L.summit.z, SUMMIT_SEAL, 180);
+    if (!this.isOpen('summit') && !this.visit6?.summit) dome(L.summit.x, L.summit.y - 20, L.summit.z, SUMMIT_SEAL, 180);
     for (const id in ALPHAS) { const S = SITES[SPECIES[id].alpha]; if (this.sealedArena(S.x, S.z)) dome(S.x, getHeight(S.x, S.z), S.z, ARENA_SEAL, 45); }
   }
 
@@ -690,6 +693,7 @@ export class Adventure {
     for (const n of this.npcs) { if (!n.actor || n.state !== 'idle' || (n.def.role === 'x4' && !this.saga.canTalk(n))) continue; const d = dist(P.pos, n.pos.x, n.pos.z) - (this.step?.who === n.id ? 0.8 : 0); if (d < bd && Math.abs(P.pos.y - n.pos.y) < 3) { bd = d; best = n; } }
     if (best?.def.role === 'x4') return { npc: best, label: this.saga.label(best), fn: () => this.talkTo(best) };
     if (best) return { npc: best, label: (best.def.role === 'trainer' && !this.s.beaten[best.id] ? 'Challenge ' : 'Talk to ') + best.name, fn: () => this.talkTo(best) };
+    if (g.coop?.on) { const j = g.coop.interact(); if (j) return j; }
     if (this.x4) { const it = this.saga.interact(); if (it) return it; }
     if (P.mount) return null;
     const A = this.rematchTarget(); if (A) return { label: A.final ? 'Challenge a guardian' : `Rematch ${SPECIES[A.id].name}`, fn: () => this.challenge(A) };

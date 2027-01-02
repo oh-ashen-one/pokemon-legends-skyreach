@@ -1,5 +1,6 @@
 // Towns, extra route trainers, raid dens and invasions for the expanded world.
 import SITES4 from './sites4.json';
+import EXTRA6 from './extra6.json';
 
 // style drives the buildings in props4.town().
 const town = (id, name, reg, lv, style, sub, shop, folk) => { const [x, z] = SITES4[id]; return { id, name, reg, lv, style, sub, shop, folk, x, z, r: 24, x4: true }; };
@@ -71,6 +72,7 @@ export const DENS = {
   snow: { site: 's_snow', ch: 6, pool: ['glastrier', 'chien-pao', 'articuno'] },
   volcano: { site: 's_volcano', ch: 7, pool: ['chi-yu', 'moltres', 'heatran'] },
 };
+for (const r in EXTRA6.dens) DENS[r]?.pool.unshift(...EXTRA6.dens[r]);
 export const RAID_ALLIES = [['Ranger Bryn', 'ranger', 'lucario'], ['Ace Nova', 'ace-f', 'gardevoir'], ['Tamer Goro', 'tamer', 'garchomp'], ['Veteran Lux', 'ace-m', 'metagross'], ['Lass Mimi', 'lass', 'sylveon'], ['Rocker Amp', 'rocker', 'toxtricity']];
 
 // Giants that can invade each region.

@@ -17,7 +17,7 @@ export class Doubles {
   }
   get mates() { return this.squad ? this.squad.map(s => s.c).filter(Boolean) : this.mate ? [this.mate] : []; }
   hud() { const f = c => `${c.mon.name} ${Math.ceil(c.mon.hp / c.mon.maxHp * 100)}%`;
-    if (this.squad) return `Raid ${Math.floor(Math.max(0, this.left) / 60)}:${String(Math.floor(Math.max(0, this.left) % 60)).padStart(2, '0')} · ` + this.squad.map(s => s.c ? f(s.c) : '…').join(' · ');
+    if (this.squad) return `Raid ${Math.floor(Math.max(0, this.left) / 60)}:${String(Math.floor(Math.max(0, this.left) % 60)).padStart(2, '0')}${this.squad.length ? ' · ' : ''}` + this.squad.map(s => s.c ? f(s.c) : '…').join(' · ');
     return `Double battle · ${this.mate ? this.D.name + '’s ' + f(this.mate) : this.D.name + ' is regrouping'}${this.foe ? ' vs ' + f(this.foe) : ''}`; }
   raidTick(dt) {
     const b = this.b, e = b.enemy, g = this.g; if (b.over) { for (const s of this.squad) s.c?.actor.update(dt); return; }

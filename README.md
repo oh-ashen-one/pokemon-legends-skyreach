@@ -11,19 +11,20 @@ A free, fan-made Pokémon adventure you play in your web browser. Follow a nine-
 - A nine-chapter story with a rival, a professor, a finale, and free roam afterward
 - The Order of the Falling Star, a cult with six commanders and seven hideouts to raid. Every guardian chapter has its own set piece: a chase, stealth, an escort, a defense, an avalanche escape, a timed rush, and a gauntlet
 - Six choices that change dialogue and allies and lead to one of three endings
-- 21 starters to choose from
+- Online co-op for up to four trainers, who explore together and join each other's battles, raids, invasions, and boss fights
+- 29 starters to choose from
 - Four difficulty levels and an optional Nuzlocke mode
 - A three-chapter postgame built around Lugia, Zamazenta, and Arceus, with double battles alongside Kai
-- Seven gym leaders and badges, a four-round championship league, eight multi-part side quests, and eight legendary hunts
+- Seven gym leaders and badges, a four-round championship league, eight multi-part side quests, and twelve legendary hunts
 - Legendary raids where four Pokémon fight together, random giant Pokémon invasions, and a rival whose team grows with yours
-- 405 Pokémon and 176 moves. Pokémon evolve by level, with stones, or at certain times of day, and learn new moves as they grow. Eevee can become all eight of its evolutions
+- 605 Pokémon and 176 moves. Pokémon evolve by level, with stones, or at certain times of day, and learn new moves as they grow. Eevee can become all eight of its evolutions
 - Villagers across fourteen settlements, 53 trainers on the trails, shops, and 10 more side quests
-- Sneaking up on wild Pokémon and throwing Poké Balls to catch them
+- Sneaking up on wild Pokémon and throwing Poké Balls to catch them. Wild Pokémon gather in small groups, and up to three can fight you at once
 - Real-time battles with perfect dodges, counterattacks, team-up attacks, and a fighting style for every type
 - Thirteen legendary story bosses with their own mechanics, plus roaming legendaries and shinies
 - 13 Pokémon you can ride on land, on water, or in the air
 - Six biomes around the starting valley, each with its own music: snow, volcano, swamp, canyon, coast, and a haunted graveyard
-- A day and night cycle, weather, and a Pokédex to fill. Wild Pokémon rotate with the time of day, the weather, and your story progress
+- A day and night cycle, weather, four seasons, and a Pokédex to fill. Wild Pokémon rotate with the time of day, the weather, the season, and your story progress
 
 | | |
 |---|---|
@@ -85,21 +86,46 @@ On Hard and Extremely Hard, trainers switch more cleverly and use potions, and b
 
 **Nuzlocke mode** works with any difficulty. Fainted Pokémon are gone for good, Revives are removed, and you can catch only the first Pokémon you meet in each of 38 named areas. The Journal keeps a memorial, and losing your whole team ends the run. Optional rules skip duplicates, allow bonus shiny catches, and let you nickname every Pokémon. Story objectives that require catching are replaced.
 
+## Wild battles and seasons
+
+- A wild Pokémon keeps the damage you dealt when you run away or lose, so you can come back and finish the fight.
+- In battle, a prompt always shows the throw key and your catch chance, or why the target can't be caught.
+- Nearby wild Pokémon may join a fight. Press F (R3 on a controller) to switch targets. Area and strike moves hit other members of the group. Each extra foe adds 20% experience, and winning pays bonus money and Poké Balls. Nobody joins during your first few battles, at most two attack early on, and three only once your team is around level 28.
+- Spring, summer, autumn, and winter each last half an in-game day, about 12 minutes. Every family favors one season and shows up far more often then. The current season appears in the HUD and the Pokédex, where you can also filter by season.
+
+## Co-op
+
+Choose **Co-op** on the title screen or in the pause menu to quick match, host a room, or join a friend with a six-character code. Up to four trainers share one world.
+
+- You see each other's trainers, names, mounts, and partners, and everyone shares the host's time of day, weather, and season.
+- Walk up to a friend's wild battle, raid, giant invasion, or boss fight and press E to join, or join from anywhere through the co-op menu. Everyone who helps earns their own rewards and their own catch. After a shared wild victory, each helper gets a dazed Pokémon to catch.
+- Each player keeps their own save, team, and story progress. Foes scale toward your own level, and you can visit friends in regions you haven't unlocked yet.
+- Press Y (hold View on a controller) for emotes, pings, and regrouping. You can also travel to a friend from the map.
+- If the host leaves, another player takes over. A dropped connection retries on its own.
+
+Online co-op uses patch.gg's multiplayer rooms. In a local build, co-op works between tabs of the same browser.
+
+## Graphics
+
+Open **Graphics** on the title screen or **Advanced Graphics** in Settings. Choose Low, Low+, Medium, Medium+, or High, or adjust render scale, dynamic resolution and its target frame rate, frame cap, shadows, anti-aliasing, foliage, view distance, water reflections, light rays, ambient occlusion, bloom, particles, and how many Pokémon and people are visible. Changing one option switches to Custom. Changes apply immediately and are saved on your device. An optional overlay shows frame rate and frame time.
+
 ## Controls
 
 | Action | Keyboard and mouse | Controller |
 |---|---|---|
 | Move / look | W A S D / mouse | Left stick / right stick |
-| Talk, interact, ride | E (left click also talks) | A |
+| Talk, interact, ride | E | A |
+| Advance dialogue | Enter or E | A |
 | Sprint / sneak / jump | Shift / C / Space | L3 / X / B |
-| Aim and throw a Poké Ball (missed balls come back) | Right mouse, then left mouse (or Z, X) | LT, then RT |
+| Throw a Poké Ball (missed balls come back) | X | RT |
+| Aim | Hold right mouse, or Z to toggle | Hold LT |
 | Send out your partner | Q | RB |
 | Change ball | G | LB (D-pad up in battle) |
 | Use a move | 1 2 3 4 | X Y B A |
 | Dodge with your Pokémon (at the last instant to counter) | Space | RB |
 | Roll away as the trainer | N | L3 |
 | Team-up attack | K | LB |
-| Lock on / switch Pokémon / potion (4s cooldown in battle) | F / R / H | R3 / D-pad right / D-pad left |
+| Lock on or switch target / switch Pokémon / potion (4s cooldown in battle) | F / R / H | R3 / D-pad right / D-pad left |
 | Run away | Q | D-pad down |
 | Fly / switch mount | V / B | Y / D-pad down |
 | Climb / descend / boost / land | Space / C / Shift / E | A / LT / RT / B |
@@ -107,15 +133,17 @@ On Hard and Extremely Hard, trainers switch more cleverly and use potions, and b
 | Pokédex / journal | P / J | Through the menu |
 | Skip ahead in time | T | D-pad up |
 | Stop an evolution | B | B |
+| Co-op emotes, pings, regroup | Y | Hold View |
 | Search or filter in menus | / | Y |
 
-To change keys or controller buttons, open the Controls tab in the menu and choose **Rebind keys**.
+Left click only captures the mouse and selects things in menus. To change keys or controller buttons, open the Controls tab in the menu and choose **Rebind keys**.
 
 <details>
 <summary>Jump straight to any part of the game</summary>
 
 Add `?jump=<name>` to the address, for example http://localhost:8765/?jump=evolve. You start there with a ready team, a stocked bag, and every mount and region unlocked. These sessions never touch your save.
 
+- Newest content: `pack`, `catch`, `seasons`, `spring`, `summer`, `autumn`, `winter`, `controls`, `rebind`, `coop`, `coop-host`, `coop-quick`, `graphics`, `roster6`, `dex6`, `raid6`, `ho-oh`, `kyurem`, `jirachi`, `marshadow`, `suicune`, `entei`, `raikou`, `latias`, `latios`, `victini`, or any species id from `src/roster6.json` (`blaziken`, `milotic`, ...). Add `&season=winter` to start in a chosen season
 - Expanded story: `starters`, `cult`, `choice`, `hideout`, `doubles`, `solon`, `fate`, `ending`, `ending-warden`, `ending-crown`
 - Set pieces: `chase`, `stealth`, `escort`, `defend`, `avalanche`, `vents`, `gauntlet`, `race`
 - Postgame: `saga`, `thundurus`, `lugia`, `heatran`, `zamazenta`, `cresselia`, `arceus`
@@ -149,7 +177,7 @@ The classic free-roam links still work and use the original combat:
 
 ## How it was made
 
-The game was built by Grok 5 in Grok Build. The first version took about an hour. An expansion followed the next morning, and the story campaign came that afternoon, followed by the expansion with difficulty levels, Nuzlocke mode, and 250 more Pokémon. The code, terrain, sky, water, trees, grass, effects, menus, and gameplay were written for this project. The Pokémon themselves come from the sources credited below. [BUILD_STORY.md](BUILD_STORY.md) tells the whole story.
+The game was built by Grok 5 in Grok Build. The first version took about an hour. An expansion followed the next morning, and the story campaign came that afternoon, followed by the expansion with difficulty levels, Nuzlocke mode, and 250 more Pokémon, and then co-op, seasons, and 200 more. The code, terrain, sky, water, trees, grass, effects, menus, and gameplay were written for this project. The Pokémon themselves come from the sources credited below. [BUILD_STORY.md](BUILD_STORY.md) tells the whole story.
 
 ## Credits
 
@@ -162,6 +190,7 @@ Pokémon and all related characters, models, animations, artwork, music, and sou
 ### 3D models
 
 - [Nostalgia64](https://www.nostalgia64.com/): Pokémon models, animations, and props from Pokémon Scarlet and Violet, Pokémon Legends: Z-A, and Pokémon: Let's Go, Pikachu! and Let's Go, Eevee!, including the 40 species added for the story campaign and 249 of the 250 added later
+- [rovenmelloul/Pokemon](https://github.com/rovenmelloul/Pokemon): 142 Pokémon Sword and Shield models and animations added with co-op, matched to species with the table in [Gonzalooo/Scarlet-and-Violet-Randomizer](https://github.com/Gonzalooo/Scarlet-and-Violet-Randomizer). Another 57 came from Nostalgia64, and Archaludon from [Pokemon-3D-api/assets](https://github.com/Pokemon-3D-api/assets)
 - ["Lugia (Official)"](https://sketchfab.com/3d-models/lugia-official-95fcd59551404286925dd9d05fd3b9d5) by [Mariokart07](https://sketchfab.com/Mariokart07), via [Pokemon-3D-api/assets](https://github.com/Pokemon-3D-api/assets), under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The model was simplified, compressed, and its animations were trimmed
 - [Nostalgia64](https://www.nostalgia64.com/): 32 more character models from the same games for the cult, gym leaders, and League (listed in `src/npcs4.json`). Some were recolored
 - [Nostalgia64](https://www.nostalgia64.com/): the 26 villager and trainer models and their animations from Pokémon: Let's Go, Pikachu! and Let's Go, Eevee! (listed in `src/npcs.json`). Dialogue portraits were rendered from those models
@@ -291,15 +320,18 @@ Q='&x4=1&diff=hard' CFG='{"post":true}' OUT=out node tools/x3_playthrough.mjs   
 node tools/x4_pieces.mjs        # a bot plays every set piece and new boss
 node tools/x4_side.mjs          # a bot plays the gyms, League, raids, and invasions
 node tools/x4_bench.mjs         # frame rate in the expanded world
+node tools/x6g_bench.mjs after  # 1% lows and frame spikes on Medium
+node tools/x6_coop.mjs          # two clients play co-op (COOP_URL=http://localhost:5173 to use `pch dev`)
 node tools/x3_quality.mjs       # compares the graphics presets
 node tools/x3_browsers.mjs      # checks Chromium, Firefox, and WebKit
 ```
 
 - Edit menu styles in `src/ui.src.css`. The build turns it into `src/ui.css`.
 - Tests need Google Chrome. Set `CHROME_PATH` if it's installed somewhere unusual.
-- Run one suite with `node tools/shoot.mjs tools/scen/x2play.mjs out`. The others are `play`, `flow`, `bossrun`, `x2ui`, `x2jump`, `x2roster`, `x2tour`, `demo`, `x3evo`, `x3world`, `x3combat`, `x3story`, `x3pad`, `x3jump`, `x4diff`, `x4nuz`, `x4fix`, `x4fix2`, `x4roster`, `x4story`, `x4post`, `x4world`, and `x4jump`.
+- Run one suite with `node tools/shoot.mjs tools/scen/x2play.mjs out`. The others are `play`, `flow`, `bossrun`, `x2ui`, `x2jump`, `x2roster`, `x2tour`, `demo`, `x3evo`, `x3world`, `x3combat`, `x3story`, `x3pad`, `x3jump`, `x4diff`, `x4nuz`, `x4fix`, `x4fix2`, `x4roster`, `x4story`, `x4post`, `x4world`, `x4jump`, `x6battle`, `x6input`, `x6roster`, and `x6gfx`.
+- Group fights and seasons live in `src/world6.js` and `src/seasons6.js`, co-op in `src/coop6.js`, `src/coop6fight.js`, and `src/net6.js`, and graphics settings in `src/gfx6.js`.
 - The expanded story lives in `src/story4.js` and `src/saga.js`, set pieces in `src/pieces4.js`, towns and raids in `src/world4.js`, and difficulty in `src/difficulty.js`.
 - The story lives in `src/story.js`. After moving characters or objectives, run `node tools/x3_spots.mjs` to recompute safe standing spots.
 - `?play=1` starts the classic free-roam sandbox used by the older tests. `?play=1&story=1` starts the earlier story directly, and `&x4=1` adds the expansion. `?x4=0` from the title plays without it. `?quality=low` forces a graphics preset.
-- The asset scripts in `tools/` (`build_*`, `fetch_*`, `meshy*`, `gen_roster.mjs`, `x3_evo_*`, `x3_npc_*`, `x4_*`, `x4n_*`, `x5_*`) are kept for reference. Most of them expect raw downloads in a `work/` folder that isn't included. The finished assets are in `assets/`.
+- The asset scripts in `tools/` (`build_*`, `fetch_*`, `meshy*`, `gen_roster.mjs`, `x3_evo_*`, `x3_npc_*`, `x4_*`, `x4n_*`, `x5_*`, `x6r_*`) are kept for reference. Most of them expect raw downloads in a `work/` folder that isn't included. The finished assets are in `assets/`.
 - `videos/` holds the scripts that recorded the showcase videos. They need ffmpeg. Run `sh videos/story/scripts/capture/build.sh` to render the latest one again.

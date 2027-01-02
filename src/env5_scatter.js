@@ -333,8 +333,13 @@ export function buildScatter({ nearCollider }) {
     if (!force && !pending && d < 5) return;
     last.copy(cam); fill(cam, force || d > 40 ? 1e9 : 4);
   };
+  grp.userData.setTune = T => {
+    scale = T ? clamp(T.view, 0.6, 1.2) : 1; keep = T ? Math.min(1, T.foliage) : 1;
+    for (const l of L5) l.mat.userData.u.uRange.value = l.range * scale;
+    last.set(1e9, 0, 0);
+  };
   grp.userData.setDetail = D => {
-    scale = D ? 0.65 : 1; keep = D ? 0.5 : 1;
+    scale = D ? D.scatterScale ?? 0.65 : 1; keep = D ? D.scatterKeep ?? 0.5 : 1;
     for (const l of L5) l.mat.userData.u.uRange.value = l.range * scale;
     last.set(1e9, 0, 0);
   };

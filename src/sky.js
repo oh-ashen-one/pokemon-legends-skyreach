@@ -150,6 +150,24 @@ export class Sky {
     }
     this.dome.material = D ? this.liteDome : this.fullDome;
   }
+  // Per-option overrides from the advanced graphics menu.
+  setShadow(S, off) {
+    const sh = this.sun.shadow; this.rangeK = S.range; sh.bias = S.bias; sh.normalBias = S.nbias; sh.radius = S.radius;
+    this.setShadowRange(this.rangeReq ?? this.shadowR);
+    // 'Off' keeps a tiny, never-updated map bound so no shader has to be rebuilt.
+    sh.intensity = off ? 0 : 1; sh.autoUpdate = !off; sh.needsUpdate = !!off; this.shadowOff = !!off;
+  }
+  // Live play refreshes the sky lighting a slice per frame into a spare target, then swaps it in.
+  envJob() {
+    const P = this.pmrem, G = P._cubeMapGenerator; if (!G || !P._ggxMaterial || !P._sourceTarget || typeof P._allocateTarget !== 'function') return null;
+    const r = this.renderer, dst = this.envBack ||= P._allocateTarget(), src = P._getSourceTarget(true), jobs = [];
+    jobs.push(() => { const fl = this.u.uFlash.value, ac = r.autoClear; this.u.uFlash.value = 0; r.autoClear = true; this.envScene.background = r.getClearColor(new THREE.Color());
+      (this.envCam ||= new THREE.CubeCamera(0.1, 100, src)).update(r, this.envScene); this.envScene.background = null; r.autoClear = ac; this.u.uFlash.value = fl; });
+    const own = G.render; G.render = (t, lod, m) => { const vals = Object.entries(m.uniforms).map(([k, u]) => [k, u.value]); jobs.push(() => { for (const [k, v] of vals) m.uniforms[k].value = v; own.call(G, t, lod, m); }); };
+    try { P._applyPMREM(dst); } finally { delete G.render; }
+    jobs.push(() => { this.envBack = this.envRT; this.envRT = dst; this.scene.environment = dst.texture; });
+    return jobs;
+  }
   setShadowRange(r) { this.rangeReq = r; r *= this.rangeK ?? 1; if (r === this.shadowR) return; this.shadowR = r; const sc = this.sun.shadow.camera; sc.left = sc.bottom = -r; sc.right = sc.top = r; sc.updateProjectionMatrix(); }
 
   update(dt, focus) {
@@ -226,8 +244,16 @@ export class Sky {
     this.sun.target.updateMatrixWorld(); this.sun.updateMatrixWorld();
 
     this.envT -= dt;
-    if (this.envT <= 0) {
+    if (this.envQ) { if (this.envT < -50 || !this.sliced) { this.envQ = null; this.envSig = null; } else { this.envQ.shift()(); if (!this.envQ.length) this.envQ = null; } }
+    if (this.envT <= 0 && this.sliced && this.envRT && this.envT > -50) {
       this.envT = this.envEvery ?? 4;
+      // Nothing to redo while the sky holds still.
+      const sig = [this.k.top.r, this.k.top.g, this.k.top.b, this.k.hor.r, this.k.hor.g, this.k.hor.b, this.sunDir.x, this.sunDir.y, U.uCloud.value, this.u.uStars.value, this.u.uAurora.value, this.u.uGlow.value.r, this.u.uCloudLit.value.g];
+      if (this.envSig && sig.every((v, i) => Math.abs(v - this.envSig[i]) < 0.002)) return;
+      this.envSig = sig; this.envQ = this.envJob(); if (this.envQ) return; this.envT = 0;
+    }
+    if (this.envT <= 0) {
+      this.envT = this.envEvery ?? 4; this.envSig = null;
       const old = this.envRT; const fl = this.u.uFlash.value; this.u.uFlash.value = 0;
       this.envRT = this.pmrem.fromScene(this.envScene, 0, 0.1, 100); this.u.uFlash.value = fl;
       this.scene.environment = this.envRT.texture; this.scene.environmentIntensity = 0.4;

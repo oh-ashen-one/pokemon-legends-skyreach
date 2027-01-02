@@ -26,12 +26,12 @@ export default async ({ ev, shot, adv, page }) => {
   check('weakening raises catch chance', weak > sneak, { sneak, weak });
   await adv(3, false); check('stays undetected while hidden', await ev('!dbg.last.aware'));
 
-  // aim with RMB and throw with LMB
+  // aim with RMB and throw with X
   await page.mouse.move(640, 360); await page.mouse.down({ button: 'right' }); await adv(0.5);
   a = await st(); check('aim locks target', a.target === 'charmander' && await ev('game.player.aiming && game.arc.visible'), a.target);
   await shot('p01_aim', 400);
   await ev('game.forceCatch = true');
-  await page.mouse.down({ button: 'left' }); await page.mouse.up({ button: 'left' }); await adv(0.5, false);
+  await page.keyboard.press('KeyX'); await adv(0.5, false);
   check('ball in flight', await ev('game.balls.length + game.captures.length') === 1);
   await page.mouse.up({ button: 'right' });
   const stages = new Set(); for (let i = 0; i < 80; i++) { await adv(0.1, false); const s = await ev('game.lastCapture && game.lastCapture.stage + game.lastCapture.n'); stages.add(s); if (s === 'wobble2' && !stages.has('shot')) { stages.add('shot'); await adv(0.1); await shot('p02_wobble'); } if (s === 'click3') break; }
@@ -43,7 +43,7 @@ export default async ({ ev, shot, adv, page }) => {
 
   // breakout leads to battle
   await ev(() => { dbg.tp(10, 150, 0); dbg.clearNear(60); const c = dbg.spawn('bulbasaur', 10, 10); c.timer = 99; game.forceCatch = false; });
-  await adv(0.3, false); await page.mouse.down({ button: 'right' }); await adv(0.3, false); await page.mouse.down(); await page.mouse.up(); await page.mouse.up({ button: 'right' });
+  await adv(0.3, false); await page.mouse.down({ button: 'right' }); await adv(0.3, false); await page.keyboard.press('KeyX'); await page.mouse.up({ button: 'right' });
   await adv(8, false); a = await st(); check('breakout starts battle', a.battle?.enemy === 'bulbasaur', a.battle);
   await ev('game.forceCatch = undefined');
 

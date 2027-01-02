@@ -52,7 +52,7 @@ function makeAtlas() {
 
 class Particles {
   constructor(scene, atlas, max, additive) {
-    this.max = max; this.n = 0; this.gain = additive ? 0.6 : 1;
+    this.max = max; this.n = 0; this.gain = additive ? 0.6 : 1; this.keep = 1; this.acc = 0;
     const g = new THREE.InstancedBufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute([-0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
     this.aPos = new Float32Array(max * 4); this.aCol = new Float32Array(max * 4); this.aVel = new Float32Array(max * 4); this.aMisc = new Float32Array(max * 4);
@@ -79,7 +79,9 @@ class Particles {
     this.p = Array.from({ length: max }, () => ({ x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, life: 0, max: 1, s0: 1, s1: 1, r0: 1, g0: 1, b0: 1, r1: 1, g1: 1, b1: 1, a: 1, drag: 0, grav: 0, rot: 0, vr: 0, spr: 0, stretch: 0, flat: 0, fin: 0.1, soft: 0.5 }));
   }
   emit(o) {
-    if (this.n >= this.max) return null; const p = this.p[this.n++];
+    if (this.n >= this.max) return null;
+    if (this.keep < 1) { this.acc += this.keep; if (this.acc < 1) return null; this.acc -= 1; }
+    const p = this.p[this.n++];
     p.x = o.x; p.y = o.y; p.z = o.z; p.vx = o.vx || 0; p.vy = o.vy || 0; p.vz = o.vz || 0; p.max = p.life = o.life || 1;
     p.s0 = o.s0 ?? 1; p.s1 = o.s1 ?? p.s0; const k = (o.k ?? 1) * (this.gain); const c0 = o.c0, c1 = o.c1 || o.c0;
     p.r0 = c0.r * k; p.g0 = c0.g * k; p.b0 = c0.b * k; const k1 = o.k1 !== undefined ? o.k1 * this.gain : k; p.r1 = c1.r * k1; p.g1 = c1.g * k1; p.b1 = c1.b * k1;
@@ -303,9 +305,11 @@ export class VFX {
     setPal(m.material, pk, k); const u = m.material.uniforms; u.uA.value = 1; if (u.uT) { u.uT.value = 0; u.uSeed.value = R() * 10; u.uP.value.set(1, 1.2, 0, 0); }
     m.position.set(0, 0, 0); m.quaternion.identity(); m.scale.set(1, 1, 1); m.visible = true; this.scene.add(m); return m;
   }
+  // Fraction of emitted particles to keep (1 = all).
+  setDensity(k) { this.add.keep = this.alpha.keep = this.density = k; }
   // Compile every effect shader up front so the first big attack doesn't hitch.
   warm(render) {
-    const L = 'beam:cone beam:tube crack:disc fire:0:cone fire:1:cone funnel:funnel helix:helix lane:lane orb:sphere pillar:wall ring:disc shell:sphere slash:arc solid:rock solid:spike stream:0:tube stream:1:tube tele:disc wave:wave'.split(' ');
+    const L = 'beam:cone beam:tube crack:disc fire:0:cone fire:1:cone funnel:funnel helix:helix lane:lane orb:sphere orb:0:sphere pillar:wall ring:disc shell:sphere slash:arc solid:rock solid:spike stream:0:tube stream:1:tube tele:disc wave:wave'.split(' ');
     const at = this.cam.getWorldDirection(new THREE.Vector3()).multiplyScalar(5).add(this.cam.position);
     const ms = L.map(s => { const i = s.lastIndexOf(':'); const m = this.mesh(s.slice(0, i), s.slice(i + 1), 'fire'); m.position.copy(at); m.scale.setScalar(0.01); return m; });
     this.lightning(at, at.clone().addScalar(0.1)); this.burst(at, 'fire', 2); this.smoke(at, 1); this.update(0.016); render(); ms.forEach(m => this.free(m)); this.clear();
@@ -345,7 +349,9 @@ export class VFX {
 
   // ---------- emitters ----------
   P(sys, pos, o) { o.x = pos.x + (o.ox || 0); o.y = pos.y + (o.oy || 0); o.z = pos.z + (o.oz || 0); return sys.emit(o); }
-  glow(pos, pk, size, life = 0.3, k = 3) { const p = pal(pk); this.P(this.add, pos, { c0: p[1], c1: p[0], k, s0: size, s1: size * 1.3, life, spr: SPR.glow, fin: 0.05 }); }
+  // Single, meaningful sprites ignore the density setting.
+  one(sys, pos, o) { const k = sys.keep; sys.keep = 1; const p = this.P(sys, pos, o); sys.keep = k; return p; }
+  glow(pos, pk, size, life = 0.3, k = 3) { const p = pal(pk); this.one(this.add, pos, { c0: p[1], c1: p[0], k, s0: size, s1: size * 1.3, life, spr: SPR.glow, fin: 0.05 }); }
   burst(pos, pk, n = 20, { speed = 10, size = 0.3, life = 0.5, spr = SPR.spark, grav = 0, drag = 2, k = 3, stretch = 0.05, up = 0, sys } = {}) {
     const p = pal(pk);
     for (let i = 0; i < n; i++) { rdir(_b).multiplyScalar(speed * rnd(0.3, 1)); _b.y += up; this.P(sys || this.add, pos, { vx: _b.x, vy: _b.y, vz: _b.z, c0: p[1], c1: p[0], k: k * 1.2, k1: k * 0.6, s0: size * rnd(0.6, 1.3), s1: size * 0.2, life: life * rnd(0.5, 1.2), spr, grav, drag, stretch, vr: stretch ? 0 : rnd(-8, 8) }); }
@@ -383,9 +389,9 @@ export class VFX {
   }
   impact(pos, pk, s = 1, ground) {
     const p = pal(pk);
-    this.P(this.add, pos, { c0: p[2], c1: p[1], k: 4, s0: 2.2 * s, s1: 3.6 * s, life: 0.16, spr: SPR.burst, fin: 0.01 });
+    this.one(this.add, pos, { c0: p[2], c1: p[1], k: 4, s0: 2.2 * s, s1: 3.6 * s, life: 0.16, spr: SPR.burst, fin: 0.01 });
     this.glow(pos, pk, 4 * s, 0.3, 2.5);
-    this.P(this.add, pos, { c0: p[2], c1: p[1], k: 2.5, s0: 0.5 * s, s1: 4.5 * s, life: 0.28, spr: SPR.ring, fin: 0.01 });
+    this.one(this.add, pos, { c0: p[2], c1: p[1], k: 2.5, s0: 0.5 * s, s1: 4.5 * s, life: 0.28, spr: SPR.ring, fin: 0.01 });
     this.burst(pos, pk, Math.floor(14 + 10 * s), { speed: 14 * s, size: 0.35 * s, life: 0.45, grav: 6 });
     this.light(pos, p[1], 25 * s, 0.3);
     if (ground) this.ringFx(ground, pk, 3.5 * s, 0.45);

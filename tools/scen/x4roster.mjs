@@ -11,7 +11,7 @@ export default async (ctx) => {
       if (!(LEARN[id]?.length >= 4) || LEARN[id].some(([, m]) => !MOVES[m])) why.push('learn');
       if (!(leg.has(id) || lay.some(l => l.alts.includes(id)))) why.push('spawn'); if (why.length) bad.push(id + ':' + why); }
     return { ids: X4_IDS, bad, total: DEX_ORDER.length, uniq: new Set(DEX_ORDER.map(i => SPECIES[i].dex)).size, evos: Object.values(EVOS4).flat().length, stones: STONES.every(s => GOODS['st_' + s]), per: Object.fromEntries(Object.keys(REGIONS).map(r => [r, lay.filter(l => l.reg === r).length])) }; });
-  check('250 new species join the Pokédex', D.ids.length === 250 && D.total === 405 && D.uniq === 405, [D.ids.length, D.total]);
+  check('250 new species join the Pokédex', D.ids.length === 250 && D.total === 605 && D.uniq === 605, [D.ids.length, D.total]);
   check('every new species has data, moves, a learnset and a spawn', !D.bad.length && D.stones, D.bad);
   check('every habitat has spawns', Object.values(D.per).every(n => n >= 8), D.per);
 
@@ -70,8 +70,8 @@ export default async (ctx) => {
   check(`all ${E.n} new evolutions trigger correctly`, !E.bad.length && E.n === D.evos, E.bad);
   check('moon and sun stones are sold', await ev(() => { game.adv.s.ch = 5; const k = game.adv.stock().map(s => s.k); return k.includes('st_moon') && k.includes('st_sun'); }));
   await ev(() => { for (const id of dbg.DATA.X4_IDS.slice(0, 60)) game.dex[id] = { seen: true, caught: true, count: 1 }; game.openMenu('dex'); game.ui._focus('d:' + dbg.DATA.DEX_ORDER.indexOf('bayleef')); });
-  check('Pokédex lists all 405', await page.locator('.pk-dcell').count() === 405); await shot('dex', 600);
+  check('Pokédex lists all 605', await page.locator('.pk-dcell').count() === 605); await shot('dex', 600);
   await ev(() => game.ui.closeMenu());
-  check('classic sessions keep the original roster', await ev(() => { game.setX4(false); const n = dbg.DATA.DEX_ORDER.length; game.setX4(true); return n === 155 && dbg.DATA.DEX_ORDER.length === 405; }));
+  check('classic sessions keep the original roster', await ev(() => { game.setX4(false); const n = dbg.DATA.DEX_ORDER.length; game.setX4(true); return n === 155 && dbg.DATA.DEX_ORDER.length === 605; }));
   done();
 };

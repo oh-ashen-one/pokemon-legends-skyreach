@@ -65,11 +65,16 @@ export class Props {
     this.world = world; const scene = this.group = new THREE.Group(); world.scene.add(scene);
     const loader = new GLTFLoader(); this.src = {};
     await Promise.all(PROPS.map(async n => { const g = await loader.loadAsync(`assets/props/${n}.glb`); g.scene.traverse(o => { if (o.isMesh) { if (/shadow/i.test(o.material.name)) { o.visible = false; return; } o.castShadow = o.receiveShadow = true; o.material.roughness = Math.max(0.6, o.material.roughness); o.material.vertexColors = false; o.geometry.deleteAttribute('color'); if (/lamp/i.test(o.material.name) || /lamp/.test(o.name)) { o.material.emissive = new THREE.Color(1, 0.7, 0.35); o.material.emissiveMap = o.material.map; this.lamps.push(o.material); } } }); this.src[n] = g.scene; }));
-    this.anim = []; this.glows = [];
+    this.anim = []; this.glows = []; this.rails = []; this.barrels = [];
     const wood = this.wood = new THREE.MeshStandardMaterial({ map: woodTex(), roughness: 0.85 });
     const stone = this.stone = new THREE.MeshStandardMaterial({ map: stoneTex(), roughness: 0.9 });
     const r = rng(21);
-    const put = (n, x, z, ry = 0, s = 1, col = 0, dy = 0) => { const o = this.src[n].clone(); o.position.set(x, getHeight(x, z) + dy, z); o.rotation.y = ry; o.scale.setScalar(s); scene.add(o); if (col) addCollider(x, z, col); return o; };
+    const put = (n, x, z, ry = 0, s = 1, col = 0, dy = 0) => { const o = this.src[n].clone(); o.position.set(x, getHeight(x, z) + dy, z); o.rotation.y = ry; o.scale.setScalar(s); scene.add(o); if (n === 'paldea-barrel') {
+      const top = new THREE.Box3().setFromObject(o).max.y;
+      this.barrels.push({ x, z, r: col, top });
+      addCollider(x, z, col, top);
+    } else if (col) addCollider(x, z, col);
+    return o; };
     const merged = (geos, mat, x = 0, y = 0, z = 0, ry = 0) => { const m = new THREE.Mesh(mergeGeometries(geos.map(g => g.index ? g.toNonIndexed() : g)), mat); m.position.set(x, y, z); m.rotation.y = ry; m.castShadow = m.receiveShadow = true; scene.add(m); return m; };
     const glowMat = (c, k = 3) => { const m = new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k) }); m.userData.base = new THREE.Color(c); m.userData.k = k; this.glows.push(m); return m; };
     const lampGlow = glowMat(0xffb050, 4);
@@ -120,7 +125,9 @@ export class Props {
     }
     // fence near camp
     for (let i = 0; i < 14; i++) { if (i === 6 || i === 7) continue; const x0 = C.x - 24 + i * 3.5 + 4, z0 = C.z - 16 - Math.abs(i - 6.5) * -0.8; const x1 = x0 + 3.5, z1 = C.z - 16 + Math.abs(i + 1 - 6.5) * 0.8; if (Math.abs(x0 - C.x - 4) < 6) continue;
-      const y0 = getHeight(x0, z0), y1 = getHeight(x1, z1); posts.push(box(0.18, 1.3, 0.18, x0, y0 + 0.5, z0)); const ang = -Math.atan2(z1 - z0, x1 - x0); for (const h of [0.5, 0.95]) posts.push(box(3.6, 0.1, 0.06, (x0 + x1) / 2, (y0 + y1) / 2 + h, (z0 + z1) / 2, ang, 0, Math.atan2(y1 - y0, 3.5))); }
+      const y0 = getHeight(x0, z0), y1 = getHeight(x1, z1);
+      this.rails.push({x0,z0,x1,z1,y0:y0+1,y1:y1+1,arch:0});
+      posts.push(box(0.18, 1.3, 0.18, x0, y0 + 0.5, z0)); const ang = -Math.atan2(z1 - z0, x1 - x0); for (const h of [0.5, 0.95]) posts.push(box(3.6, 0.1, 0.06, (x0 + x1) / 2, (y0 + y1) / 2 + h, (z0 + z1) / 2, ang, 0, Math.atan2(y1 - y0, 3.5))); }
 
     // ---- Dock ----
     { let x = L.dock.x, z = L.dock.z; const dir = V(L.lake.x - x, 0, L.lake.z - z).normalize(); while (getHeight(x, z) > 0.8 && x < L.lake.x) { x += dir.x; z += dir.z; }
@@ -215,8 +222,40 @@ export class Props {
     for (let i = 10; i < ascentPath.length - 6; i += 12) { const [ax, az] = ascentPath[i], [bx, bz] = ascentPath[i + 1]; const d = V(bx - ax, 0, bz - az).normalize(); const s = (i / 12) % 2 < 1 ? 1 : -1; put('kitakami-shrine-lantern', ax - d.z * 6.5 * s, az + d.x * 6.5 * s, 0, 1, 0.6, -0.2); }
     this.bossAmt = 0;
     this.lm = new Landmarks(world, this); await this.lm.build();
+    for (const d of this.lm.decks) if (d.arch) {
+      const dx = d.bx - d.ax, dz = d.bz - d.az;
+      for (const side of [-1,1]) {
+        const k = side * d.w / Math.hypot(dx,dz);
+        this.rails.push({x0:d.ax+dz*k, z0:d.az-dx*k, x1:d.bx+dz*k, z1:d.bz-dx*k,
+          y0:d.y0+1.18, y1:d.y1+1.18, arch:d.arch});
+      }
+    }
   }
   lamps = [];
+  blocksRail(p, x, z, radius) {
+    for (const r of this.rails) {
+      const dx = r.x1-r.x0, dz = r.z1-r.z0, len2 = dx*dx + dz*dz;
+      const t = clamp(((x-r.x0)*dx + (z-r.z0)*dz)/len2);
+      const dist2 = (x-r.x0-t*dx)**2 + (z-r.z0-t*dz)**2;
+      const before = (p.x-r.x0)*dz - (p.z-r.z0)*dx, after = (x-r.x0)*dz - (z-r.z0)*dx;
+      const cross = before * after < 0;
+      if (!cross && dist2 >= (radius+0.09)**2) continue;
+      const old = clamp(((p.x-r.x0)*dx + (p.z-r.z0)*dz)/len2);
+      if (cross) {
+        const f = before / (before-after);
+        const along = ((p.x+(x-p.x)*f-r.x0)*dx + (p.z+(z-p.z)*f-r.z0)*dz)/len2;
+        if ((along < 0 || along > 1) && dist2 >= (radius+0.09)**2) continue;
+      } else if (dist2 >= (p.x-r.x0-old*dx)**2 + (p.z-r.z0-old*dz)**2) continue;
+      if (p.y < lerp(r.y0,r.y1,t) + r.arch*Math.sin(Math.PI*t)) return true;
+    }
+    return false;
+  }
+  barrelFloor(p, ground) {
+    for (const c of this.barrels) {
+      if (p.y >= c.top-0.01 && (p.x-c.x)**2 + (p.z-c.z)**2 <= c.r**2) return Math.max(ground,c.top);
+    }
+    return ground;
+  }
   groundAt(x, z) { // walkable height including dock & arena
     let h = getHeight(x, z); const d = this.dock;
     if (Math.abs(x - L.summit.x) < ARENA_R + 1 && Math.hypot(x - L.summit.x, z - L.summit.z) < ARENA_R + 1) h = Math.max(h, L.summit.y + 0.06);

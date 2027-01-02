@@ -451,12 +451,12 @@ class Scatter {
 
 export const colliders = [];
 const colGrid = new Map();
-export function addCollider(x, z, r) { const c = { x, z, r }; colliders.push(c); const k = `${Math.floor(x / 16)},${Math.floor(z / 16)}`; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const kk = `${Math.floor(x / 16) + i},${Math.floor(z / 16) + j}`; if (!colGrid.has(kk)) colGrid.set(kk, []); colGrid.get(kk).push(c); } }
+export function addCollider(x, z, r, top = Infinity) { const c = { x, z, r, top }; colliders.push(c); const k = `${Math.floor(x / 16)},${Math.floor(z / 16)}`; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const kk = `${Math.floor(x / 16) + i},${Math.floor(z / 16) + j}`; if (!colGrid.has(kk)) colGrid.set(kk, []); colGrid.get(kk).push(c); } }
 export function removeCollider(c) { const i = colliders.indexOf(c); if (i >= 0) colliders.splice(i, 1); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const l = colGrid.get(`${Math.floor(c.x / 16) + a},${Math.floor(c.z / 16) + b}`); const j = l ? l.indexOf(c) : -1; if (j >= 0) l.splice(j, 1); } }
 export function nearCollider(x, z, r) { const l = colGrid.get(`${Math.floor(x / 16)},${Math.floor(z / 16)}`); return !!l && l.some(c => Math.hypot(c.x - x, c.z - z) < c.r + r); }
 export function collide(p, rad) {
   const list = colGrid.get(`${Math.floor(p.x / 16)},${Math.floor(p.z / 16)}`); if (!list) return;
-  for (const c of list) { const dx = p.x - c.x, dz = p.z - c.z, d = Math.hypot(dx, dz), m = c.r + rad; if (d < m && d > 1e-4) { p.x = c.x + (dx / d) * m; p.z = c.z + (dz / d) * m; } }
+  for (const c of list) { if (p.y >= c.top-0.01) continue; const dx = p.x - c.x, dz = p.z - c.z, d = Math.hypot(dx, dz), m = c.r + rad; if (d < m && d > 1e-4) { p.x = c.x + (dx / d) * m; p.z = c.z + (dz / d) * m; } }
 }
 
 function rockGeo(seed, detail, stretch = 1) {

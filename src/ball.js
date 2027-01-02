@@ -13,7 +13,7 @@ const tops = {};
 function topMat(kind) {
   if (tops[kind]) return tops[kind];
   const c = document.createElement('canvas'); c.width = 256; c.height = 128; const g = c.getContext('2d');
-  g.fillStyle = { poke: '#e3262b', great: '#2a62d8', ultra: '#26262c', dusk: '#2f8a4a', net: '#2ab0b0', quick: '#3a7ae0', master: '#8a3fc7' }[kind] || '#e3262b'; g.fillRect(0, 0, 256, 128);
+  g.fillStyle = { premier: '#f9f9f9', fast: '#ff9942', timer: '#45b6ad', poke: '#e3262b', great: '#2a62d8', ultra: '#26262c', dusk: '#2f8a4a', net: '#2ab0b0', quick: '#3a7ae0', master: '#8a3fc7' }[kind] || '#e3262b'; g.fillRect(0, 0, 256, 128);
   if (kind === 'dusk') { g.fillStyle = '#1c1c22'; g.beginPath(); g.arc(64, 128, 60, 0, 7); g.fill(); g.fillStyle = '#f08a20'; g.beginPath(); g.arc(64, 128, 36, 0, 7); g.fill(); }
   if (kind === 'net') { g.strokeStyle = '#12303a'; g.lineWidth = 5; for (let i = -128; i < 256; i += 32) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i + 128, 128); g.moveTo(i + 128, 0); g.lineTo(i, 128); g.stroke(); } }
   if (kind === 'quick') { g.fillStyle = '#f5d020'; for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(i * 64 + 32, 10); g.lineTo(i * 64 + 52, 128); g.lineTo(i * 64 + 12, 128); g.fill(); } }

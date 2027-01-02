@@ -90,6 +90,10 @@
     // ------------------------------------------------------------ team management
     score(m) { const s = SPECIES[m.id]; let f = m.id; while (EVOS[f]) f = EVOS[f][0].to; const bst = SPECIES[f].stats.reduce((a, b) => a + b, 0); return m.level * 3 + bst / 25 + (m.starter ? 25 : 0) + (s.rarity === 'l' ? (this.cfg.legends || g.nuz ? 30 : -200) : 0) + ((this.cfg.likes || []).includes(m.types[0]) ? 20 : 0) + (m.id === 'magikarp' ? -40 : 0); },
     manage() {
+      if (g.training?.mode === 'veteran') {
+        const reserve = g.party.filter((m, i) => i !== g.lead && m.hp > 0).sort((a,b) => a.level - b.level)[0];
+        if (reserve) g.training.holder = reserve.uid;
+      }
       // keep the strongest, most varied six
       for (let k = 0; k < 6; k++) {
         const val = (m, team) => this.score(m) - team.filter(o => o !== m && o.types[0] === m.types[0]).length * 15;

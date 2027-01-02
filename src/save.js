@@ -12,7 +12,9 @@ export function fixMon(m) {
   o.hp = Math.max(0, Math.min(o.maxHp, fin(o.hp, o.maxHp))); o.exp = Math.max(0, fin(o.exp, 0));
   if (!Array.isArray(o.types) || !o.types.length) o.types = f.types;
   o.moves = (Array.isArray(o.moves) ? o.moves : []).filter(k => MOVES[k]).slice(0, 4);
-  for (const k of f.moves) if (o.moves.length < 4 && !o.moves.includes(k)) o.moves.push(k);
+  if (!o.moves.length) o.moves = f.moves;
+  if (!m.ivs) o.ivs = Array(6).fill(20);
+  if (!m.nature) o.nature = 'hardy';
   if (o.known) o.known = Array.isArray(o.known) ? o.known.filter(k => MOVES[k]) : [];
   if (typeof o.name !== 'string' || !o.name) o.name = f.name; if (!o.uid) o.uid = f.uid;
   return o;

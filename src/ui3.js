@@ -1,4 +1,5 @@
 // Adventure interface: dialogue, shops, move learning, evolution captions, credits and extra HUD.
+import { describeMove } from './move-notes.js';
 import { SPECIES, MOVES, TYPE_COLORS } from './data.js';
 import { INPUT, keyName, glyph, padFor, fill } from './input.js';
 
@@ -125,7 +126,7 @@ export class UI3 {
       this.show(m);
     });
   }
-  moveRow(id, tag = '') { const mv = MOVES[id]; return { color: TYPE_COLORS[mv.type], html: `${this.H.tdot(mv.type)}<span class="tx"><b>${esc(mv.name)}</b><small>${cap(mv.type)} · ${KIND[mv.kind] || ''}${this.H.mvNote(mv) ? ' · ' + this.H.mvNote(mv) : ''}</small></span>${tag ? `<u>${esc(tag)}</u>` : ''}<span class="st"><small>Power</small><b>${mv.power || '—'}</b></span><span class="st"><small>Cooldown</small><b>${mv.cd.toFixed(1)}s</b></span>` }; }
+  moveRow(id, tag = '') { const mv = MOVES[id]; return { color: TYPE_COLORS[mv.type], html: `${this.H.tdot(mv.type)}<span class="tx" title="${esc(describeMove(mv))}"><b>${esc(mv.name)}</b><small>${this.H.moveBadge(mv)} ${cap(mv.type)} · ${KIND[mv.kind] || ''}${this.H.mvNote(mv) ? ' · ' + this.H.mvNote(mv) : ''}</small></span>${tag ? `<u>${esc(tag)}</u>` : ''}<span class="st"><small>Power</small><b>${mv.power || '—'}</b></span><span class="st"><small>Cooldown</small><b>${mv.cd.toFixed(1)}s</b></span>` }; }
   // Ask which move to forget. Resolves with a slot index, or -1 to skip.
   async learn(mon, id) {
     const r = await this.list({ kind: 'learn', title: `${mon.name} wants to learn ${MOVES[id].name}!`, sub: 'Choose a move to forget, or skip. You can relearn moves any time from the Party menu.', cancel: false,
@@ -133,12 +134,13 @@ export class UI3 {
       items: [...mon.moves.map((k, i) => ({ ...this.moveRow(k, 'Forget'), v: i })), { t: `Don’t learn ${MOVES[id].name}`, v: -1 }] });
     return r ?? -1;
   }
-  async relearn(mon, pool, apply) {
+  async relearn(mon, pool, apply, machines = []) {
     for (;;) {
       const opts = pool.filter(k => !mon.moves.includes(k));
-      if (!opts.length) { await this.list({ title: `${mon.name}’s moves`, sub: 'No other moves to remember yet. Level up to learn more.', items: [{ t: 'Back', v: 0 }] }); return; }
-      const id = await this.list({ kind: 'learn', title: `Relearn a move · ${mon.name}`, sub: 'Pick a move to remember.', items: opts.map(k => ({ ...this.moveRow(k), v: k })) });
+      if (!opts.length) { await this.list({ title: `${mon.name}’s moves`, sub: 'No moves available yet. Level up or finish a chapter to unlock TMs.', items: [{ t: 'Back', v: 0 }] }); return; }
+      const id = await this.list({ kind: 'learn', title: `Relearn a move · ${mon.name}`, sub: 'Choose a known move or a compatible TM earned through chapters.', items: opts.map(k => ({ ...this.moveRow(k, machines.includes(k) ? 'TM' : ''), v: k })) });
       if (id == null) return;
+      if (mon.moves.length < 4) { apply(mon.moves.length,id); continue; }
       const i = await this.list({ kind: 'learn', title: `Replace which move with ${MOVES[id].name}?`, head: `<div class="newmv"><label>New move</label><div class="row" style="--tc:${TYPE_COLORS[MOVES[id].type]}">${this.moveRow(id).html}</div></div>`, items: mon.moves.map((k, j) => ({ ...this.moveRow(k, 'Replace'), v: j })) });
       if (i != null) apply(i, id);
     }

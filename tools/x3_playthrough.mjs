@@ -16,7 +16,12 @@ async function play(name) {
   return withBrowser(async ({ page, url, errors }) => {
     await page.goto(url + '/?play=1&story=1&quality=low' + (process.env.Q || '')); await waitReady(page, errors, 'window.ready && game.mode === "play"', 180000);
     await page.addScriptTag({ content: src });
-    await page.evaluate(async ([cfg, tune, xk, dt]) => { Object.assign(dbg.ADV.TUNE, tune); for (const k in dt) Object.assign(dbg.DIFF.DIFFS[k], dt[k]); if (xk) dbg.DATA.RULES.xk = xk; if (game.x4on) { game.x.w4.sweep = () => {}; game.adv.saga.noEvents = !cfg.events; await dbg.loadAll(dbg.DATA.ALL_IDS.filter(i => !dbg.DATA.SPECIES[i].gen4)); } else await dbg.loadAll(dbg.DATA.DEX_ORDER); await dbg.loadAll(Object.keys(dbg.NPCS).map(n => '../npc/' + n)); bot.init(cfg); }, [{ ...BOTS[name], ...JSON.parse(process.env.CFG || '{}'), ...(JSON.parse(process.env.PER || '{}')[name] || {}) }, JSON.parse(process.env.TUNE || '{}'), +(process.env.XK || 0), JSON.parse(process.env.DT || '{}')]);
+    if (process.env.TRAINING) {
+      const mode = process.env.TRAINING === 'all' ? { ember:'classic', tide:'casual', leaf:'veteran' }[name] : process.env.TRAINING;
+      await page.evaluate(mode => { game.training.mode = mode; }, mode);
+      console.log(name, mode);
+    }
+        await page.evaluate(async ([cfg, tune, xk, dt]) => { Object.assign(dbg.ADV.TUNE, tune); for (const k in dt) Object.assign(dbg.DIFF.DIFFS[k], dt[k]); if (xk) dbg.DATA.RULES.xk = xk; if (game.x4on) { game.x.w4.sweep = () => {}; game.adv.saga.noEvents = !cfg.events; await dbg.loadAll(dbg.DATA.ALL_IDS.filter(i => !dbg.DATA.SPECIES[i].gen4)); } else await dbg.loadAll(dbg.DATA.DEX_ORDER); await dbg.loadAll(Object.keys(dbg.NPCS).map(n => '../npc/' + n)); bot.init(cfg); }, [{ ...BOTS[name], ...JSON.parse(process.env.CFG || '{}'), ...(JSON.parse(process.env.PER || '{}')[name] || {}) }, JSON.parse(process.env.TUNE || '{}'), +(process.env.XK || 0), JSON.parse(process.env.DT || '{}')]);
     let s, last = '', same = 0; const t0 = Date.now();
     for (;;) {
       s = await page.evaluate(() => bot.run(300));

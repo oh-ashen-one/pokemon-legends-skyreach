@@ -2,7 +2,12 @@ import './ui.css';
 import { DIFFS, DIFF_IDS } from './difficulty.js';
 import { keyName, BIND } from './input.js';
 import { INPUT, glyph, padFor, padName, label as keyLabel } from './input.js';
-import { EVOS, evoLine, evoText, STONES, SPECIES, DEX_ORDER, MOVES, TYPE_COLORS, BALLS, GOODS, STATUS, RARITY, REGIONS, BEHAVIORS, effectiveness, expToNext } from './data.js';
+import { chapterPace, profiles } from './training.js';
+import { describeMove, defenseChart, multiplier } from './move-notes.js';
+import { typeFactor } from './data.js';
+import natures from './natures.json';
+import { moveBadge } from './move-category.js';
+import { LEARN, EVOS, evoLine, evoText, STONES, SPECIES, DEX_ORDER, MOVES, TYPE_COLORS, BALLS, GOODS, STATUS, RARITY, REGIONS, BEHAVIORS, effectiveness, expToNext } from './data.js';
 
 /* ------------------------------------------------------------------ helpers */
 
@@ -37,7 +42,7 @@ const hueCss = (m, full) => m?.shiny && (!full || species(m).base) ? `hue-rotate
 const hueAttr = (m, full) => { const h = hueCss(m, full); return h ? ` style="filter:${h}"` : ''; };
 const rar = s => { const r = RARITY[s.rarity]; return r ? `<span class="pk-rar" style="--rc:${r.color}">${r.name}</span>` : ''; };
 const stTag = k => STATUS[k] ? `<span class="pk-st" style="--sc:${STATUS[k].color}">${STATUS[k].tag}</span>` : '';
-const mvNote = mv => mv.st ? `May ${{ burn: 'burn', poison: 'poison', para: 'paralyze', freeze: 'freeze' }[mv.st[0]]}` : mv.drain ? 'Drains HP' : mv.crit >= 1 ? 'Always crits' : mv.crit ? 'High crit' : '';
+const mvNote = mv => mv.id === 'thunderWave' ? 'Paralyzes' : mv.id === 'teleport' ? 'Evade' : mv.id === 'babyDollEyes' ? 'Lowers Attack' : mv.st ? `${Math.round(100 * mv.st[1])}% ${{ burn: 'burn', poison: 'poison', para: 'paralyze', freeze: 'freeze' }[mv.st[0]]}` : mv.drain ? 'Drains HP' : mv.crit >= 1 ? 'Always crits' : mv.crit ? 'High crit' : '';
 const nameOf = m => m?.name || species(m).name || '???';
 const typesOf = m => m?.types || species(m).types || [];
 const moveOf = m => (typeof m === 'string' ? MOVES[m] : m && (m.name ? m : MOVES[m.id])) || null;
@@ -138,7 +143,7 @@ const tdot = t => `<span class="pk-tdot${LIGHT_TYPES.has(t) ? ' lt' : ''}" style
 let svgUid = 0;
 function ballSVG(kind = 'poke', c = '') {
   const id = 'pkb' + (++svgUid);
-  const top = { poke: '#ee3b32', great: '#2f6fe0', ultra: '#33343c', master: '#8a3fc7', dusk: '#2f8a4a', net: '#2ab0b0', quick: '#3a7ae0' }[kind] || '#ee3b32';
+  const top = { premier: '#f9f9f9', fast: '#ff9942', timer: '#45b6ad', poke: '#ee3b32', great: '#2f6fe0', ultra: '#33343c', master: '#8a3fc7', dusk: '#2f8a4a', net: '#2ab0b0', quick: '#3a7ae0' }[kind] || '#ee3b32';
   const deco = {
     great: '<path d="M9 13 19 22M55 13 45 22" stroke="#ee3b32" stroke-width="8" stroke-linecap="round"/>',
     ultra: '<path d="M17 4c-3 10-1 20 6 28M47 4c3 10 1 20-6 28" stroke="#f7c62b" stroke-width="8" fill="none"/>',
@@ -476,7 +481,7 @@ export class UI {
     f.bar.set(fr, fresh);
     txt(f.n, hpInt(m.hp)); txt(f.max, ' / ' + hpInt(m.maxHp));
     cls(f.el, 'alpha', alpha); cls(f.el, 'low', fr <= 0.2);
-    if (f.exp) { const e = clamp(num(m.exp) / expToNext(num(m.level, 1))); cssv(f.exp, 'transform', `scaleX(${e.toFixed(3)})`); }
+    if (f.exp) { const cost = expToNext(m), e = cost ? clamp(num(m.exp) / cost) : 1; cssv(f.exp, 'transform', `scaleX(${e.toFixed(3)})`); }
   }
 
   _hit(el) { const n = performance.now(); if (n - (el._hitAt || 0) > 350) { el._hitAt = n; replay(el, 'hit'); } }
@@ -532,12 +537,17 @@ export class UI {
       if (b && !b.disabled && +b.dataset.t !== this._ti) { this._ti = +b.dataset.t; this._sfx('uiMove'); this._titleFocus(); }
     });
   }
-  showTitle({ hasSave } = {}) {
+  showTitle({ slots }) {
     this._hideLoading();
-    this._hasSave = !!hasSave;
-    this._titems = [{ id: 'new', label: 'New Game' }, { id: 'continue', label: 'Continue', off: !hasSave }, { id: 'controls', label: 'Controls' }];
-    this.tmenu.innerHTML = this._titems.map((t, i) => `<button class="pk-tbtn" data-t="${i}" ${t.off ? 'disabled' : ''} style="--i:${i}"><span class="cur">${ic('ball')}</span><span class="lb">${t.label}</span></button>`).join('');
-    this._ti = hasSave ? 1 : 0;
+    const hints = { casual: 'Party EXP from the start', classic: 'Earn EXP Share after Chapter 1', veteran: 'Assign EXP Share to one partner' };
+    this._titems = slots.map(({ mode, active, level, invalid, recovered }) => ({
+      id: level ? 'continue' : 'new', mode, off: invalid, label: profiles[mode].label, hint: level && active && mode !== active && profiles[active] ? 'Playing on ' + profiles[active].label : hints[mode],
+      action: invalid ? 'Check save' : level ? (recovered ? 'Recover' : 'Continue') + ' · Lv. ' + level : 'New game'
+    }));
+    this._titems.push({ id: 'controls', label: 'Controls' }, { id: 'files', label: 'Save files' });
+    this.tmenu.innerHTML = this._titems.map((t, i) => '<button class="pk-tbtn' + (t.mode ? ' campaign' : '') + '" data-t="' + i + '" ' + (t.off ? 'disabled' : '') + ' style="--i:' + i + '"><span class="cur">' + ic('ball') + '</span><span class="lb">' + t.label + (t.hint ? '<small>' + t.hint + '</small>' : '') + '</span>' + (t.action ? '<span class="slot-state">' + t.action + '</span>' : '') + '</button>').join('');
+    this._ti = slots.findIndex(s => s.last && !s.invalid);
+    if (this._ti < 0) this._ti = this._titems.findIndex(t => !t.off);
     this._titleFocus();
     this._setStage('press');
     this._guard = performance.now();
@@ -552,10 +562,11 @@ export class UI {
   _titleSelect() {
     const t = this._titems[this._ti];
     if (!t || t.off) return this._sfx('uiBack');
+    if (t.id === 'files') return this._call('onFiles');
     if (t.id === 'controls') return this._titleHelp(true);
     this._sfx('uiSelect');
     this._setStage('done');
-    this._call('onStart', t.id);
+    this._call('onStart', t.id, t.mode);
   }
   _titleKey(k, e) {
     const ok = k === 'ok';
@@ -715,10 +726,10 @@ export class UI {
         cssv(M.el, '--tc', tcol(m.type));
         txt(M.name, m.name);
         cls(M.el, 'long', m.name.length > 12);
-        M.type.innerHTML = tdot(m.type);
+        M.type.innerHTML = tdot(m.type) + moveBadge(m);
         const e = et.length && m.power > 0 ? effectiveness(m.type, et) : 1;
         const [c, l] = e === 0 ? ['none', 'No effect'] : e > 1 ? ['super', 'Super effective'] : e < 1 ? ['weak', 'Not very effective'] : ['', cap(m.type)];
-        attr(M.el, 'data-e', c); txt(M.eff, l);
+        attr(M.el, 'data-e', c); txt(M.eff, !m.power ? 'Status' : e === 1 || e === 0 ? l : multiplier(typeFactor(e)) + ' damage');
       });
     }
     for (let i = 0; i < 4; i++) {
@@ -1011,6 +1022,7 @@ export class UI {
 
   /* ---------------------------------------------------------- input */
   _onKey(e) {
+    if (e.target?.closest?.('.pk-files')) return;
     if (this.keyHook?.(e)) return;
     const active = this._end || this._open || (this._tstage && this._tstage !== 'done');
     const tg = e.target?.tagName;
@@ -1376,6 +1388,10 @@ export class UI {
     if (g === 'act') {
       const m = this._selMon(); if (!m) return;
       const si = this._psel.i;
+      if (v === 'share') {
+        this._call('onShare', this._ms.training.holder === m.uid ? null : m.uid);
+        this._sfx('uiSelect'); return;
+      }
       if (v === 'lead') {
         if (si === this._lead()) return this._deny(`${nameOf(m)} is already in the lead.`);
         if (m.hp <= 0) return this._deny(`${nameOf(m)} has fainted and can't lead.`);
@@ -1546,34 +1562,53 @@ export class UI {
       <div class="right">${box.length ? this._monDetail() : '<div class="pk-panel pk-detail none"><div class="pk-empty">Your Box is empty.</div></div>'}</div></div>`;
   }
 
+  _trainingPanel(m, training) {
+    if (!m.ivs || !m.evs) return '';
+    const stats = [m.maxHp,m.atk,m.def,m.spa,m.spdef,m.spd];
+    const labels = ['HP','Atk','Def','Sp. Atk','Sp. Def','Speed'];
+    const nature = Object.hasOwn(natures, m.nature) ? m.nature : 'hardy';
+    const {up, down} = natures[nature];
+    const traits = up ? 'Raises ' + up + ' by 10% and lowers ' + down + ' by 10%' : 'Neutral stats';
+    const total = m.evs.reduce((a,b) => a+b, 0);
+    const status = training?.mode === 'veteran' ? (training.holder === m.uid ? 'Holding EXP Share' : 'Single EXP Share')
+      : training?.mode === 'classic' && !training.unlocked ? 'EXP Share after Ch. 1' : 'Party EXP on';
+    const row = (heading, vals) => '<span>' + heading + '</span>' + vals.map(v => '<b>' + v + '</b>').join('');
+    return '<div class="pk-training"><div class="summary"><strong>' + status + '</strong><span title="' + traits + '">' + cap(nature) + '</span><span title="Friendship grows on level-up and falls on fainting">♥ ' + (Number(m.friendship) || 0) + '</span><span>EVs ' + total + ' / 510</span></div>' +
+      '<div class="numbers" title="Stats include nature, IVs and EVs. IVs are fixed potential. EVs come from battles and captures.">' +
+      row('',labels) + row('Battle',stats) + row('IV',m.ivs) + row('EV',m.evs) + '</div></div>';
+  }
   _monDetail() {
     const m = this._selMon();
     if (!m) return `<div class="pk-panel pk-detail none"><div class="pk-empty">No Pokémon in your party.</div></div>`;
     const s = species(m), ts = typesOf(m), f = hpFrac(m), { box, i } = this._psel;
-    const need = expToNext(num(m.level, 1)), ex = clamp(num(m.exp), 0, need);
+    const need = expToNext(m), ex = clamp(num(m.exp), 0, need);
     const force = !!this._ms.forceSwitch, lock = force || this._mode;
     const pots = this._potions();
     const A = (id, icon, label, off) => `<button class="pk-btn${off ? ' off' : ''}" ${lock ? 'disabled' : `data-nav="act:${id}"`}>${icon}<span>${label}</span></button>`;
     const inv = this._ms.x?.inv || {}; const extra = ['hyper', 'revive', 'candy', ...STONES.map(k => 'st_' + k), 'sitrus', 'oran'].filter(k => inv[k] > 0 && (k === 'candy' || GOODS[k].use(m)));
     const G = this._ms.grow, evoTo = G && !box ? G.evo[i] : null; const evos = EVOS[m.id] || [];
-    const grow = G && !box ? (evoTo ? A('evolve', ic('up'), `Evolve into ${esc(SPECIES[evoTo].name)}`, m.hp <= 0).replace('pk-btn', 'pk-btn evo') : '') + A('relearn', ic('auto'), 'Relearn Moves') : '';
+    const grow = G && !box ? (evoTo ? A('evolve', ic('up'), `Evolve into ${esc(SPECIES[evoTo].name)}`, m.hp <= 0).replace('pk-btn', 'pk-btn evo') : '') + A('relearn', ic('auto'), 'Relearn Moves · TMs') : '';
     const evoHint = G && evos.length && !evoTo ? `<div class="pk-evohint">${ic('up')} Evolves ${evos.length > 2 ? 'with stones, or at ' + evoText(evos.find(e => e.lv)) : evos.map(e => (e.stone ? 'with a ' : 'at ') + evoText(e)).join(' or ')}</div>` : '';
+    const training = this._ms.training;
+    const pace = chapterPace(training?.mode, m.level, this._ms.chapterLevel);
+    const paceNote = need && pace < 1 ? ' · ' + Math.round(pace * 100) + '%' : '';
+    const holder = training?.holder === m.uid;
+    const share = !force && !box && training?.mode === 'veteran' ? A('share', ic('star'), holder ? 'Remove EXP Share' : 'Give EXP Share', this._ms.battling) : '';
     const acts = force ? `<button class="pk-btn primary${m.hp > 0 ? '' : ' off'}" data-nav="go" data-skip="1" data-nohover="1">${ic('ball')}<span>Go, ${esc(nameOf(m))}!</span></button>` : box ? (this._party().length < 6 ? A('withdraw', ic('plus'), 'Add to Party') : '') + A('toParty', ic('swap'), 'Swap into Party', !this._party().length) + A('cry', ic('sound'), 'Play Cry')
       : (evoTo ? grow : '') + A('lead', ic('star'), i === this._lead() ? 'In the Lead' : 'Make Lead', i === this._lead() || m.hp <= 0) + A('swap', ic('swap'), 'Swap', this._party().length < 2)
-        + A('heal', itemArt('potion'), `Potion <em>×${pots}</em>`, pots <= 0 || m.hp >= m.maxHp) + (this._ms.x ? A('deposit', ic('box'), 'To Box', this._party().length < 2) : '') + extra.map(k => A('use-' + k, itemArt(k), `${GOODS[k].name} <em>×${inv[k]}</em>`)).join('') + (evoTo ? '' : grow);
-    const statMax = Math.max(20, num(m.level, 1) * 2.6 + 8);
-    const stat = (l, v, c) => `<div class="pk-stat"><span>${l}</span><div class="sb"><i style="width:${(clamp(v / statMax) * 100).toFixed(1)}%;background:${c}"></i></div><b>${Math.round(num(v))}</b></div>`;
-    const moves = (m.moves || s.moves || []).map(moveOf).filter(Boolean).map(mv => `<div class="pk-mv" style="--tc:${tcol(mv.type)}">${tdot(mv.type)}<div class="mi"><b>${esc(mv.name)}</b><small>${esc(cap(mv.type))} · ${mvNote(mv) || KIND_NAMES[mv.kind] || ''}</small></div>
-      <div class="mn"><small>Power</small><b>${mv.power || '—'}</b></div><div class="mn"><small>Cooldown</small><b>${mv.cd != null ? (+mv.cd).toFixed(1) + 's' : '—'}</b></div></div>`).join('');
+        + A('heal', itemArt('potion'), `Potion <em>×${pots}</em>`, pots <= 0 || m.hp >= m.maxHp) + (this._ms.x ? A('deposit', ic('box'), 'To Box', this._party().length < 2) : '') + extra.map(k => A('use-' + k, itemArt(k), `${GOODS[k].name} <em>×${inv[k]}</em>`)).join('') + (evoTo ? '' : grow) + share;
+    const next = G && (LEARN[m.id] || []).find(([lv,id]) => lv > m.level && !m.moves.includes(id));
+    const moves = (m.moves || s.moves || []).map(moveOf).filter(Boolean).map(mv => `<div class="pk-mv" style="--tc:${tcol(mv.type)}">${tdot(mv.type)}<div class="mi"><b>${esc(mv.name)}</b><small>${moveBadge(mv)} ${cap(mv.type)} · ${KIND_NAMES[mv.kind] || ''}</small></div>
+      <div class="mn"><small>Power</small><b>${mv.power || '—'}</b></div><div class="mn"><small>Cooldown</small><b>${mv.cd != null ? (+mv.cd).toFixed(1) + 's' : '—'}</b></div><div class="move-note">${esc(describeMove(mv))}</div></div>`).join('');
     return `<div class="pk-panel pk-detail${G ? ' grow' : ''}" style="--tc:${tcol(ts[0])};--tc2:${tcol(ts[1] || ts[0])}">
       <div class="hero">${ic('ball', 'wm')}<img class="art" src="${artOf(m)}"${hueAttr(m, true)} alt="" draggable="false">
         <div class="hd"><div class="no">${box ? 'In Box · ' : ''}${s.dex ? dexNo(s) : ''} ${rar(s)}</div><h2 class="${nameOf(m).length > 12 ? 'long' : ''}">${esc(nameOf(m))}</h2><div class="types">${pills(ts)}</div>
         <div class="biglv"><small>Lv.</small>${esc(m.level)}</div></div></div>
       <div class="dbody">
         <div class="gauges"><div class="g"><div class="gl"><span class="hpl">HP</span><b>${hpInt(m.hp)}<small> / ${hpInt(m.maxHp)}</small></b></div>${barHTML(f, 'big')}</div>
-        <div class="g"><div class="gl"><span class="exl">EXP</span><span class="nx">${Math.ceil(need - ex)} to next level</span></div><div class="pk-exp"><i style="width:${(ex / need * 100).toFixed(1)}%"></i></div></div></div>
-        <div class="pk-stats three">${stat('Attack', num(m.atk), '#f0803c')}${stat('Defense', num(m.def), '#e8b923')}${stat('Speed', num(m.spd), '#ef5f8f')}</div>
-        <div class="pk-mvs">${moves}</div>${evoHint}
+        <div class="g"><div class="gl"><span class="exl" title="Ahead of this chapter, EXP slows until you advance the story.">EXP${paceNote}</span><span class="nx">${need ? Math.ceil(need - ex) + ' to next level' : 'Max level'}</span></div><div class="pk-exp"><i style="width:${(need ? ex / need * 100 : 100).toFixed(1)}%"></i></div></div></div>
+        ${this._trainingPanel(m, training)}
+        <div class="pk-mvs">${moves}</div>${next ? `<div class="pk-next">Next move · Lv. ${next[0]} &nbsp; ${moveBadge(MOVES[next[1]])} ${esc(MOVES[next[1]].name)}</div>` : ''}${evoHint}
         ${acts ? `<div class="pk-acts">${acts}</div>` : ''}
       </div></div>`;
   }
@@ -1607,8 +1642,12 @@ export class UI {
         <div class="dbody"><p class="flavor">${esc(s.flavor)}</p>
           <div class="facts"><div>${ic('height')}<span>Height</span><b>${num(s.height).toFixed(1)} m</b></div><div>${ic('weight')}<span>Weight</span><b>${num(s.weight).toFixed(1)} kg</b></div><div>${ic('ball')}<span>Caught</span><b>${d.count}</b></div>
           <div class="wide">${ic('pin')}<span>Habitat</span><b>${esc(s.habitat)}</b></div><div class="wide">${ic('eye')}<span>Behavior</span><b>${esc(BEHAVIORS[s.behavior] || '')}</b></div></div>
+          <details class="pk-matchups"><summary>Type matchups &nbsp; · &nbsp; Catch rate ${s.rate} / 255</summary>
+            ${defenseChart(s.types)}
+            <div class="pk-rate">Aim to see your actual chance with the selected ball.</div>
+          </details>
           ${evoHTML}<div class="cols"><div><h4>Base Stats</h4><div class="pk-stats">${s.stats.map((v, k) => `<div class="pk-stat"><span>${STAT_NAMES[k]}</span><b>${v}</b><div class="sb"><i style="width:${(clamp(v / max) * 100).toFixed(1)}%;background:${col(v)}"></i></div></div>`).join('')}</div></div>
-          <div><h4>Moves</h4><div class="dmv">${s.moves.map(moveOf).filter(Boolean).map(mv => `<div class="pk-chip" style="--tc:${tcol(mv.type)}">${tdot(mv.type)}<span>${esc(mv.name)}</span></div>`).join('')}</div></div></div></div></div>`;
+          <div><h4>Example moves</h4><div class="dmv">${s.moves.map(moveOf).filter(Boolean).map(mv => `<div class="pk-chip" title="${esc(describeMove(mv))}" style="--tc:${tcol(mv.type)}">${tdot(mv.type)}<span>${esc(mv.name)}</span></div>`).join('')}</div></div></div></div></div>`;
     } else {
       det = `<div class="pk-panel pk-ddetail ${d.seen ? 'seen' : 'unseen'}${d.seen && evoHTML ? ' hasevo' : ''}"><div class="hero">${ic('ball', 'wm')}<div class="pk-dart"><img src="${s.art}" alt="" draggable="false"></div>
         <div class="hd"><div class="no">${dexNo(s)} ${rar(s)}</div><h2>${d.seen || this._f.dex.q ? esc(s.name) : '???'}</h2><div class="genus">${d.seen ? 'Seen in the wild' : 'Unknown Pokémon'}</div></div></div>
@@ -1709,12 +1748,13 @@ export class UI {
     return `<div class="pk-stab${S.diff ? ' more' : ''}"><div class="pk-panel pk-settings">
       ${row('muted', S.muted ? 'mute' : 'sound', 'Sound', 'Music, effects and Pokémon cries', seg([['false', 'On'], ['true', 'Muted']], !!S.muted))}
       ${row('quality', 'fairy', 'Graphics Quality', 'Lower this for smoother performance', seg([['high', 'High'], ['medium', 'Medium'], ['low', 'Low']], S.quality))}
+      ${S.difficulty ? row('difficulty','star','Training', this._ms.battling ? 'Change between battles' : 'Changes EXP Share, XP and future battles in this slot', this._ms.battling ? profiles[S.difficulty].label : seg(Object.entries(profiles).map(([id,p]) => [id,p.label]), S.difficulty)) : ''}
       ${row('sensitivity', 'eye', 'Camera Sensitivity', 'How quickly the camera turns', `<div class="pk-slider"><div class="tr"><i style="width:${pct}%"></i><b style="left:${pct}%"></b></div></div><span class="val">${sens.toFixed(2)}</span>`)}
       ${row('weather', weatherIcon(S.weather), 'Weather', 'Let the skies change, or hold one forecast', seg(WEATHERS.map(w => [w, cap(w), weatherIcon(w)]), S.weather))}
       ${row('timeSkip', 'clock', 'Time of Day', `Rest until a chosen hour · now ${fmtClock(this._time)}`, `<div class="pk-seg act">${TIMES.map(([l, , i], k) => `<span class="${k === ti ? 'pick' : ''}${this._tskipped === k ? ' on' : ''}" data-opt="${k}" data-tod="${k}">${ic(i)}${l}</span>`).join('')}</div>`)}
       ${S.diff ? row('diff', 'fighting', 'Difficulty', esc(this._ms.adv?.diffNote || ''), seg(DIFF_IDS.map(d => ['d-' + d, DIFFS[d].name]), S.diff)) : ''}
       </div>
-      <div class="pk-quitrow"><button class="pk-btn quit${this._quitArm ? ' armed' : ''}" data-nav="s:quit">${ic('exit')}<span>${this._quitArm ? 'Press again to quit to title' : 'Quit to Title'}</span></button></div></div>`;
+      <div class="pk-quitrow"><button class="pk-btn" data-nav="s:save">Save now</button><span class="pk-save-time">${S.savedTime === 'Export needed' ? 'Save failed · export needed' : S.savedTime ? 'Saved at ' + S.savedTime : 'No checkpoint yet'}</span><button class="pk-btn quit${this._quitArm ? ' armed' : ''}" data-nav="s:quit">${ic('exit')}<span>${this._quitArm ? 'Press again to quit to title' : 'Quit to Title'}</span></button></div></div>`;
   }
   _setting(k, v) {
     if (k !== 'timeSkip') {
@@ -1737,6 +1777,7 @@ export class UI {
     if (k === 'quit') return;
     this._sfx('uiMove');
     if (k === 'muted') this._setting(k, !S.muted);
+    else if (k === 'difficulty' && !this._ms.battling) this._setting(k, cyc(Object.keys(profiles), S.difficulty));
     else if (k === 'quality') this._setting(k, cyc(['high', 'medium', 'low'], S.quality));
     else if (k === 'diff') this._setting(k, cyc(DIFF_IDS.map(d => 'd-' + d), S.diff));
     else if (k === 'weather') this._setting(k, cyc(WEATHERS, S.weather));
@@ -1744,6 +1785,7 @@ export class UI {
     else if (k === 'timeSkip') { this._tskip = cyc([0, 1, 2, 3], this._tskip ?? 1); this._render(); }
   }
   _setActivate(k, mouse) {
+    if (k === 'save') return this._call('onManualSave');
     if (k === 'quit') {
       if (!this._quitArm) { this._quitArm = true; this._sfx('uiSelect'); return this._render(); }
       this._quitArm = false; this._sfx('uiSelect');
@@ -1757,4 +1799,4 @@ export class UI {
 
   _r_help() { return `<div class="pk-htab"><div class="pk-rebind"><button class="pk-btn primary" data-nav="bind:1">${ic('gear')}<span>${INPUT.pad ? 'Remap controller buttons' : 'Rebind keys'}</span></button></div>${controlsHTML()}</div>`; }
 }
-export const UIH = { ic, tdot, mvNote, itemArt };
+export const UIH = { ic, tdot, moveBadge, mvNote, itemArt };

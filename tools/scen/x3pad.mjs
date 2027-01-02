@@ -13,8 +13,8 @@ export default async (ctx) => {
       stick(x, y, i = 0) { f.axes[i] = x; f.axes[i + 1] = y; } }; });
   await page.waitForTimeout(500);
   await ev(() => G.tap('A')); check('controller wakes the title menu', await ev(() => game.ui._tstage === 'menu' && dbg.IN.INPUT.pad));
-  await ev(() => G.tap('Down', 'A')); check('controller help lists controller buttons', await ev(() => game.ui._tstage === 'help' && game.ui.thelp.querySelectorAll('kbd.pad').length > 20)); await shot('pad_help', 500);
-  await ev(() => G.tap('B', 'Up', 'A')); await ev(() => G.tap('A')); await setup(ctx);
+  await ev(() => G.tap('Down', 'Down', 'A')); check('controller help lists controller buttons', await ev(() => game.ui._tstage === 'help' && game.ui.thelp.querySelectorAll('kbd.pad').length > 20)); await shot('pad_help', 500);
+  await ev(() => G.tap('B', 'Up', 'Up', 'A')); await ev(() => G.tap('A')); await setup(ctx);
   check('controller skips the opening cutscene', await ev(async () => { const had = !!game.cine; await T.run(1.2); await G.tap('B'); await T.run(0.2); return had && !game.cine && !game.adv.busy; }));
   check('controller starts a new game', await ev(() => game.story));
   await ev(() => { dbg.freeze(); dbg.weather('clear'); dbg.time(10); game.ui3.learn = async () => -1; });
@@ -47,6 +47,8 @@ export default async (ctx) => {
   check('riding works on a controller', mt.cyc === 'luxray' && mt.ride === 'luxray' && mt.fast > 18 && mt.off, mt);
   check('flying, climbing, descending, boosting and landing work on a controller', mt.fly && mt.up > 5 && mt.dn > 3 && mt.boost > 25 && mt.landed);
   // combat
+  // Exercise all four buttons with an eligible four-move partner.
+  await ev(() => { const m = game.party[game.lead]; m.level = 45; dbg.DATA.refreshStats(m); m.moves = dbg.DATA.movesAt(m.id, m.level); });
   const cb = await ev(async () => { dbg.tp(10, 150); dbg.clearNear(100); game.healAll(); game.passive = true; game.damageHook = (a, d, v) => Math.min(v, 3); const e = dbg.spawn('snorlax', 8, 10); e.state = 'idle'; game.startBattle(e); await T.run(1.5); const used = []; const o = game.onMoveUsed; game.onMoveUsed = (c, m) => { if (c.side === 'ally') used.push(m.id); o.call(game, c, m); };
     for (const b of ['X', 'Y', 'B', 'A']) { game.ally.busy = 0; await G.tap(b); await T.run(2); } game.onMoveUsed = o;
     await G.tap('RB'); const dodge = game.ally.dodgeCd > 0; game.bond = 1; await G.tap('LB'); const tu = !!game.battle.cx.duo; await T.run(3);

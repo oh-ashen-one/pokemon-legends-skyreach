@@ -87,7 +87,8 @@ export function regionAt(x, z) {
 }
 const WEIGHT = { c: 4, u: 2.6, r: 1.6, e: 1 };
 const SPAWN_R = 165, DESPAWN_R = 220, MAX_ACTIVE = 10;
-export const SHINY_RATE = 1 / 80;
+export const SHINY_RATE = 1 / 4096;
+export const rollShiny = (sp, chance = SHINY_RATE) => !sp.boss && sp.rarity !== 'l' && rand() < chance;
 
 function flat(x, z, r = 4, tol = 2.5) { const h = getHeight(x, z); for (let i = 0; i < 4; i++) { const a = i * 1.5708; if (Math.abs(getHeight(x + Math.cos(a) * r, z + Math.sin(a) * r) - h) > tol) return false; } return true; }
 export function standable(x, z, pad = 1.5) {
@@ -249,7 +250,7 @@ export class Expansion {
   }
   need(id) { if (modelReady(id)) return true; if (this.g.deferring && !this.burst) return false; if (!this.loading.has(id) && this.loading.size < 3) { this.loading.add(id); loadModel(id).then(() => { this.loading.delete(id); this.tick = 0; }, e => { console.warn('model failed', id); setTimeout(() => this.loading.delete(id), 5000); }); } return false; }
   make(id, x, z, o = {}) {
-    const sp = SPECIES[id]; const shiny = o.shiny ?? (sp.rarity !== 'l' && rand() < (this.shinyRate ?? SHINY_RATE));
+    const sp = SPECIES[id]; const shiny = o.shiny ?? rollShiny(sp, this.shinyRate ?? SHINY_RATE);
     const c = new Creature(this.g, id, makeMon(id, o.level || (this.g.story ? this.g.adv.wildLevel(sp, x, z) : this.levelFor(sp)), shiny), x, z, o.scale || 1); c.wild2 = true;
     if (sp.behavior === 'soar' && !o.ground) { c.flying = true; c.setState('soar', 30); c.alt = 28; c.pos.x += Math.cos(c.orbit) * 55; c.pos.z += Math.sin(c.orbit) * 55; c.sync(0); c.flyY = c.pos.y; c.play('walk', 0); }
     if (sp.types[0] === 'ghost') c.actor.setGlow(0x8a3cff, 0.3);
@@ -296,7 +297,7 @@ export class Expansion {
     // discovery
     const b = biomeAt(P.x, P.z, 0.6); if (b && !s.biomes[b]) { s.biomes[b] = 1; if (count(s.biomes) === 1 && !g.story) g.after(3, () => g.ui.toast('You reached the frontier! Press J to see side objectives.', { kind: 'info' })); }
     for (const p of POIS) if (!s.found[p.id] && dist(P, p.x, p.z) < (SITES[p.id]?.r || 14) + 22 && !g.player.mountFly) {
-      s.found[p.id] = 1; g.audio.sfx('levelUp', { volume: 0.4 }); g.ui.toast(`Discovered ${p.name}${p.kind === 'camp' ? ' · fast travel unlocked' : ''}`, { kind: 'dex' }); g.giveExp(60, null);
+      s.found[p.id] = 1; g.audio.sfx('levelUp', { volume: 0.4 }); g.ui.toast(`Discovered ${p.name}${p.kind === 'camp' ? ' · fast travel unlocked' : ''}`, { kind: 'dex' }); g.giveExp(g.story ? { quest: 'discovery' } : 60, null);
     }
     // alphas
     for (const A of this.alphas) {
@@ -376,7 +377,7 @@ export class Expansion {
   spawnAlpha(A) {
     const sp = SPECIES[A.id]; const M = MODELS[sp.id]; const scale = A.size / (M.size.y * sp.scale);
     const top = Math.max(...this.g.party.map(p => p.level)); const c = this.make(A.id, A.x, A.z, { scale, ground: true, level: (A.x4 ? this.g.adv.saga.bossLevel(A) : this.g.adv.bossLevel(A.id)) || clamp(Math.max(top, 30), sp.levels[0] - 6, 55), shiny: false });
-    c.mon.maxHp = c.mon.hp = 2000; c.alpha = A; c.state = 'perch'; c.alt = A.hover || 0; c.radius = Math.min(c.radius, 4); c.actor.setGlow(A.glow, 0.5); c.yaw = A.entry; c.fxScale = 1.6; c.sync(0); A.c = c; return c;
+    c.mon.moves = sp.moves.slice(); c.mon.maxHp = c.mon.hp = 2000; c.alpha = A; c.state = 'perch'; c.alt = A.hover || 0; c.radius = Math.min(c.radius, 4); c.actor.setGlow(A.glow, 0.5); c.yaw = A.entry; c.fxScale = 1.6; c.sync(0); A.c = c; return c;
   }
   idleAlpha(A, dt) {
     const c = A.c, P = this.g.player.pos; const d = c.distTo(P); if (d > 300) return;
@@ -409,7 +410,7 @@ export class Expansion {
   alphaMon(c) { if (c.alpha?.x4) return this.g.adv.saga.bossMon(c); this.s.alphas[c.id] = 1; return makeMon(c.id, Math.min(c.mon.level, 50)); }
   alphaDefeated(b) {
     const g = this.g, c = b.enemy, A = c.alpha; g.vfx.pillar(V(c.pos.x, A.y, c.pos.z), A.pal, 6, 150, 2.5, 0.8); g.vfx.flashScreen(0.5, 0xffffff);
-    if (g.story) { g.endBattle('win'); g.audio.jingle('victory'); const mon = g.adv.onBoss(c.id, this.alphaMon(c)); if (A.final) delete this.s.alphas[c.id];
+    if (g.story) { g.endBattle('win'); g.audio.jingle('victory'); const mon = g.adv.onBoss(c.id, this.alphaMon(c), b); if (A.final) delete this.s.alphas[c.id];
       if (mon) { const isNew = g.addMon(mon); this.onJoin(mon); g.after(1.2, () => g.ui.catchBanner(mon, isNew)); }
       g.vfx.fx(1.5, t => { c.actor.u.uFade.value = 1 - t; }, { end: () => { g.removeCreature(c); A.c = null; } }); A.cool = g.time + 10; g.healAll(); g.save(); return; }
     g.endBattle('win'); g.audio.jingle('victory'); g.giveExp(1500, g.ally?.mon);
@@ -439,7 +440,7 @@ export class Expansion {
     if (G.heal) { const h = Math.min(m.maxHp - m.hp, Math.ceil(m.maxHp * G.heal)); m.hp += h; msg = `${m.name} recovered ${h} HP!`; }
     if (k === 'hyper') { m.hp = m.maxHp; msg = `${m.name} fully recovered!`; }
     if (k === 'revive') { m.hp = Math.ceil(m.maxHp / 2); msg = `${m.name} was revived!`; }
-    if (k === 'candy') { const st = m.starter; levelUp(m); if (st) { m.maxHp = Math.round(m.maxHp * 1.2); m.hp = Math.min(m.maxHp, Math.round(m.hp * 1.2)); } msg = `${m.name} grew to Lv. ${m.level}!`; if (g.deep) { g.growth.onLevel(m); g.growth.wait = 0.4; } }
+    if (k === 'candy') { const st = m.starter; levelUp(m); m.exp = 0; if (st && !g.story) { m.maxHp = Math.round(m.maxHp * 1.2); m.hp = Math.min(m.maxHp, Math.round(m.hp * 1.2)); } msg = `${m.name} grew to Lv. ${m.level}!`; if (g.deep) { g.growth.onLevel(m); g.growth.wait = 0.4; } }
     g.audio.sfx(k === 'candy' ? 'levelUp' : 'heal');
     if (g.ally?.mon === m) (k === 'candy' ? levelUpFx : healFx)(g.vfx, g.ally.pos);
     if (g.ui.isOpen) g.ui.updateMenu(g.menuState()); else g.ui.say(msg, 1.5);
@@ -448,7 +449,7 @@ export class Expansion {
   collect(i) {
     const g = this.g, s = this.shards[i]; this.shards.splice(i, 1); this.s.shards[s.id] = 1; this.give('shard');
     g.audio.sfx('caught', { volume: 0.6 }); g.vfx.burst(s.mesh.position, 'gold', 40, { speed: 8, spr: SPR.star, stretch: 0, size: 0.6, life: 0.9 }); g.vfx.ringFx(V(s.x, s.y - 1.2, s.z), 'gold', 5, 0.7, 2);
-    s.mesh.removeFromParent(); g.ui.toast(`Star Shard found! (${count(this.s.shards)}/${this.shardSpots.length})`, { icon: GOODS.shard.icon, kind: 'level' }); g.giveExp(80, null); this.checkQuests(); g.save();
+    s.mesh.removeFromParent(); g.ui.toast(`Star Shard found! (${count(this.s.shards)}/${this.shardSpots.length})`, { icon: GOODS.shard.icon, kind: 'level' }); g.giveExp(g.story ? { quest: 'shard' } : 80, null); this.checkQuests(); g.save();
   }
   event(k) { if (!this.on) return; this.s.ev[k] = (this.s.ev[k] || 0) + 1; }
   onJoin(mon) { if (!this.on) return; loadModel(mon.id); if (mon.shiny) this.event('shiny'); if (MOUNTS[mon.id] && (this.g.story ? !this.g.adv.s.mounts[mon.id] : !MOUNTS[mon.id].free) && !this.s.ev['m_' + mon.id]) { this.event('m_' + mon.id); this.g.after(3, () => this.g.ui.toast(`New mount unlocked: ${SPECIES[mon.id].name}! Press ${this.g.fmt('{B}')} to switch mounts.`, { icon: SPECIES[mon.id].icon, kind: 'level' })); } }
@@ -458,7 +459,7 @@ export class Expansion {
   checkQuests() {
     if (!this.on) return; const s = this.s;
     for (const q of this.Q) { if (s.quests[q.id]) continue; const goal = q.id === 'shardAll' ? this.shardSpots.length : q.goal; if (q.val(this.g, s) >= goal) {
-      s.quests[q.id] = 1; if (s.track === q.id) s.track = null; const txt = this.reward(q.reward); this.g.audio.sfx('levelUp'); this.g.ui.toast(`Objective complete: ${q.name}! +${txt}`, { icon: itemIcon(Object.keys(q.reward)[0]), kind: 'level' }); this.g.giveExp(150, null); } }
+      s.quests[q.id] = 1; if (s.track === q.id) s.track = null; const txt = this.reward(q.reward); this.g.audio.sfx('levelUp'); this.g.ui.toast(`Objective complete: ${q.name}! +${txt}`, { icon: itemIcon(Object.keys(q.reward)[0]), kind: 'level' }); this.g.giveExp(this.g.story ? { quest: 'objective' } : 150, null); } }
   }
   tracked() { const q = this.Q.find(q => q.id === this.s.track); if (!q) return null; const goal = q.id === 'shardAll' ? this.shardSpots.length : q.goal; return `${q.name}: ${q.desc} (${Math.min(goal, q.val(this.g, this.s))}/${goal})`; }
 

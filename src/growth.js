@@ -1,6 +1,6 @@
 // Evolution and move learning.
 import * as THREE from 'three';
-import { SPECIES, MOVES, EVOS, LEARN, makeMon, learnable, evoText, GOODS, RULES } from './data.js';
+import { machinesFor, SPECIES, MOVES, EVOS, LEARN, makeMon, learnable, evoText, GOODS, RULES } from './data.js';
 import { Creature, groundY } from './creature.js';
 import { loadModel } from './models.js';
 import { nearCollider } from './foliage.js';
@@ -22,10 +22,9 @@ export function evoFor(mon, night, stone) {
   return null;
 }
 export function applyEvolution(mon, to) {
-  const frac = mon.hp / mon.maxHp; const n = makeMon(to, mon.level, mon.shiny);
-  if (mon.starter) n.maxHp = Math.round(n.maxHp * 1.2);
+  const frac = mon.hp / mon.maxHp; const n = makeMon(to, mon.level, mon.shiny, mon);
   mon.known = [...new Set([...(mon.known || []), ...mon.moves, ...learnable(mon.id, mon.level)])];
-  Object.assign(mon, { id: to, name: mon.nick || n.name, maxHp: n.maxHp, hp: Math.max(1, Math.round(n.maxHp * frac)), atk: n.atk, def: n.def, spd: n.spd, types: n.types });
+  Object.assign(mon, { id: to, name: mon.nick || n.name, maxHp: n.maxHp, hp: Math.max(1, Math.round(n.maxHp * frac)), atk: n.atk, def: n.def, spa: n.spa, spdef: n.spdef, spd: n.spd, types: n.types });
   delete mon.noEvo; return mon;
 }
 export const movePool = mon => [...new Set([...learnable(mon.id, mon.level), ...(mon.known || [])])].filter(m => MOVES[m]);
@@ -71,7 +70,9 @@ export class Growth {
     const g = this.g, mon = g.party[i]; if (!mon) return;
     if (g.battle) return g.ui.toast("Can't do that during battle", { kind: 'warn' });
     g.ui.closeMenu(); this.busy = true;
-    await g.ui3.relearn(mon, movePool(mon), (slot, id) => { mon.known = [...new Set([...(mon.known || []), ...mon.moves])]; mon.moves[slot] = id; g.adv?.event('relearn'); });
+    const pool = movePool(mon);
+    const machines = machinesFor(mon.id, g.flags.adv?.ch || 0).filter(k => !pool.includes(k));
+    await g.ui3.relearn(mon, [...pool,...machines], (slot, id) => { mon.known = [...new Set([...(mon.known || []), ...mon.moves])]; mon.moves[slot] = id; g.adv?.event('relearn'); }, machines);
     this.busy = false; g.openMenu('party');
   }
 
@@ -103,9 +104,9 @@ export class Growth {
     const commit = () => {
       applyEvolution(mon, e.to); const d = g.dex[e.to] ||= { seen: true, caught: false, count: 0 }; d.seen = d.caught = true; d.count++;
       g.x.onJoin(mon); g.adv?.event('evolve'); g.adv?.onEvolve?.(mon);
-      // offer the evolved form's signature move for this level
-      const cand = (LEARN[e.to] || []).filter(([l, m]) => l <= mon.level && MOVES[m] && !mon.moves.includes(m) && SPECIES[e.to].types.includes(MOVES[m].type)).sort((a, b) => MOVES[b[1]].power - MOVES[a[1]].power)[0];
-      if (cand && !this.queue.some(q => q.mon === mon && q.move === cand[1])) this.queue.unshift({ mon, move: cand[1] });
+      // Showdown encodes on-evolution moves at level zero.
+      const candidates = (LEARN[e.to] || []).filter(([l, m]) => l === 0 && MOVES[m] && !mon.moves.includes(m)).sort((a, b) => MOVES[a[1]].power - MOVES[b[1]].power);
+      for (const cand of candidates) if (!this.queue.some(q => q.mon === mon && q.move === cand[1])) this.queue.unshift({ mon, move: cand[1] });
     };
     if (fast && !this.watch) { if (this.autoCancel) { if (stone) g.inv[stone]++; finish(false); return false; } commit(); finish(true); return true; }
     return new Promise(res => {

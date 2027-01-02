@@ -125,7 +125,7 @@ export const SIDES = {
 
 // ---------------------------------------------------------------- shops: [item, price, chapter required]
 export const STOCK = [['poke', 100, 0], ['potion', 200, 0], ['fullheal', 200, 0], ['great', 300, 1], ['revive', 800, 1], ['quick', 400, 2], ['net', 400, 2], ['st_fire', 2500, 2], ['st_water', 2500, 2], ['st_thunder', 2500, 2], ['st_leaf', 2500, 2],
-  ['hyper', 800, 3], ['ultra', 600, 3], ['dusk', 400, 4], ['st_ice', 2500, 4], ['st_shiny', 3000, 4], ['st_dusk', 3000, 4], ['st_dawn', 3000, 4], ['candy', 9000, 5], ['st_moon', 2500, 2, 1], ['st_sun', 2500, 2, 1]];
+  ['hyper', 800, 3], ['ultra', 600, 3], ['dusk', 400, 4], ['st_ice', 2500, 4], ['st_shiny', 3000, 4], ['st_dusk', 3000, 4], ['st_dawn', 3000, 4], ['candy', 9000, 5], ['st_moon', 2500, 2, 1], ['st_sun', 2500, 2, 1], ['premier', 100, 0], ['fast', 400, 2], ['timer', 400, 2]];
 export const FORAGE = { valley: ['oran', 'oran', 'razz', 'pecha', 'cheri', 'honey', 'honey', 'mushroom', 'sitrus', 'feather'], coast: ['pearl', 'pearl', 'oran', 'feather', 'sitrus', 'razz'], swamp: ['mushroom', 'mushroom', 'pecha', 'lum', 'sitrus'], canyon: ['bone', 'bone', 'stardust', 'rawst', 'cheri'], grave: ['stardust', 'mushroom', 'lum', 'aspear'], snow: ['aspear', 'aspear', 'stardust', 'sitrus', 'nugget'], volcano: ['rawst', 'rawst', 'stardust', 'nugget', 'bone'] };
 
 // ---------------------------------------------------------------- main story

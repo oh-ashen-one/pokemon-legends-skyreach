@@ -8,7 +8,7 @@ export default async (ctx) => {
     for (const id of X4_IDS) { const s = SPECIES[id], why = [];
       if (!s.name || !s.dex || !s.flavor || !s.genus) why.push('dex'); if (s.stats?.length !== 6) why.push('stats'); if (!s.types?.length) why.push('types');
       if (s.moves.length !== 4 || s.moves.some(m => !MOVES[m])) why.push('moves'); if (!s.habitat || !REGIONS[s.biome] || !RARITY[s.rarity] || !BEHAVIORS[s.behavior]) why.push('habitat');
-      if (!(LEARN[id]?.length >= 4) || LEARN[id].some(([, m]) => !MOVES[m])) why.push('learn');
+      if (!(LEARN[id]?.some(([lv])=>lv===1) && Array.from({length:80},(_,i)=>dbg.DATA.movesAt(id,i+1)).every(a=>a.length>0 && a.length<=4)) || LEARN[id].some(([, m]) => !MOVES[m])) why.push('learn');
       if (!(leg.has(id) || lay.some(l => l.alts.includes(id)))) why.push('spawn'); if (why.length) bad.push(id + ':' + why); }
     return { ids: X4_IDS, bad, total: DEX_ORDER.length, uniq: new Set(DEX_ORDER.map(i => SPECIES[i].dex)).size, evos: Object.values(EVOS4).flat().length, stones: STONES.every(s => GOODS['st_' + s]), per: Object.fromEntries(Object.keys(REGIONS).map(r => [r, lay.filter(l => l.reg === r).length])) }; });
   check('250 new species join the Pokédex', D.ids.length === 250 && D.total === 405 && D.uniq === 405, [D.ids.length, D.total]);
@@ -62,7 +62,7 @@ export default async (ctx) => {
       const m = makeMon(f, e.stone ? 10 : e.lv - 1, n % 2 === 0); game.recall(true); game.party = [m]; game.lead = 0; game.growth.queue = [];
       dbg.time(e.time === 'n' ? 23 : 12);
       if (e.stone) { game.inv['st_' + e.stone] = 1; if (!game.x.useItem('st_' + e.stone, 0)) bad.push(f + ':stone'); }
-      else { if (dbg.GROW.evoFor(m, game.world.sky.isNight)) bad.push(f + ':early'); game.giveExp(dbg.DATA.expToNext(m.level), m); }
+      else { if (dbg.GROW.evoFor(m, game.world.sky.isNight)) bad.push(f + ':early'); m.exp = dbg.DATA.expToNext(m) - 1; game.giveExp(2, m); }
       await T.until(() => m.id === e.to, 8); await T.until(() => !game.growth.busy && !game.growth.queue.length, 5);
       if (m.id !== e.to || m.types.join() !== SPECIES[e.to].types.join() || !!m.shiny !== (n % 2 === 0) || (e.stone && game.inv['st_' + e.stone] !== 0)) bad.push(`${f}>${e.to}:${m.id}`);
       if (n % 20 === 0) { game.recall(true); game.x.w4.sweep(0, true); } }

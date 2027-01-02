@@ -1,4 +1,5 @@
 // Deeper combat: perfect dodges and counters, team-up attacks, type-based fighting styles and trainer switching.
+import { trainerScore } from './training.js';
 import * as THREE from 'three';
 import { MOVES, effectiveness, SPECIES, makeMon } from './data.js';
 import { clamp, rr, rand, lerp, easeOut } from './util.js';
@@ -248,7 +249,9 @@ export class Combat {
     if (b.aiT <= 0 && opts.length && !g.passive) {
       const inR = opts.filter(([m]) => b.inRange(e, tgt, m));
       if (inR.length) {
-        const sc = ([m]) => m.power * (effectiveness(m.type, tgt.mon.types) + 0.2) * (this.trainer && this.D.smart ? rr(0.85, 1.15) : rr(0.6, 1.4)) * (S.pref?.includes(m.kind) ? 1.6 : 1);
+        const sc = ([m]) => e.trainer && g.story
+          ? trainerScore(this.D.smart ? "veteran" : g.training.mode, e.mon, tgt.mon, m, effectiveness(m.type, tgt.mon.types), rand())
+          : m.power * (effectiveness(m.type, tgt.mon.types) + 0.2) * rr(0.6, 1.4) * (S.pref?.includes(m.kind) ? 1.6 : 1);
         const pick = inR.map(o => [sc(o), o[1]]).sort((x, y) => y[0] - x[0])[0][1];
         b.use(e, tgt, pick);
         b.aiT = rr(1.6, 2.8) * S.pace * (this.raged ? 0.75 : 1) * (e.tune?.pace || 1);

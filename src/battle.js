@@ -1,5 +1,7 @@
+import { baseDamage, partialHit } from './balance.js';
+import { combatRatio, special } from './training.js';
 import * as THREE from 'three';
-import { MOVES, effectiveness, SPECIES, STATUS, makeMon } from './data.js';
+import { MOVES, typeFactor, effectiveness, SPECIES, STATUS, makeMon } from './data.js';
 import { clamp, damp, rr, rand, lerp, smooth, easeOut } from './util.js';
 import { beamFx, projectileFx, strikeFx, novaFx, meleeFx, palFor, sendOutFx } from './movefx.js';
 import { groundY } from './creature.js';
@@ -13,30 +15,40 @@ const _a = V(), _b = V();
 export function calcDamage(att, def, move) {
   const eff = effectiveness(move.type, def.mon.types);
   if (move.power === 0) return { dmg: 0, eff: 1, crit: false };
-  const stab = att.mon.types.includes(move.type) ? 1.3 : 1;
-  const crit = rand() < (move.crit || 0.08);
-  // Percentage-of-HP based so fights stay readable at every level; stats and level still matter.
-  const e2 = eff === 0 ? 0 : eff > 1 ? 1 + (eff - 1) * 0.6 : eff < 1 ? 0.45 + eff * 0.4 : 1;
-  const ratio = clamp(Math.pow(att.mon.atk / Math.max(5, def.mon.def), 0.6), 0.6, 1.6);
-  let d = def.mon.maxHp * (0.25 + move.power / 100 * 0.75) * 0.24 * ratio * (att.mon.types.includes(move.type) ? 1.2 : 1) * e2 * (crit ? 1.4 : 1) * rr(0.92, 1.08);
+  const crit = (move.criticalRoll ?? rand()) < (move.crit ?? 1/24);
+  // Preserve scripted bosses with encounter-specific HP pools and phase thresholds.
+  const e2 = typeFactor(eff);
+  const ratio = clamp(Math.pow(combatRatio(att.mon, def.mon, move), 0.6), 0.6, 1.6);
+  const scripted = att.sp?.boss || def.sp?.boss || att.alpha || def.alpha;
+  const base = scripted ? def.mon.maxHp * (0.25 + move.power / 100 * 0.75) * 0.24 * ratio
+    : baseDamage(att.mon, def.mon, move) * 0.55;
+  let d = base * (att.mon.types.includes(move.type) ? 1.2 : 1) * e2 * (crit ? 1.4 : 1) * rr(0.92, 1.08);
   d *= att.dmgMul || 1;
-  if (att.status === 'burn') d *= 0.8; if (move.id === 'hex' && def.status) d *= 1.5;
+  if (def.defenseBoost && !special.has(move.id) && !crit) d *= 2 / (2 + def.defenseBoost);
+  if (att.attackDrops && !special.has(move.id) && !crit) d *= 2 / (2 + att.attackDrops);
+  if (att.status === 'burn' && !special.has(move.id)) d *= 0.8; if (move.id === 'hex' && def.status) d *= 1.5;
   const wx = att.game?.statusOn && att.game.world.sky.weather; if (wx === 'rain' || wx === 'storm') d *= move.type === 'water' ? 1.15 : move.type === 'fire' ? 0.85 : wx === 'storm' && move.type === 'electric' ? 1.15 : 1;
   return { dmg: eff === 0 ? 0 : Math.max(1, Math.round(d)), eff, crit };
 }
 
 export class Battle {
   constructor(game, enemy, ally) {
+    this.participants = new Map();
     this.g = game; this.enemy = enemy; this.ally = ally; this.t = 0; this.over = false;
     this.boss = !!enemy.sp.boss; this.alpha = enemy.alpha || null; this.big = this.boss || !!this.alpha; this.projectiles = []; this.aiT = this.big ? 2.5 : 1.6; this.strafe = rand() < 0.5 ? 1 : -1; this.strafeT = 3;
     this.queue = null; this.phase = 1; this.anchor = enemy.pos.clone().lerp(game.player.pos, 0.5);
     enemy.state = 'battle'; enemy.aware = true; enemy.leap = null; enemy.hop = 0; enemy.actor.body.rotation.set(0, 0, 0); enemy.actor.u.uFade.value = 1; enemy.actor.stopOnce();
+    enemy.attackDrops = enemy.defenseBoost = 0;
     enemy.cds = [0.5, 1, 2, 3]; enemy.busy = 0.8; enemy.dmgMul = this.boss ? 0.85 : this.alpha ? 1.0 : enemy.legend ? 0.85 : 0.7;
     if (!this.boss) { enemy.flying = false; }
     this.hazards = [];
     this.cx = game.deep && !game.demo ? new Combat(this) : null;
   }
-  setAlly(a) { this.ally = a; a.side = 'ally'; a.state = 'battle'; a.cds = [0, 0, 0, 0]; a.busy = 0.5; a.dmgMul = this.boss ? 0.065 * clamp(a.mon.level / 28, 0.45, 1.4) * (this.g.bossDmgMul || 1) : this.alpha ? 0.1 * clamp(a.mon.level / this.enemy.mon.level, 0.4, 1.5) : this.enemy.legend ? 0.6 : 1.25; this.cx?.onAlly(a); }
+  setAlly(a) {
+    const foe = this.enemy.mon;
+    if (!this.participants.has(foe)) this.participants.set(foe, new Set());
+    this.participants.get(foe).add(a.mon);
+    a.attackDrops = a.defenseBoost = 0; this.ally = a; a.side = 'ally'; a.state = 'battle'; a.cds = [0, 0, 0, 0]; a.busy = 0.5; a.dmgMul = this.boss ? 0.065 * clamp(a.mon.level / 28, 0.45, 1.4) * (this.g.bossDmgMul || 1) : this.alpha ? 0.1 * clamp(a.mon.level / this.enemy.mon.level, 0.4, 1.5) : this.enemy.legend ? 0.6 : 1.25; this.cx?.onAlly(a); }
 
   // ---- status conditions ----
   inflict(c, s, force) {
@@ -68,15 +80,26 @@ export class Battle {
 
   command(i) {
     const a = this.ally; if (!a || this.over || a.mon.hp <= 0 || this.enemy.mon.hp <= 0) return false;
-    if (a.cds[i] > 0) return false;
+    if (!MOVES[a.mon.moves[i]] || a.cds[i] > 0) return false;
     this.queue = { i, t: 3 }; return true;
   }
   use(att, def, i) {
-    const m = MOVES[att.mon.moves[i]]; const g = this.g, fx = g.vfx;
-    att.cds[i] = m.cd * (att.side === 'wild' ? 1.5 : 1) * (this.big && att.side === 'wild' ? 0.8 : 1);
+    const base = MOVES[att.mon.moves[i]]; const g = this.g, fx = g.vfx;
+    if (!base) return;
+    // A beam or volley shares its one roll across every hit of this use.
+    const m = { ...base, statusRolled: false, delivered: 0, criticalRoll: rand() };
+    const speed = Math.max(0.85, Math.min(1.15, Math.pow((def.mon.spd || 1) / (att.mon.spd || 1), 0.15)));
+    att.cds[i] = m.cd * speed * (att.side === 'wild' ? 1.5 : 1) * (this.big && att.side === 'wild' ? 0.8 : 1);
+    if (m.id === 'harden') {
+      const stage = att.defenseBoost || 0;
+      att.defenseBoost = Math.min(stage + 1, 6);
+      att.busy = .35;
+      g.ui.say(att.mon.name + (stage < 6 ? ' raised Defense!' : ' cannot raise Defense further.'), 1.2);
+      return;
+    }
     const isEnemy = att.side !== 'ally'; const S = (this.boss && isEnemy ? 1.9 : this.boss ? (m.fx === 'lightning' || m.fx === 'thunder' ? 1.15 : 1.4) : this.alpha && isEnemy ? 1.6 : clamp(att.fxScale, 0.85, 1.5)) * (m.big ? 1.35 : 1);
     const pk = palFor(m);
-    const wind = isEnemy ? (m.kind === 'dash' ? 0.55 : 0.7) + (this.big ? 0.35 : 0) : (m.power >= 100 ? 0.4 : 0.22);
+    const wind = (isEnemy ? (m.kind === 'dash' ? 0.55 : 0.7) + (this.big ? 0.35 : 0) : (m.power >= 100 ? 0.4 : 0.22)) / (1 + 0.4 * m.priority);
     att.yaw = Math.atan2(def.pos.x - att.pos.x, def.pos.z - att.pos.z);
     g.onMoveUsed(att, m);
     this.cx?.onUse(att, def, m, wind, clamp(Math.max(0, att.distTo(def.pos) - def.radius - att.radius * 0.8) / 45, 0.12, 0.4) * (this.big && isEnemy ? 1.6 : 1));
@@ -90,6 +113,12 @@ export class Battle {
     };
     const snd = () => g.audio.sfx(m.type === 'bug' ? 'normal' : m.type, { volume: att.dbl ? 0.3 : isEnemy ? 0.6 : 0.9 });
 
+    if (m.id === 'teleport') {
+      att.invuln = 1.2;
+      att.busy = 0.45;
+      fx.ringFx(groundP(att.pos), 'psychic', 2, 0.45, 1);
+      return;
+    }
     if (m.kind === 'dash') {
       const dist = att.distTo(def.pos); const stop = Math.max(0, dist - def.radius - att.radius * 0.8);
       const dir = V(def.pos.x - att.pos.x, 0, def.pos.z - att.pos.z).normalize();
@@ -177,10 +206,23 @@ export class Battle {
   damage(att, def, m, frac) {
     if (def.mon.hp <= 0 || this.over || this.enemy.state === 'caught') return;
     if (def.invuln > 0) { this.cx?.onEvaded(def); if (!def._dodged || this.t - def._dodged > 0.6) { def._dodged = this.t; this.g.popup(def, 'Dodged!', 'dodge'); } return; }
-    const r = calcDamage(att, def, m); let dmg = Math.max(r.eff === 0 ? 0 : 1, Math.round(r.dmg * frac));
+    if (!m.power) {
+      if (m.id === 'thunderWave' && this.g.statusOn) {
+        if (def.mon.types.includes('ground') || !this.inflict(def, 'para')) this.g.ui.say('It had no effect.', 1.2);
+      }
+      if (m.id === 'babyDollEyes') {
+        const stages = def.attackDrops || 0;
+        def.attackDrops = Math.min(stages + 1, 6);
+        this.g.ui.say(def.mon.name + (stages < 6 ? '’s Attack fell!' : '’s Attack can’t go lower.'), 1.5);
+      }
+      return;
+    }
+    const r = calcDamage(att, def, m); let dmg = partialHit(m, r.dmg, frac);
+    if (r.eff && !dmg) return;
     if (this.cx) dmg = this.cx.mod(att, def, m, dmg, frac);
     if (this.g.godMode && def.side === 'ally') dmg = Math.min(dmg, Math.max(0, def.mon.hp - Math.ceil(def.mon.maxHp * 0.35)));
     if (this.g.damageHook) dmg = this.g.damageHook(att, def, dmg);
+    dmg = Math.min(dmg, def.mon.hp);
     def.mon.hp = Math.max(0, def.mon.hp - dmg);
     this.cx?.onHit(att, def, m, dmg, frac);
     if (att.dbl || def.dbl) { // supporting fighters stay quieter than the main duel
@@ -202,12 +244,16 @@ export class Battle {
       if (m.power >= 110 && frac === 1) this.g.impactFrame();
     }
     if (m.drain && dmg > 0 && att.mon.hp > 0 && att.mon.hp < att.mon.maxHp) { const h = Math.min(att.mon.maxHp - att.mon.hp, Math.max(1, Math.round((this.big && att.side === 'ally' ? att.mon.maxHp * 0.3 * frac : dmg) * m.drain))); att.mon.hp += h; if (fresh) { this.g.popup(att, '+' + Math.round(frac < 1 ? h / frac : h), 'heal'); this.g.vfx.burst(att.center, 'grass', 14, { speed: 3, up: 3, spr: SPR.glow, stretch: 0, size: 0.4, life: 0.7 }); } }
-    if (m.st && dmg > 0 && def.mon.hp > 0 && this.g.statusOn && rand() < m.st[1] * frac * (att.side === 'ally' ? 1.3 : 0.7)) this.inflict(def, m.st[0]);
+    if (m.st && !m.statusRolled && dmg > 0 && def.mon.hp > 0 && this.g.statusOn) {
+      if ('statusRolled' in m) m.statusRolled = true;
+      if (rand() < m.st[1]) this.inflict(def, m.st[0]);
+    }
     if (def.status === 'freeze' && m.type === 'fire') { this.cure(def); def.busy = Math.min(def.busy, 0.3); }
     if (!def.sp.boss && !def.alpha && def.busy <= 0) { _a.subVectors(def.pos, att.pos).setY(0).normalize().multiplyScalar(6 * frac + 1); def.knock = (def.knock || V()).add(_a); }
     if (def.mon.hp <= 0) this.faint(def);
   }
   faint(c) {
+    if (c.side === 'ally') c.mon.friendship = Math.max(0, (c.mon.friendship ?? 50) - 1);
     if (c.dbl) return c.dbl.down(c);
     const g = this.g; c.lunge = null; c.beaming = false; c.busy = 99; this.queue = null;
     c.actor.stopOnce(); c.flying = false;
@@ -270,6 +316,7 @@ export class Battle {
     // ally control
     if (a && a.mon.hp > 0) {
       const d = a.distTo(e.pos) - e.radius;
+      if (this.queue && !a.mon.moves[this.queue.i]) this.queue = null;
       if (this.queue) {
         if (a.status !== 'freeze') this.queue.t -= dt; const m = MOVES[a.mon.moves[this.queue.i]];
         if (a.busy <= 0) {

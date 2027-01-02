@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { SPECIES, MOVES, EVOS, GOODS, TYPE_COLORS, makeMon, formAt, evoRoot } from './data.js';
 import { CHAPTERS, CAST, PLACES, COUNTER, RIVAL_FIGHTS, RIVAL, PROF } from './story.js';
 import { CULT, FOLK, STARTERS, CHOICES, ALLIES, ENDINGS, INTERLUDES, REACT, POST, GYMS, LEAGUE, TALES, HUNTS, BOSSES4, GRUNT_HI, GRUNT_LOSE, resolveBefore } from './story4.js';
+import { shuffled } from './balance.js';
 import { TOWNS, TRAINERS4, DENS, RAID_ALLIES, GIANTS } from './world4.js';
 import SITES4 from './sites4.json';
 import { setPaved } from './paved4.js';
@@ -41,7 +42,7 @@ Object.assign(TRIO, { eevee: 'riolu', riolu: 'rowlet', dratini: 'froakie' });
 const finalForm = id => { while (EVOS[id]) id = EVOS[id][0].to; return id; };
 
 const fresh = () => ({ v: 1, inter: {}, ch: {}, allies: {}, end: null, post: { c: 0, s: 0 }, prog: {}, tales: {}, track: null, badges: {}, champ: 0, towns: {}, dens: {}, beaten: {}, seen: {} });
-export const TUNE4 = { gruntHp: 1.1, cmdHp: 1.35, cmdOut: 1.05, gymHp: 1.7, gymOut: 1.15, leagueHp: 1.3, duoHp: 1.25, bossIn: 1.0, bossOut: 0.95, huntIn: 1.35, raidIn: 0.85, raidOut: 0.85, raidTime: 240, giantHp: 7, giantOut: 1.2, exp: 0.6, curve: 0.85 };
+export const TUNE4 = { gruntHp: 1.1, cmdHp: 1.35, cmdOut: 1.05, gymHp: 1.7, gymOut: 1.15, leagueHp: 1.3, duoHp: 1.25, bossIn: 1.0, bossOut: 0.95, huntIn: 1.35, raidIn: 0.85, raidOut: 0.85, raidTime: 240, giantHp: 7, giantOut: 1.2 };
 
 // ?jump= links into the expanded campaign.
 const I = (id, i = 0, o = {}) => { const Q = INTERLUDES.find(q => q.id === id); return { ch: Q.ch, st: Q.st, inter: id, i, t: 15, ...o }; };
@@ -178,7 +179,7 @@ export class Saga {
     const lv = t.lv || t.q.lv || A.ch.lv;
     if (t.x4 !== 'side') A.log?.push({ ch: t.x4 === 'post' ? 10 + s.post.c : A.s.ch + 1, st: t.key, k: t.k, id: t.id || t.kind || t.site, text: t.text, time: Math.round(g.playTime), lv: A.topLevel(), losses: A.s.losses });
     A.give(t.give);
-    if (['piece', 'seek', 'hunt', 'raid'].includes(t.k)) { g.audio.sfx('levelUp', { volume: 0.5 }); g.ui.toast(t.text, { kind: 'level', label: 'Objective Complete' }); g.giveExp(A.expFor(lv + 2) * (t.x4 === 'main' ? 1 : t.x4 === 'post' ? 4 : 2), null); }
+    if (['piece', 'seek', 'hunt', 'raid'].includes(t.k)) { g.audio.sfx('levelUp', { volume: 0.5 }); g.ui.toast(t.text, { kind: 'level', label: 'Objective Complete' }); g.giveExp({ quest: t.x4 === 'post' ? 'side' : 'objective', level: lv + 2 }, null); }
     if (t.x4 === 'main') { s.inter[t.q.id] = t.i + 1; if (t.i + 1 >= t.q.steps.length) { this.sync(); A.enterStep(false); g.save(); return; } }
     else if (t.x4 === 'post') { s.post.s++; if (s.post.s >= t.q.steps.length) { s.post.c++; s.post.s = 0; A.give({ cash: 10000, items: { candy: 4, ultra: 10, hyper: 5 } }); } }
     else { const T = s.tales[t.q.id]; T.i++; if (T.i >= t.q.steps.length) this.finishTale(t.q); }
@@ -281,7 +282,7 @@ export class Saga {
     const t = R.t, g = this.g; o.done = true; R.st.got[o.i] = 1; o.b.visible = false; const p = V(o.x, groundY(o.x, o.z) + 1.5, o.z);
     g.vfx.burst(p, 'gold', 40, { speed: 8, spr: SPR.star, stretch: 0, size: 0.6, life: 1 }); g.audio.sfx('caught', { volume: 0.5 });
     if (o.deco) { g.audio.cry(o.mon); o.deco.remove(); o.deco = null; g.see(o.mon); } else if (o.m) { if (!t.prop) o.m.visible = false; else if (o.m.userData.spin) o.m.userData.spin.visible = false; }
-    g.giveExp(this.A.expFor(t.lv || t.q.lv || this.A.ch.lv) * 0.6, null);
+    g.giveExp({ quest: 'scout', level: t.lv || t.q?.lv || this.A.ch.lv }, null);
     const fin = () => { if (Object.keys(R.st.got).length >= t.spots.length) this.advance(t); else { g.ui.toast(this.text(t), { kind: 'info' }); g.save(); } };
     if (t.clues?.[o.i]) this.A.run(async () => { await g.ui3.talk([{ who: 'Discovery', face: '', text: t.clues[o.i] }]); fin(); }); else fin();
   }
@@ -429,9 +430,9 @@ export class Saga {
     this.A.run(async () => { R.told = 1; g.audio.cry(B.id); await this.say(t.pre); }).then(() => { if (!R.dead) g.x.startAlpha(B); });
   }
   bossMon(c) { const B = c.alpha; this.lastBoss = B; const m = makeMon(c.id, Math.min(c.mon.level, B.raid ? Math.max(20, Math.min(60, this.A.topLevel())) : 65)); return m; }
-  onBoss(id, mon) {
+  onBoss(id, mon, battle) {
     const B = this.lastBoss, g = this.g, A = this.A, s = this.s; this.lastBoss = null; const had = !!g.dex[id]?.caught;
-    s.beaten[id] = 1; A.event(B.raid ? 'raid' : 'boss4'); g.giveExp(A.expFor(B.lv) * (B.raid || B.hunt ? 6 : 9), null); g.healAll();
+    s.beaten[id] = 1; A.event(B.raid ? 'raid' : 'boss4'); g.giveExp({ species: id, level: B.lv, participants: battle?.participants.get(battle.enemy.mon) }, null); g.healAll();
     if (B.raid) { s.dens[B.raid] = g.playTime; A.give({ cash: 3000 + B.lv * 100, items: { candy: 2, ultra: 5, ['st_' + pick(['fire', 'water', 'thunder', 'leaf', 'moon', 'sun', 'shiny'])]: 1 } }); this.dropBoss(B); for (const n of B.npcs || []) this.dropNpc(n); g.ui.toast(`${SPECIES[id].name} raid cleared!`, { kind: 'level', label: 'Raid Victory', icon: SPECIES[id].icon }); return had ? null : mon; }
     A.earn(3000 + B.lv * 80, true); const R = B.run; B.gone = true; const i = g.x.alphas.indexOf(B); if (i >= 0) g.x.alphas.splice(i, 1); R.boss = null;
     this.advance(R.t); if (R.t.post) { const nx = this.runs.get(this.main()?.key); if (nx) nx.cool = g.time + 4; this.later(async () => { await A.delay(3.5); await this.say(R.t.post); }); }
@@ -484,7 +485,7 @@ export class Saga {
   accept(id) { const q = QUESTS4[id]; this.s.tales[id] = { i: 0 }; this.s.track = id; this.g.audio.sfx('levelUp'); this.g.ui.toast(q.name, { kind: 'level', label: q.hunt ? 'Legendary Hunt' : 'New Quest' }); this.sync(); this.A.subT = 0; this.g.save(); }
   finishTale(q) {
     const g = this.g; this.s.tales[q.id].done = 1; if (this.s.track === q.id) this.s.track = Object.keys(this.s.tales).find(k => !this.s.tales[k].done) || null;
-    g.audio.jingle('item'); g.ui.toast(q.name, { kind: 'level', label: 'Quest Complete' }); this.A.give({ cash: q.reward.cash, items: q.reward.items }); g.giveExp(this.A.expFor(q.lv) * 4, null); this.A.event(q.hunt ? 'hunt' : 'tale');
+    g.audio.jingle('item'); g.ui.toast(q.name, { kind: 'level', label: 'Quest Complete' }); this.A.give({ cash: q.reward.cash, items: q.reward.items }); g.giveExp({ quest: 'side', level: q.lv }, null); this.A.event(q.hunt ? 'hunt' : 'tale');
     if (q.reward.mon) { const m = makeMon(sp4(q.reward.mon), Math.max(10, q.lv - 3)); m.gift = 1; const nw = g.addMon(m); g.x.onJoin(m); g.after(1, () => g.ui.catchBanner(m, nw)); }
   }
   track(id) { this.s.track = this.s.track === id ? null : id; this.A.subT = 0; }
@@ -504,7 +505,7 @@ export class Saga {
   async startRaid(r, id, lv) {
     const g = this.g, A = this.A, squad = [{ name: RIVAL, mon: makeMon(formAt(this.kaiStar(), lv), lv - 2) }];
     const friends = Object.keys(this.s.allies).filter(k => ALLIES[k].team.length).map(k => [ALLIES[k].name, FOLK[k].model, ALLIES[k].team[0]]);
-    const pool = [...friends, ...RAID_ALLIES.slice().sort(() => rand() - 0.5)];
+    const pool = [...friends, ...shuffled(RAID_ALLIES, rand)];
     const crew = pool.slice(0, 2); for (const [name, , m] of crew) squad.push({ name, mon: makeMon(formAt(sp4(m), lv + 10), lv - 2) });
     await Promise.all([id, ...squad.map(s => s.mon.id)].map(k => loadModel(k)));
     const B = this.boss(id, DENS[r].site, lv, { raid: r, mech: 'raid', r: 20, title: 'Raid Boss', music: 'raid', size: 9, duo: { raid: true, squad, limit: TUNE4.raidTime * (A.diff.dmg < 1 ? 1.3 : 1), power: 0.55 } });
@@ -544,7 +545,7 @@ export class Saga {
     if (I.c) { I.b.visible = !fighting && d > 30; if (idle && I.c.distTo(g.player.pos) < 14 + I.c.radius) this.engage(I.c); }
   }
   giantDown(c) {
-    const g = this.g, A = this.A, I = this.inv; A.event('giant'); g.giveExp(A.expFor(c.mon.level) * 3, null);
+    const g = this.g, A = this.A, I = this.inv; A.event('giant'); g.giveExp({ quest: 'rampage', level: c.mon.level }, null);
     A.give({ cash: 800 + c.mon.level * 40, items: { candy: 1, [c.mon.level > 25 ? 'ultra' : 'great']: 5, [pick(['stardust', 'pearl', 'feather'])]: 1 } });
     if (!g.nuz && !g.dex[c.id]?.caught) { const m = makeMon(c.id, c.mon.level); g.addMon(m); g.x.onJoin(m); g.after(1.2, () => g.ui.catchBanner(m, true)); }
     g.ui.toast(`You toppled the giant ${SPECIES[c.id].name}!`, { kind: 'level', label: 'Invasion Repelled', icon: SPECIES[c.id].icon }); if (I) { I.c = null; this.endInvasion(); }
@@ -564,7 +565,7 @@ export class Saga {
     return Object.values(QUESTS4).some(q => q.giver === f.id && this.taleOpen(q)) ? ['side', '!'] : null;
   }
   travelTo(id) { const b = this.s.towns[id] && this.build(id); return b ? this.A.freeNear(b.arrive[0], b.arrive[1]) : null; }
-  discover() { const g = this.g, P = g.player; if (P.mountFly) return; for (const T of TOWNS) if (!this.s.towns[T.id] && d2(P.pos, T.x, T.z) < 34) { this.s.towns[T.id] = 1; g.audio.sfx('levelUp', { volume: 0.4 }); g.ui.zoneBanner(T.name, T.sub); g.ui.toast(`Discovered ${T.name} · fast travel unlocked`, { kind: 'dex' }); g.giveExp(this.A.expFor(T.lv), null); } }
+  discover() { const g = this.g, P = g.player; if (P.mountFly) return; for (const T of TOWNS) if (!this.s.towns[T.id] && d2(P.pos, T.x, T.z) < 34) { this.s.towns[T.id] = 1; g.audio.sfx('levelUp', { volume: 0.4 }); g.ui.zoneBanner(T.name, T.sub); g.ui.toast(`Discovered ${T.name} · fast travel unlocked`, { kind: 'dex' }); g.giveExp({ quest: 'discovery', level: T.lv }, null); } }
   musicHere() {
     if (this.piece?.music) return this.music(this.piece.music); const P = this.g.player.pos;
     for (const R of this.runs.values()) if (R.t.k === 'raid' && d2(P, R.site[0], R.site[1]) < 60) return this.music('cult');

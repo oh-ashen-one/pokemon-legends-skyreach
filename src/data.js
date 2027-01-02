@@ -1,16 +1,26 @@
+import { levelCost, CAMPAIGN_CAP } from './experience.js';
+import odds from './move-odds.json';
+import { statLine, natureNames, baseFriendship, speciesDefaults } from './training.js';
 import dex from './dexdata.json';
 import roster from './roster.json';
 import roster3 from './roster3.json';
 import EVOS3 from './evos.json';
-import LEARN3 from './learnsets.json';
+import LEARN from './learnsets.json';
 import roster4 from './roster4.json';
 import EVOS4 from './evos4.json';
-import LEARN4 from './learnsets4.json';
 // The original evolutions stay first so they keep priority.
 const EVOS_ALL = { ...EVOS3 }; for (const f in EVOS4) EVOS_ALL[f] = [...(EVOS3[f] || []), ...EVOS4[f].map(e => ({ ...e, x4: 1 }))];
 const EVOS = { ...EVOS3 };
-const LEARN = { ...LEARN4, ...LEARN3 };
 export { EVOS, LEARN, EVOS4 };
+import SOURCES from './move-sources.json';
+
+// Lab progression. Chapter rewards grant machine access, never automatic moves.
+export function machinesFor(id, chapters) {
+  return (SOURCES[id]?.machine || []).filter(k => {
+    const power = MOVES[k].power;
+    return chapters >= (power <= 60 ? 1 : power <= 80 ? 3 : power <= 100 ? 5 : 8);
+  });
+}
 import { MOVES2, MOVE_EXTRA } from './moves2.js';
 
 export const TYPE_COLORS = {
@@ -96,12 +106,23 @@ export const MOVES = {
   splash: M('Splash', 'normal', 0, 1.5, 'nova', 'splash', { range: 4 }),
   flail: M('Flail', 'normal', 40, 2, 'dash', 'impact'),
   bounce: M('Bounce', 'flying', 60, 4, 'dash', 'speed'),
-  babyDollEyes: M('Baby-Doll Eyes', 'fairy', 50, 2, 'shot', 'orb'),
+  babyDollEyes: M('Baby-Doll Eyes', 'fairy', 0, 2, 'shot', 'orb'),
   moonblast: M('Moonblast', 'fairy', 95, 4, 'shot', 'orb'),
 };
 for (const [id, name, type, power, cd, kind, fx, x] of MOVES2) MOVES[id] = M(name, type, power, cd, kind, fx, x);
 for (const k in MOVE_EXTRA) Object.assign(MOVES[k], MOVE_EXTRA[k]);
-for (const k in MOVES) MOVES[k].id = k;
+// One supported secondary effect per damaging move, shared by both sides.
+for (const k in MOVES) {
+  const m = MOVES[k];
+  m.id = k;
+  m.crit = odds[k]?.crit;
+  m.drain = odds[k]?.drain;
+  m.st = odds[k]?.st;
+  m.priority = odds[k]?.priority || 0;
+}
+export function typeFactor(eff) {
+  return eff === 0 ? 0 : eff > 1 ? 1 + (eff - 1) * 0.6 : eff < 1 ? 0.45 + eff * 0.4 : 1;
+}
 export const STATUS = {
   burn: { name: 'Burned', tag: 'BRN', color: '#ee6a30', msg: 'was burned!', immune: 'fire', dur: 10, pal: 'fire' },
   poison: { name: 'Poisoned', tag: 'PSN', color: '#a33ea1', msg: 'was poisoned!', immune: 'poison steel', dur: 12, pal: 'poison' },
@@ -169,6 +190,15 @@ for (const id of X4_IDS) {
   const when = [r.time === 'd' ? 'day' : r.time === 'n' ? 'night' : '', r.wx ? 'often in ' + (WXN[r.wx] || r.wx) : ''].filter(Boolean).join(', ');
   SPECIES[id] = { id, ...r, also, boss: false, gen4: true, levels: r.rarity === 'l' ? [55, 60] : [Math.max(6, G.lv[0] - 3 + R.lv), G.lv[1] - 3 + R.lv], catch: r.rarity === 'l' ? R.catch : R.catch + 0.04, night: r.time === 'n', habitat: [G.name, ...also.map(b => REGIONS[b].name)].join(', ') + (when ? ` (${when})` : ''), art: `assets/img/art/${id}.webp`, icon: `assets/img/icon/${id}.webp` };
 }
+// A new roster row may omit its reference stats, types and catch rate.
+for (const [id,s] of Object.entries(SPECIES)) {
+  const base = typeof ROSTER_SCAN === 'undefined' ? speciesDefaults?.[id] : null;
+  if (base) {
+    s.stats ??= base.stats;
+    s.types ??= base.types;
+    s.rate ??= base.rate;
+  }
+}
 export const PREVO = {}; const linkPrevo = () => { for (const k in PREVO) delete PREVO[k]; for (const f in EVOS) for (const e of EVOS[f]) PREVO[e.to] = { from: f, ...e }; }; linkPrevo();
 export const evoRoot = id => { while (PREVO[id]) id = PREVO[id].from; return id; };
 export const evoText = e => e.stone ? `${e.stone[0].toUpperCase() + e.stone.slice(1)} Stone` : `Lv. ${e.lv}${e.time ? (e.time === 'd' ? ' by day' : ' at night') : ''}`;
@@ -177,9 +207,9 @@ export function evoLine(id) { const out = []; const walk = (k, e, d) => { out.pu
 export function formAt(id, lv) {
   // Classic sessions keep the original lines; babies like Pichu never replace a grown partner.
   while (PREVO[id] && lv < (PREVO[id].lv || 24)) { const p = PREVO[id]; if (p.x4 && !SPECIES[id].gen4 && (!RULES.x4 || p.lv <= 12)) break; id = p.from; } return id; }
-export const learnable = (id, lv) => { const out = []; for (let k = id; k; k = PREVO[k]?.from) for (const [l, m] of LEARN[k] || []) if (l <= lv && MOVES[m] && !out.includes(m)) out.push(m); return out; };
+export const learnable = (id, lv) => { const out = []; for (const [l, m] of LEARN[id] || []) if (l <= lv && MOVES[m] && !out.includes(m)) out.push(m); return out; };
 export function movesAt(id, lv) {
-  const L = (LEARN[id] || []).filter(([l, m]) => l <= lv && MOVES[m]).map(e => e[1]); if (L.length < 4) return SPECIES[id].moves.slice();
+  const L = (LEARN[id] || []).filter(([l, m]) => l <= lv && MOVES[m] && !SOURCES[id]?.relearnOnly?.includes(m)).map(e => e[1]); if (L.length <= 4) return L;
   const pick = []; for (let i = L.length - 1; i >= 0 && pick.length < 4; i--) { const m = L[i]; if (pick.length >= 2 && i > 0 && pick.filter(k => MOVES[k].type === MOVES[m].type).length >= 2 && L.slice(0, i).some(k => !pick.some(p => MOVES[p].type === MOVES[k].type))) continue; pick.push(m); }
   for (let i = L.length - 1; i >= 0 && pick.length < 4; i--) if (!pick.includes(L[i])) pick.push(L[i]);
   return pick.sort((a, b) => MOVES[a].power - MOVES[b].power);
@@ -198,35 +228,55 @@ export function setX4(on) {
   for (const s of STONES4) GOODS['st_' + s].desc = stoneDesc(s);
 }
 
-export function makeMon(id, level, shiny = false) {
-  const s = SPECIES[id];
-  const st = s.stats.map((b, i) => Math.floor((2 * b + 20) * level / 100) + (i === 0 ? level + 10 : 5));
-  const maxHp = Math.round(st[0] * 2.2 * (s.hpMul || 1));
-  return { uid: Math.random().toString(36).slice(2, 9), id, name: shiny ? '★ ' + s.name : s.name, ...(shiny ? { shiny: true } : {}), level, maxHp, hp: maxHp, atk: Math.max(st[1], st[3]) * 0.75 + Math.min(st[1], st[3]) * 0.25, def: (st[2] + st[4]) / 2, spd: st[5], exp: 0, moves: RULES.story && s.rarity !== 'l' ? movesAt(id, level) : s.moves.slice(), types: s.types };
+export function refreshStats(mon) {
+  // Old saves used a flat +20 on each base stat.
+  mon.friendship ??= baseFriendship[mon.id] ?? 50;
+  if (!natureNames.includes(mon.nature)) mon.nature = 'hardy';
+  mon.ivs ??= Array(6).fill(20);
+  mon.evs ??= Array(6).fill(0);
+  const s = SPECIES[mon.id], old = mon.maxHp;
+  const [hp, atk, def, spa, spdef, spd] = statLine(s.stats, mon.level, mon.ivs, mon.evs, mon.nature);
+  const base = Math.round(hp * 2.2 * (s.hpMul || 1));
+  const maxHp = s.dex === 292 ? 1 : RULES.story ? hp : mon.starter ? Math.round(base * 1.2) : base;
+  Object.assign(mon, { atk, def, spa, spdef, spd, maxHp, hp: old ? (mon.hp ? Math.max(1, Math.min(maxHp, Math.round(mon.hp * maxHp / old))) : 0) : maxHp });
+  return mon;
 }
-// In the campaign one same-level victory is worth one unit of experience.
-export const expUnit = lvl => 40 + lvl * 12;
-export const expToNext = lvl => RULES.story ? Math.round(expUnit(lvl) * RULES.xk * (lvl < 15 ? 0.6 : 1)) : 30 + lvl * 8;
-RULES.xk = 11;
+export function makeMon(id, level, shiny = false, genes = null) {
+  const s = SPECIES[id];
+  const ivs = genes?.ivs || Array.from({ length: 6 }, () => RULES.story ? Math.floor(Math.random()*32) : 20);
+  const nature = genes ? genes.nature : RULES.story ? natureNames[Math.floor(Math.random()*natureNames.length)] : 'hardy';
+  return refreshStats({ nature, uid: Math.random().toString(36).slice(2, 9), id, name: shiny ? '★ ' + s.name : s.name, ...(shiny ? { shiny: true } : {}), level, ivs, evs: genes?.evs || Array(6).fill(0), exp: 0, moves: RULES.story ? movesAt(id, level) : s.moves.slice(), types: s.types });
+}
+export function expToNext(mon) {
+  if (mon.level >= (RULES.story ? CAMPAIGN_CAP : 60)) return 0;
+  return RULES.story ? levelCost(mon.id, mon.level) : 30 + mon.level * 8;
+}
 export function levelUp(mon) {
-  const frac = mon.hp / mon.maxHp; const n = makeMon(mon.id, mon.level + 1);
-  Object.assign(mon, { level: n.level, maxHp: n.maxHp, atk: n.atk, def: n.def, spd: n.spd, hp: Math.max(1, Math.round(n.maxHp * Math.min(1, frac + 0.25))) });
+  const bond = mon.friendship ?? 50;
+  if (bond < 160) mon.friendship = Math.min(160, bond + (bond < 100 ? 3 : 2));
+  const frac = mon.hp / mon.maxHp; const n = makeMon(mon.id, mon.level + 1, mon.shiny, mon);
+  Object.assign(mon, { level: n.level, maxHp: n.maxHp, atk: n.atk, def: n.def, spa: n.spa, spdef: n.spdef, spd: n.spd, hp: Math.max(1, Math.round(n.maxHp * Math.min(1, frac + 0.25))) });
 }
 
+// Distinct colour markers for additional ball types in shop and reward rows.
+const marker = color => 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><circle cx="16" cy="16" r="14" fill="'+color+'" stroke="#172343" stroke-width="2"/><path d="M3 16h26" stroke="#172343" stroke-width="3"/><circle cx="16" cy="16" r="4" fill="white" stroke="#172343" stroke-width="2"/></svg>');
 export const BALLS = {
   poke: { name: 'Poké Ball', mul: 1, icon: 'assets/img/poke-ball.png', color: 0xe8312f },
-  great: { name: 'Great Ball', mul: 1.5, icon: 'assets/img/great-ball.png', color: 0x2f6fe0 },
-  ultra: { name: 'Ultra Ball', mul: 2.1, icon: 'assets/img/ultra-ball.png', color: 0x2a2a30 },
-  dusk: { name: 'Dusk Ball', mul: 1.2, icon: 'assets/img/dusk-ball.png', color: 0x2f8a4a, desc: 'Works far better at night and in Gloomhollow (×3.2).', bonus: (c, g) => g.world.sky.isNight || g.world.biome === 'grave' ? 2.7 : 1 },
-  net: { name: 'Net Ball', mul: 1.2, icon: 'assets/img/net-ball.png', color: 0x2ab0b0, desc: 'Works far better on Water- and Bug-type Pokémon (×3.2).', bonus: c => c.mon.types.some(t => t === 'water' || t === 'bug') ? 2.7 : 1 },
-  quick: { name: 'Quick Ball', mul: 1, icon: 'assets/img/quick-ball.png', color: 0x3a7ae0, desc: 'Works far better in the first seconds of a battle (×3.5).', bonus: (c, g) => g.battle && g.battle.t < 6 ? 3.5 : 1 },
+  great: { name: 'Great Ball', mul: 1.5, desc: 'Applies a 1.5× catch multiplier.', icon: 'assets/img/great-ball.png', color: 0x2f6fe0 },
+  ultra: { name: 'Ultra Ball', mul: 2, desc: 'Applies a 2× catch multiplier.', icon: 'assets/img/ultra-ball.png', color: 0x2a2a30 },
+  dusk: { name: 'Dusk Ball', mul: 1, icon: 'assets/img/dusk-ball.png', color: 0x2f8a4a, desc: 'Works far better at night and in Gloomhollow (×3).', bonus: (c, g) => g.world.sky.isNight || g.world.biome === 'grave' ? 3 : 1 },
+  net: { name: 'Net Ball', mul: 1, icon: 'assets/img/net-ball.png', color: 0x2ab0b0, desc: 'Works far better on Water- and Bug-type Pokémon (×3.5).', bonus: c => c.mon.types.some(t => t === 'water' || t === 'bug') ? 3.5 : 1 },
+  quick: { name: 'Quick Ball', mul: 1, icon: 'assets/img/quick-ball.png', color: 0x3a7ae0, desc: 'Works far better in the first 6 seconds of battle (×5).', bonus: (c, g) => g.battle && g.battle.t < 6 ? 5 : 1 },
+  premier: { name: 'Premier Ball', mul: 1, icon: marker('#f9f9f9'), color: 0xf9f9f9, desc: 'Same catch multiplier as a Poké Ball (×1).' },
+  fast: { name: 'Fast Ball', mul: 1, icon: marker('#ff9942'), color: 0xff9942, desc: '4× on species with base Speed of at least 100.', bonus: c => c.sp.stats[5] >= 100 ? 4 : 1 },
+  timer: { name: 'Timer Ball', mul: 1, icon: marker('#45b6ad'), color: 0x45b6ad, desc: 'Gains 0.3× every 6 seconds in battle, up to 4× at 60 seconds.', bonus: (c, g) => Math.min(4, 1 + 0.3 * Math.floor((g.battle?.t || 0) / 6)) },
   master: { name: 'Master Ball', mul: 255, icon: 'assets/img/master-ball.png', color: 0x8a3fc7, desc: 'Catches any Pokémon without fail.' },
 };
 export const GOODS = {
   hyper: { name: 'Hyper Potion', icon: 'assets/img/hyper-potion.png', cat: 'Medicine', desc: 'Fully restores the HP of one Pokémon.', use: m => m.hp > 0 && m.hp < m.maxHp },
   revive: { name: 'Revive', icon: 'assets/img/revive.png', cat: 'Medicine', desc: 'Revives a fainted Pokémon with half its HP.', use: m => m.hp <= 0 },
   fullheal: { name: 'Full Heal', icon: 'assets/img/full-heal.png', cat: 'Medicine', desc: 'Cures any status condition. Used automatically on your partner in battle.' },
-  candy: { name: 'Rare Candy', icon: 'assets/img/rare-candy.png', cat: 'Treasures', desc: 'Raises the level of one Pokémon by 1.', use: m => m.level < 70 },
+  candy: { name: 'Rare Candy', icon: 'assets/img/rare-candy.png', cat: 'Treasures', desc: 'Raises the level of one Pokémon by 1.', use: m => expToNext(m) > 0 },
   shard: { name: 'Star Shard', icon: 'assets/img/star-piece.png', cat: 'Treasures', desc: 'A hidden fragment of a fallen star. Collect them to earn rewards.' },
 };
 // Campaign goods: evolution stones, foraged berries, and treasures to sell.

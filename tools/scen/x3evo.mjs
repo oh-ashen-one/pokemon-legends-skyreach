@@ -6,7 +6,7 @@ export default async (ctx) => {
   const D = await ev(() => { const { EVO_IDS, SPECIES, MOVES, BEHAVIORS, REGIONS, EVOS, LEARN, evoRoot, DEX_ORDER, STONES } = dbg.DATA; const bad = []; const homes = new Set(game.x.layout3.map(s => s.id));
     for (const id of EVO_IDS) { const s = SPECIES[id]; if (!s.flavor || !s.genus || s.stats.length !== 6 || !s.types.length || s.moves.length !== 4 || s.moves.some(m => !MOVES[m]) || !s.habitat || !REGIONS[s.biome] || !BEHAVIORS[s.behavior] || !s.temper || !(homes.has(id) || s.final)) bad.push(id); }
     const all = Object.values(EVOS).flat();
-    return { ids: EVO_IDS, bad, lines: new Set(EVO_IDS.filter(i => !SPECIES[i].final).map(evoRoot)).size, eevee: EVOS.eevee.length, kinds: [all.some(e => e.lv && !e.time), all.some(e => e.stone), all.some(e => e.time)], stones: STONES.every(s => all.some(e => e.stone === s)), learn: DEX_ORDER.filter(i => !(LEARN[i]?.length >= 4) || LEARN[i].some(([, m]) => !MOVES[m])), total: DEX_ORDER.length, uniq: new Set(DEX_ORDER.map(i => SPECIES[i].dex)).size }; });
+    return { ids: EVO_IDS, bad, lines: new Set(EVO_IDS.filter(i => !SPECIES[i].final).map(evoRoot)).size, eevee: EVOS.eevee.length, kinds: [all.some(e => e.lv && !e.time), all.some(e => e.stone), all.some(e => e.time)], stones: STONES.every(s => all.some(e => e.stone === s)), learn: DEX_ORDER.filter(i => !(LEARN[i]?.some(([l]) => l <= 1) && Array.from({length:80},(_,j)=>dbg.DATA.movesAt(i,j+1)).every(a=>a.length > 0 && a.length <= 4)) || LEARN[i].some(([, m]) => !MOVES[m])), total: DEX_ORDER.length, uniq: new Set(DEX_ORDER.map(i => SPECIES[i].dex)).size }; });
   check('at least 20 evolution lines gained earlier stages', D.lines >= 20 && ['charmeleon', 'ivysaur', 'wartortle'].every(i => D.ids.includes(i)), D.lines);
   check('Eevee has eight evolutions', D.eevee === 8);
   check('level, stone and time-of-day evolutions exist', D.kinds.every(Boolean) && D.stones);
@@ -44,7 +44,7 @@ export default async (ctx) => {
   await page.click(`.m-learn [data-i="${idx}"]`); await page.click('.m-learn [data-i="1"]'); await page.keyboard.press('Escape'); await page.waitForTimeout(100);
   check('forgotten moves can be relearned', await ev(() => game.party[0].moves[1] === old && game.ui.isOpen));
   await ev(() => game.ui.closeMenu());
-  check('levelling up queues learnset moves', await ev(() => { const [l, id] = dbg.DATA.LEARN.bulbasaur.find(([l]) => l > 10); const m = dbg.DATA.makeMon('bulbasaur', l - 1); m.moves = m.moves.filter(k => k !== id); game.party.push(m); game.giveExp(dbg.DATA.expToNext(m.level), m); const ok = game.growth.queue.some(q => q.mon === m && q.move === id); game.growth.queue = []; game.party.pop(); return ok; }));
+  check('levelling up queues learnset moves', await ev(() => { const [l, id] = dbg.DATA.LEARN.bulbasaur.find(([l]) => l > 10); const m = dbg.DATA.makeMon('bulbasaur', l - 1); m.moves = m.moves.filter(k => k !== id); game.party.push(m); m.exp = dbg.DATA.expToNext(m) - 1; game.giveExp(2, m); const ok = game.growth.queue.some(q => q.mon === m && q.move === id); game.growth.queue = []; game.party.pop(); return ok; }));
 
   // every evolution through the real triggers
   const R = await ev(async () => { T.fast(); game.ui3.learn = async () => -1; const { EVOS, makeMon, SPECIES } = dbg.DATA; const bad = []; let n = 0;
@@ -53,7 +53,7 @@ export default async (ctx) => {
       dbg.time(e.time === 'n' ? 23 : 12);
       if (e.time && EVOS[f].length === 1) { dbg.time(e.time === 'n' ? 12 : 23); if (dbg.GROW.evoFor({ ...m, level: e.lv }, game.world.sky.isNight)) bad.push(f + ':wrongtime'); dbg.time(e.time === 'n' ? 23 : 12); }
       if (e.stone) { game.inv['st_' + e.stone] = 1; if (!game.x.useItem('st_' + e.stone, 0)) bad.push(f + ':stone'); }
-      else { if (dbg.GROW.evoFor(m, game.world.sky.isNight)) bad.push(f + ':early'); game.giveExp(dbg.DATA.expToNext(m.level), m); }
+      else { if (dbg.GROW.evoFor(m, game.world.sky.isNight)) bad.push(f + ':early'); m.exp = dbg.DATA.expToNext(m) - 1; game.giveExp(2, m); }
       await T.until(() => m.id === e.to, 8); await T.until(() => !game.growth.busy && !game.growth.queue.length, 5);
       if (m.id !== e.to || m.types.join() !== SPECIES[e.to].types.join() || !!m.shiny !== (n % 2 === 0) || (e.stone && game.inv['st_' + e.stone] !== 0)) bad.push(`${f}>${e.to}:${m.id}`); }
     return { n, bad }; });

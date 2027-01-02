@@ -23,6 +23,8 @@ import { Battle, clampArena } from './battle.js';
 import { makeBall } from './ball.js';
 import { UI, UIH } from './ui.js';
 import { GameAudio } from './audio.js';
+import { BOUNDS as PIN_LIMIT } from './biomes.js';
+import { fieldMap } from './field-map.js';
 import { SPECIES, DEX_ORDER, BASE_IDS, MOVES, BALLS, makeMon, expToNext, levelUp, itemName, itemIcon, setX4 } from './data.js';
 import { L, ARENA_R, getHeight, zoneAt, makeMapCanvas, MAP_SIZE, MAP_C, lakeDist, foothillMask, tallGrass, ascentPath } from './terrain.js';
 import { U, clamp, lerp, damp, dampAngle, smooth, rr, rand, easeOut, easeInOut, easeBack, wrapAngle } from './util.js';
@@ -56,9 +58,22 @@ export class Game {
     this.time = 0; this.timers = []; this.mode = 'loading'; this.creatures = []; this.balls = []; this.captures = [];
     this.cam = { yaw: 0, pitch: 0.13, dist: 6, cur: V(), look: V(), shake: 0, fov: 55, lock: false, override: null, side: 0 };
     this.keys = {}; this.mouse = { l: false, r: false, dx: 0, dy: 0 }; this.timeScale = 1; this.stopT = 0; this.slowT = 0;
-    this.settings = { muted: false, quality: this.params.get('quality') || 'high', sensitivity: 1, weather: 'auto' };
+    this.settings = { minimap: true, hints: true, hudScale: '1', muted: false, quality: this.params.get('quality') || 'high', sensitivity: 1, weather: 'auto' };
+    try {
+      this.settings.minimap = localStorage.getItem('skyreach-minimap') !== 'off';
+      this.settings.hints = localStorage.getItem('skyreach-hints') !== 'off';
+      const scale = localStorage.getItem('skyreach-hudScale');
+      if (['0.85','1','1.15'].includes(scale)) this.settings.hudScale = scale;
+    } catch {}
     this.bond = 0;
     this.ui = new UI(uiRoot, {
+      onPin: point => {
+        this.waypoint = point && {
+          x:clamp((point.u-0.5)*MAP_SIZE + MAP_C.x, PIN_LIMIT.x0, PIN_LIMIT.x1),
+          z:clamp((point.v-0.5)*MAP_SIZE + MAP_C.z, PIN_LIMIT.z0, PIN_LIMIT.z1)
+        };
+        this.ui.updateMenu(this.menuState());
+      },
       onStart: m => this.begin(m), onClose: () => this.onMenuClosed(), onSetLead: i => this.setLead(i), onSwap: (i, j) => this.swap(i, j), onSwapBox: (i, j) => this.swapBox(i, j),
       onHeal: i => this.usePotion(i), onSfx: n => { this.audio.unlock(); this.audio.sfx(n); }, onCry: id => this.audio.cry(id), onSetting: (k, v) => this.setting(k, v), onQuit: () => this.quit(),
       onUse: (k, i) => this.x.useItem(k, i), onTravel: id => this.x.travel(id), onMount: k => { this.x.setMount(k); this.ui.updateMenu(this.menuState()); }, onTrack: id => { if (id.startsWith('tale_')) { this.adv.saga.track(id.slice(5)); this.ui.updateMenu(this.menuState()); return; } this.x.s.track = this.x.s.track === id ? null : id; this.ui.updateMenu(this.menuState()); },
@@ -66,6 +81,7 @@ export class Game {
       onFilter: async F => { const k = await this.ui3.list({ title: 'Filter & sort', items: F.items }); if (k == null) return; if (!k) return F.apply(''); const it = F.items.find(i => i.v === k); const v = await this.ui3.list({ title: it.t, items: it.opts.map(([v, t]) => ({ t, v: 'v' + v })) }); if (v != null) F.apply(k, v.slice(1)); },
       onRebind: () => this.ui3.rebind(), onEvolve: i => this.party[i] && this.growth.request(this.party[i]), onRelearn: i => this.growth.relearn(i),
     });
+    this.applyHUD();
     this.ui3 = installUI4(new UI3(this.ui, UIH)); this.ui.banner3 = (...a) => this.ui3.comboBanner(...a);
     this.ui3.onOpen = () => { this.keys = {}; this.mouse.l = this.mouse.r = false; this.keyAim = false; this.relock = false; document.exitPointerLock?.(); };
     this.ui3.onClose = (m, silent) => { this.keys = {}; if (!silent && this.mode === 'play') { this.relock = true; setTimeout(() => { if (this.relock && !this.ui3.open && !this.ui.isOpen && !this.cine) { this.relock = false; this.lockPointer(); } }, 60); } };
@@ -120,16 +136,17 @@ export class Game {
 
   // ------------------------------------------------------------ state
   resetState() {
+    this.waypoint = null;
     this.party = [makeMon('pikachu', 14)]; this.party[0].maxHp = this.party[0].hp = Math.round(this.party[0].maxHp * 1.2); this.party[0].starter = true;
     this.box = []; this.lead = 0; this.inv = { poke: 20, great: 8, ultra: 3, potion: 5, quick: 3, revive: 1, fullheal: 2 }; this.ballSel = 'poke';
     this.dex = { pikachu: { seen: true, caught: true, count: 1 } }; this.playTime = 0; this.bossDone = false; this.flags = {}; this.battlesWon = 0; this.bond = 0;
   }
   save() {
     if (this.demo || this.noSave || this.flags.adv?.nuz?.over) return;
-    try { const now = Date.now(); if (now - (this.prevAt || 0) > 300000) { const old = localStorage.getItem(SAVE); if (old && this.prevAt) localStorage.setItem(SAVE + '-prev', old); this.prevAt = now; } localStorage.setItem(SAVE, JSON.stringify({ party: this.party, box: this.box, lead: this.lead, inv: this.inv, dex: this.dex, playTime: this.playTime, bossDone: this.bossDone, flags: this.flags, battlesWon: this.battlesWon, time: this.world.sky.time, pos: [this.player.pos.x, this.player.pos.z] })); } catch {}
+    try { const now = Date.now(); if (now - (this.prevAt || 0) > 300000) { const old = localStorage.getItem(SAVE); if (old && this.prevAt) localStorage.setItem(SAVE + '-prev', old); this.prevAt = now; } localStorage.setItem(SAVE, JSON.stringify({ waypoint: this.waypoint, party: this.party, box: this.box, lead: this.lead, inv: this.inv, dex: this.dex, playTime: this.playTime, bossDone: this.bossDone, flags: this.flags, battlesWon: this.battlesWon, time: this.world.sky.time, pos: [this.player.pos.x, this.player.pos.z] })); } catch {}
   }
   load() {
-    try { const s = fixSave(JSON.parse(localStorage.getItem(SAVE)), CHAPTERS); if (!s) return false; Object.assign(this, { party: s.party, box: s.box || [], lead: s.lead || 0, inv: s.inv, dex: s.dex, playTime: s.playTime || 0, bossDone: !!s.bossDone, flags: s.flags || {}, battlesWon: s.battlesWon || 0 });
+    try { const s = fixSave(JSON.parse(localStorage.getItem(SAVE)), CHAPTERS); if (!s) return false; Object.assign(this, { waypoint: Number.isFinite(s.waypoint?.x) && Number.isFinite(s.waypoint?.z) ? s.waypoint : null, party: s.party, box: s.box || [], lead: s.lead || 0, inv: s.inv, dex: s.dex, playTime: s.playTime || 0, bossDone: !!s.bossDone, flags: s.flags || {}, battlesWon: s.battlesWon || 0 });
       this.world.sky.time = s.time ?? 9; if (s.pos && !this.params.has('safe') && getHeight(s.pos[0], s.pos[1]) > 0 && !this.inArena(V(s.pos[0], 0, s.pos[1]), 20)) this.player.place(s.pos[0], s.pos[1]); return true; } catch { return false; }
   }
   hasSave() { try { return !!localStorage.getItem(SAVE); } catch { return false; } }
@@ -183,10 +200,20 @@ export class Game {
     Object.assign(this.player, { crouch: false, aiming: false, faceYaw: null, hp: 100, lockT: 0, idleAnim: null }); this.player.input = { x: 0, y: 0, sprint: false };
     this.vfx.clear(); this.world.sky.mood = 0; this.bossMoodTarget = 0; this.throwing = false; this.keyAim = false; this.target = null; this.cam.inCap = false; if (this.ui.banner) this.ui.banner.style.visibility = ''; this.setBall('poke'); this.props.bossAmt = 0; this.props.beaconOff = false; this.cam.override = null; this.cam.lock = false; this.cine = null; this.slowT = 0; this.respawns = [];
   }
+  applyHUD() {
+    this.ui.hudScale = Number(this.settings.hudScale);
+    this.ui.hud.style.setProperty('--hud-scale', this.settings.hudScale);
+    this.ui.hud.classList.toggle('hide-hints', !this.settings.hints);
+  }
   setting(k, v) {
     if (k === 'timeSkip') { this.skipTo(v); return; }
     if (k === 'diff') { if (this.story) { this.adv.setDiff(v.replace('d-', '')); if (this.ui.isOpen) this.ui.updateMenu(this.menuState()); } return; }
+    if (k === 'minimap') try { localStorage.setItem('skyreach-minimap', v ? 'on' : 'off'); } catch {}
     this.settings[k] = v;
+    if (k === 'hints' || k === 'hudScale') {
+      this.applyHUD();
+      try { localStorage.setItem('skyreach-' + k, k === 'hints' ? (v ? 'on' : 'off') : v); } catch {}
+    }
     if (k === 'muted') this.audio.setMuted(v); if (k === 'quality') { this.world.setQuality(v); if (this.remember) try { localStorage.setItem('skyreach-quality', v); } catch {} }
     if (k === 'weather') { this.world.sky.auto = v === 'auto'; if (v !== 'auto') this.world.sky.setWeather(v); }
   }
@@ -337,6 +364,8 @@ export class Game {
   menuState(extra = {}) {
     const uv = p => ({ u: (p.x - MAP_C.x) / MAP_SIZE + 0.5, v: (p.z - MAP_C.z) / MAP_SIZE + 0.5 });
     const st = this.menuBase(uv, extra);
+    const pin = this.waypoint;
+    if (pin) st.map.waypoint = { ...uv(pin), dist: Math.round(Math.hypot(pin.x-this.player.pos.x,pin.z-this.player.pos.z)) };
     if (this.story) { st.adv = this.adv.journal(); st.settings.diff = 'd-' + (this.adv.s.diff || 'medium'); st.map.pois.unshift(...this.adv.mapPois(uv)); st.map.overlay = this.adv.overlay(); if (this.nuz) st.map.overlay = this.nuz.overlay(st.map.overlay); }
     if (this.deep) st.grow = { evo: this.party.map(m => this.growth.ready(m)?.to || null) };
     return st;
@@ -782,6 +811,7 @@ export class Game {
   }
 
   frame(rdt) {
+    if (this.fieldCanvas && (this.cine || this.battle || this.ui.isOpen || this.ui3.open)) this.fieldCanvas.hidden = true;
     this.fps = lerp(this.fps || 60, 1 / Math.max(rdt, 1e-3), 0.05);
     if (this.mode === 'play' && !this.ui.isOpen && this.playTime > 3 && !this.params.has('fixedres')) this.world.adapt(rdt);
     let dt = rdt;
@@ -1010,6 +1040,13 @@ export class Game {
     if (zn !== this.zone) { this.zoneT = (this.zoneT || 0) + 1 / 60; if (this.zoneT > 0.6 || !this.zone) { this.zone = zn; this.zoneT = 0; if (!B && !this.demo && !(this.story && (this.playTime < 3 || this.cine || !this.ui3.chapter.hidden))) u.zoneBanner(zn, zs); } } else this.zoneT = 0;
     const mk = (p, kind) => ({ angle: Math.atan2(-(p.x - P.pos.x), -(p.z - P.pos.z)), kind, dist: Math.round(Math.hypot(p.x - P.pos.x, p.z - P.pos.z)) });
     const markers = []; const goal = this.story ? this.adv.guide() : null; if (goal) markers.push(mk(goal, 'goal')); if (!this.bossDone && !this.story) markers.push(mk(L.summit, 'boss')); markers.push(mk(L.camp, 'camp'), mk(L.lake, 'lake')); if (this.x.on) { this.mkT = (this.mkT || 0) - 1; if (this.mkT <= 0 || !this.xmk) { this.mkT = 6; this.xmk = this.x.markers(mk); } markers.push(...this.xmk); }
+    const pin = this.waypoint;
+    if (pin) {
+      const mark = mk(pin,'waypoint');
+      if (mark.dist < 5) { this.waypoint = null; u.toast('Waypoint reached', {kind:'info'}); }
+      else markers.unshift(mark);
+    }
+    fieldMap(this,markers);
     u.setPlayer({ stamina: P.stamina, mount: P.mountKind, mountMode: P.mountFly ? 'fly' : P.mountWater ? 'lapras' : P.mount ? 'arcanine' : null, time: this.world.sky.time, weather: this.world.sky.weather, zone: this.zone, objective: this.demo?.objective || this.objective(), dexCaught: this.caughtCount, dexTotal: DEX_ORDER.length, heading: this.cam.yaw, markers });
   }
   updateAudio(dt) {

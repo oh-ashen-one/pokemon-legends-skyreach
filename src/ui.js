@@ -799,7 +799,8 @@ export class UI {
     if (this._battle || this._boss) return;
     const hd = num(p.heading);
     const bearing = (((-hd * 180 / Math.PI) % 360) + 360) % 360;
-    const off = Math.round((COMPASS_W / 2 - (bearing + 90) * PPD) * this.u * 2) / 2;
+    const unit = this.u * (this.hudScale || 1);
+    const off = Math.round((COMPASS_W / 2 - (bearing + 90) * PPD) * unit * 2) / 2;
     if (off !== this._coff) { this._coff = off; this.cstrip.style.transform = `translate3d(${off}px,0,0)`; }
     const ms = p.markers || [];
     while (this.marks.length < ms.length) {
@@ -814,15 +815,15 @@ export class UI {
       if (M.kind !== kind) { M.kind = kind; attr(M.el, 'data-k', kind); M.g.innerHTML = ic(ICONS[kind] ? kind : 'pin'); }
       let deg = -wrap(num(m.angle) - hd) * 180 / Math.PI;
       const lim = COMPASS_SPAN / 2 - 4, out = Math.abs(deg) > lim;
-      const sticky = kind === 'boss' || kind === 'target' || kind === 'goal';
+      const sticky = kind === 'boss' || kind === 'target' || kind === 'goal' || kind === 'waypoint';
       show(M.el, !out || sticky);
       if (out && !sticky) continue;
       deg = clamp(deg, -lim, lim);
       cls(M.el, 'edge', out);
-      const x = Math.round(deg * PPD * this.u);
+      const x = Math.round(deg * PPD * unit);
       if (x !== M.x) { M.x = x; M.el.style.transform = `translate3d(${x}px,0,0)`; }
       let clash = false;
-      for (let j = 0; j < placed.length; j++) if (Math.abs(placed[j] - x) < 38 * this.u) { clash = true; break; }
+      for (let j = 0; j < placed.length; j++) if (Math.abs(placed[j] - x) < 38 * unit) { clash = true; break; }
       if (!clash) placed.push(x);
       txt(M.d, m.dist == null || clash ? '' : fmtDist(m.dist));
     }
@@ -1062,6 +1063,12 @@ export class UI {
       if (t) return this._setTab(t.dataset.tab);
       if (e.target.closest('[data-close]')) return this._userClose();
       const ev = e.target.closest('[data-evo]'); if (ev) { this._f.dex = {}; this._sfx('uiSelect'); this._focus('d:' + DEX_ORDER.indexOf(ev.dataset.evo), true); return; }
+      if (e.target.closest('[data-unpin]')) return this._call('onPin', null);
+      const frame = e.target.closest('.pk-mapframe');
+      if (frame && (!e.target.closest('[data-pin]') || e.shiftKey)) {
+        const b = frame.getBoundingClientRect();
+        return this._call('onPin', { u: (e.clientX-b.left)/b.width, v: (e.clientY-b.top)/b.height });
+      }
       const pin = e.target.closest('[data-pin]'); if (pin) return this._focus('m:' + pin.dataset.pin);
       if (e.target.closest('[data-clear]')) { this._f[this._tab] = {}; this._sfx('uiBack'); return this._refilter(); }
       const o = e.target.closest('[data-opt]');
@@ -1661,11 +1668,14 @@ export class UI {
     const pl = map.player;
     const labels = (map.labels || []).map(l => `<span class="pk-region" style="left:${pc(l.u)};top:${pc(l.v)}">${esc(l.label)}</span>`).join('');
     const pins = labels + pois.map((p, i) => `<div class="pk-poi${i === this._msel ? ' sel' : ''}${p.u > 0.72 ? ' flip' : ''}${p.minor ? ' minor' : ''}${p.found === false ? ' unk' : ''}" data-pin="${i}" data-k="${esc(p.kind)}" style="left:${pc(p.u)};top:${pc(p.v)}"><span class="g">${ic(ICONS[p.kind] ? p.kind : 'pin')}</span><span class="lb">${esc(p.label)}</span></div>`).join('');
+    const wp = map.waypoint;
+    const mark = wp ? '<span class="pk-my-pin" style="left:'+pc(wp.u)+';top:'+pc(wp.v)+'">'+ic('pin')+'</span>' : '';
     const me = pl ? `<div class="pk-me" style="left:${pc(pl.u)};top:${pc(pl.v)};--rot:${(-num(pl.heading)).toFixed(3)}rad"><i class="cone"></i>${ic('arrow')}</div>` : '';
     const kinds = [...new Set(pois.map(p => p.kind))];
-    return `<div class="pk-mtab"><div class="pk-mapframe"><canvas></canvas>${map.canvas ? '' : '<div class="pk-empty">Map unavailable</div>'}${pins}${me}<div class="north">N</div></div>
+    return `<div class="pk-mtab"><div class="pk-mapframe"><canvas></canvas>${map.canvas ? '' : '<div class="pk-empty">Map unavailable</div>'}${pins}${me}${mark}<div class="north">N</div></div>
       <div class="right"><div class="pk-mapnow"><small>Current location</small><h2>${esc(this._zone || 'Skyreach')}</h2><div class="w">${ic(weatherIcon(this._wi === 'moon' || this._wi === 'sun' ? 'clear' : this._wi, this._time))}${fmtClock(this._time)}</div>
       ${this._objective ? `<div class="o">${ic('target')}<span>${esc(this._objective)}</span></div>` : ''}</div>
+      <div class="pk-pinhint">${wp ? '<button data-unpin>Clear pin · '+wp.dist+' m</button> Click to move it' : 'Click the map to pin a waypoint'}</div>
       <h3 class="pk-h3">${ic('pin')}Locations</h3>
       <div class="pk-poilist pk-scroll">${pois.map((p, i) => `<div class="pk-poirow${i === this._msel ? ' sel' : ''}" data-nav="m:${i}" data-k="${esc(p.kind)}"><span class="g">${ic(ICONS[p.kind] ? p.kind : 'pin')}</span><span>${esc(p.label)}</span>${p.travel ? `<em>${ic('flying')}Travel</em>` : p.found && p.id ? `<em class="ok">${ic('check')}</em>` : ''}</div>`).join('') || '<div class="pk-empty">No locations discovered.</div>'}</div>
       ${pois[this._msel] ? `<div class="pk-poiinfo"><div><b>${esc(pois[this._msel].label)}</b><small>${esc(pois[this._msel].desc || (pois[this._msel].kind === 'boss' ? 'Rayquaza circles above the summit.' : 'Part of the Skyreach valley.'))}</small></div>${pois[this._msel].kind === 'camp' ? `<button class="pk-btn primary${pois[this._msel].travel ? '' : ' off'}" data-nav="travel" data-skip="1" data-nohover="1">${ic('flying')}<span>${pois[this._msel].travel ? 'Travel' : 'Locked'}</span></button>` : ''}</div>` : ''}
@@ -1708,7 +1718,10 @@ export class UI {
     const ti = this._tskip ?? 1;
     return `<div class="pk-stab${S.diff ? ' more' : ''}"><div class="pk-panel pk-settings">
       ${row('muted', S.muted ? 'mute' : 'sound', 'Sound', 'Music, effects and Pokémon cries', seg([['false', 'On'], ['true', 'Muted']], !!S.muted))}
+      ${row('minimap', 'map', 'Minimap', 'Gold marks your quest. Cyan marks your pin.', seg([['true','On'],['false','Off']], !!S.minimap))}
       ${row('quality', 'fairy', 'Graphics Quality', 'Lower this for smoother performance', seg([['high', 'High'], ['medium', 'Medium'], ['low', 'Low']], S.quality))}
+      ${row('hints', 'eye', 'Control hints', 'Button reminders and tutorial tips', seg([['true','On'],['false','Off']], !!S.hints))}
+      ${row('hudScale', 'eye', 'HUD scale', 'Size of the in-game display', seg([['0.85','85%'],['1','100%'],['1.15','115%']], S.hudScale))}
       ${row('sensitivity', 'eye', 'Camera Sensitivity', 'How quickly the camera turns', `<div class="pk-slider"><div class="tr"><i style="width:${pct}%"></i><b style="left:${pct}%"></b></div></div><span class="val">${sens.toFixed(2)}</span>`)}
       ${row('weather', weatherIcon(S.weather), 'Weather', 'Let the skies change, or hold one forecast', seg(WEATHERS.map(w => [w, cap(w), weatherIcon(w)]), S.weather))}
       ${row('timeSkip', 'clock', 'Time of Day', `Rest until a chosen hour · now ${fmtClock(this._time)}`, `<div class="pk-seg act">${TIMES.map(([l, , i], k) => `<span class="${k === ti ? 'pick' : ''}${this._tskipped === k ? ' on' : ''}" data-opt="${k}" data-tod="${k}">${ic(i)}${l}</span>`).join('')}</div>`)}
@@ -1727,7 +1740,7 @@ export class UI {
   _opt(id, v) {
     const k = id.split(':')[1];
     this._sfx('uiSelect');
-    if (k === 'muted') this._setting(k, v === 'true');
+    if (k === 'muted' || k === 'minimap' || k === 'hints') this._setting(k, v === 'true');
     else if (k === 'timeSkip') { this._tskip = this._tskipped = +v; this._setting(k, TIMES[+v][1]); }
     else this._setting(k, v);
   }
@@ -1736,7 +1749,8 @@ export class UI {
     const cyc = (arr, cur) => arr[(Math.max(0, arr.indexOf(cur)) + d + arr.length) % arr.length];
     if (k === 'quit') return;
     this._sfx('uiMove');
-    if (k === 'muted') this._setting(k, !S.muted);
+    if (k === 'muted' || k === 'minimap' || k === 'hints') this._setting(k, !S[k]);
+    else if (k === 'hudScale') this._setting(k, cyc(['0.85','1','1.15'], S.hudScale));
     else if (k === 'quality') this._setting(k, cyc(['high', 'medium', 'low'], S.quality));
     else if (k === 'diff') this._setting(k, cyc(DIFF_IDS.map(d => 'd-' + d), S.diff));
     else if (k === 'weather') this._setting(k, cyc(WEATHERS, S.weather));

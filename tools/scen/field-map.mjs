@@ -1,0 +1,33 @@
+import assert from 'node:assert/strict';
+export const query = '?play=1&story=1&quality=low';
+export default async function ({ page, ev, shot }) {
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  await page.waitForFunction(() => game.mode === 'play' && game.story);
+  await ev(()=>{game.noLock=true;game.passive=true;});
+  await page.waitForSelector('.pk-field-map:visible',{timeout:5000});
+  await ev(()=>game.openMenu('map'));
+  const map = page.locator('.pk-mapframe');
+  await page.waitForTimeout(500);
+  await map.click({position:{x:170,y:130}});
+  await page.waitForSelector('[data-unpin]',{timeout:3500});
+  await shot('pin');
+  await page.locator('[data-unpin]').click();
+  assert.equal(await ev(()=>game.waypoint),null);
+  await map.click({position:{x:175,y:140}});
+  const pin = await ev(()=>game.waypoint);
+  assert(pin && Number.isFinite(pin.x));
+  await ev(()=>game.openMenu('settings'));
+  await page.locator('[data-nav="s:minimap"] [data-opt=false]').click({timeout:4000});
+  assert.equal(await ev(()=>game.settings.minimap),false);
+  await page.locator('[data-nav="s:minimap"] [data-opt=true]').click();
+  await page.locator('[data-nav="s:hints"] [data-opt=false]').click();
+  await page.locator('[data-nav="s:hudScale"] [data-opt="0.85"]').click();
+  await ev(()=>game.ui.closeMenu());
+  assert.deepEqual(await ev(()=>[game.ui.hudScale,getComputedStyle(game.ui.hints).display]),[0.85,'none']);
+  await page.reload();
+  await page.waitForFunction(()=>game.mode==='play');
+  assert.deepEqual(await ev(()=>[game.ui.hudScale,game.settings.hints]),[0.85,false]);
+  console.log('PASS place and clear pin, toggle minimap, scale and hints persist');
+  assert.deepEqual(errors,[]);
+}

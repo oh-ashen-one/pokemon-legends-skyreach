@@ -1192,7 +1192,7 @@
 .story.in-battle .pk-party { top: calc(50% - calc(var(--u)*250)); left: calc(var(--u)*22); scale: .85; transform-origin: 0 0; translate: 0 calc(var(--u)*30); }
 
 /* ---------- second expansion ---------- */
-.pk-stab.more { gap: calc(var(--u)*10); } .pk-stab.more .pk-srow { min-height: calc(var(--u)*66); padding: calc(var(--u)*6) calc(var(--u)*18); } .pk-srow[data-nav="s:diff"] .pk-seg span { padding: 0 calc(var(--u)*11); }
+.pk-stab.more { gap: calc(var(--u)*10); } .pk-stab.more .pk-srow { min-height: calc(var(--u)*57); padding: calc(var(--u)*4) calc(var(--u)*18); } .pk-srow[data-nav="s:diff"] .pk-seg span { padding: 0 calc(var(--u)*11); }
 .pk-foe .sty.x4 { color: #ffe08a; }
 .pk-hud4 { display: flex; flex-direction: column; align-items: flex-start; gap: calc(var(--u)*3); margin-top: calc(var(--u)*2); font-size: calc(var(--u)*11.5); white-space: nowrap; font-weight: 900; } .in-battle .pk-hud4 { display: none; }
 .pk-hud4 > div { padding: calc(var(--u)*2) calc(var(--u)*10); border-radius: calc(var(--u)*12); background: rgba(16,26,52,.72); box-shadow: inset 0 0 0 calc(var(--u)*1.5) rgba(255,255,255,.18); }
@@ -1264,3 +1264,12 @@
 .pk-sum.champ, .pk-sum.end-dawn { --ec: #ffd060; background: radial-gradient(circle at 50% 35%, #5a4420, #221a14 55%, #0c0a08); } .pk-sum.end-warden { --ec: #70c0ff; background: radial-gradient(circle at 50% 35%, #1e3c5e, #101a2c 55%, #06080e); } .pk-sum.end-crown { --ec: #ff4060; }
 .pk-sum.champ h1, .pk-sum[class*="end-"] h1 { color: #fff; text-shadow: 0 0 calc(var(--u)*30) var(--ec); font-size: calc(var(--u)*52); } .pk-sum .team img { filter: none; } .pk-sum .al { margin: calc(var(--u)*-8) 0 calc(var(--u)*14); color: var(--ec); font-weight: 800; }
 .pk-banner.under { visibility: hidden; }
+.pk-seg.song span.on { min-width: calc(var(--u)*158); text-align: center; }
+.pk-seg.song span:not(.on) { font-size: calc(var(--u)*22); line-height: 1; min-width: calc(var(--u)*42); }
+.pk-ui .pk-settings .pk-srow { min-height:calc(var(--u)*43); padding:calc(var(--u)*1) calc(var(--u)*14); }
+.pk-ui .pk-settings { overflow-y:auto; gap: calc(var(--u)*1); padding: calc(var(--u)*5) calc(var(--u)*10); }
+.pk-ui .pk-settings .si { width:calc(var(--u)*35); height:calc(var(--u)*35); }
+.pk-ui .pk-settings .sl { line-height: 1.12; }
+.pk-ui .pk-settings .sl b { font-size:calc(var(--u)*16); }
+.pk-ui .pk-stab { gap: calc(var(--u)*8); padding-top: 0; }
+.pk-ui .pk-seg.song span.file { font-size: calc(var(--u)*14); color: #3155a1; }

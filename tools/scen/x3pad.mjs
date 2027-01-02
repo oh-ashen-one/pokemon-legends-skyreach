@@ -32,7 +32,7 @@ export default async (ctx) => {
   check('every menu tab is reachable', new Set(tabs).size === 8, tabs);
   const menu = await ev(async () => { const u = game.ui; u._setTab('party'); await G.tap('Right'); await G.tap('A'); const act = u._fid; await G.tap('A'); const lead = game.lead;
     u._setTab('dex'); await G.tap('Y'); const filt = game.ui3.open; await G.tap('A'); await G.tap('Down', 'A'); const f = u._f.dex.st;
-    u._setTab('settings'); await G.tap('Down'); const q0 = game.settings.quality; await G.tap('Right'); const q1 = game.settings.quality; await G.tap('Left');
+    u._setTab('settings'); await G.tap('Down', 'Down'); const q0 = game.settings.quality; await G.tap('Right'); const q1 = game.settings.quality; await G.tap('Left');
     u._setTab('journal'); await G.tap('Down', 'A'); const tr = game.x.s.track; await G.tap('A');
     game.party[0].hp = 10; u._setTab('bag'); u._focus('b:3'); await G.tap('A', 'A'); const healed = game.party[0].hp > 10; if (u._mode) await G.tap('B');
     u._setTab('party'); return { act, lead, filt, f, q: q0 !== q1, tr, healed }; });

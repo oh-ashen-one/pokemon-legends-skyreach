@@ -2,6 +2,7 @@ import './ui.css';
 import { DIFFS, DIFF_IDS } from './difficulty.js';
 import { keyName, BIND } from './input.js';
 import { INPUT, glyph, padFor, padName, label as keyLabel } from './input.js';
+import { themes } from './area-audio.js';
 import { EVOS, evoLine, evoText, STONES, SPECIES, DEX_ORDER, MOVES, TYPE_COLORS, BALLS, GOODS, STATUS, RARITY, REGIONS, BEHAVIORS, effectiveness, expToNext } from './data.js';
 
 /* ------------------------------------------------------------------ helpers */
@@ -1708,7 +1709,9 @@ export class UI {
     const ti = this._tskip ?? 1;
     return `<div class="pk-stab${S.diff ? ' more' : ''}"><div class="pk-panel pk-settings">
       ${row('muted', S.muted ? 'mute' : 'sound', 'Sound', 'Music, effects and Pokémon cries', seg([['false', 'On'], ['true', 'Muted']], !!S.muted))}
+      ${row('soundtrack', 'sound', 'Area music', esc(S.zone || 'Overworld'), '<div class="pk-seg song"><span data-opt="prev">‹</span><span class="on" data-opt="auto">' + (S.soundtrack === 'local' ? S.hasFile ? 'My recording' : 'Select file' : themes[S.soundtrack]) + '</span><span data-opt="next">›</span><span class="file" data-opt="file">Use file</span></div>')}
       ${row('quality', 'fairy', 'Graphics Quality', 'Lower this for smoother performance', seg([['high', 'High'], ['medium', 'Medium'], ['low', 'Low']], S.quality))}
+      ${row('ambience', 'sound', 'Nature sounds', 'Crickets, birds, wind and rain', seg([['0','Off'],['10','10%'],['25','25%'],['50','50%'],['100','100%']], S.ambience))}
       ${row('sensitivity', 'eye', 'Camera Sensitivity', 'How quickly the camera turns', `<div class="pk-slider"><div class="tr"><i style="width:${pct}%"></i><b style="left:${pct}%"></b></div></div><span class="val">${sens.toFixed(2)}</span>`)}
       ${row('weather', weatherIcon(S.weather), 'Weather', 'Let the skies change, or hold one forecast', seg(WEATHERS.map(w => [w, cap(w), weatherIcon(w)]), S.weather))}
       ${row('timeSkip', 'clock', 'Time of Day', `Rest until a chosen hour · now ${fmtClock(this._time)}`, `<div class="pk-seg act">${TIMES.map(([l, , i], k) => `<span class="${k === ti ? 'pick' : ''}${this._tskipped === k ? ' on' : ''}" data-opt="${k}" data-tod="${k}">${ic(i)}${l}</span>`).join('')}</div>`)}
@@ -1727,6 +1730,8 @@ export class UI {
   _opt(id, v) {
     const k = id.split(':')[1];
     this._sfx('uiSelect');
+    if (k === 'soundtrack' && v === 'file') return this._call('onRecording');
+    if (k === 'soundtrack' && v !== 'auto') return this._adjust(k, v === 'prev' ? -1 : 1);
     if (k === 'muted') this._setting(k, v === 'true');
     else if (k === 'timeSkip') { this._tskip = this._tskipped = +v; this._setting(k, TIMES[+v][1]); }
     else this._setting(k, v);
@@ -1737,6 +1742,8 @@ export class UI {
     if (k === 'quit') return;
     this._sfx('uiMove');
     if (k === 'muted') this._setting(k, !S.muted);
+    else if (k === 'soundtrack') this._setting(k, cyc([...Object.keys(themes), ...(S.hasFile ? ['local'] : [])], S.soundtrack));
+    else if (k === 'ambience') this._setting(k, cyc(['0','10','25','50','100'], S.ambience));
     else if (k === 'quality') this._setting(k, cyc(['high', 'medium', 'low'], S.quality));
     else if (k === 'diff') this._setting(k, cyc(DIFF_IDS.map(d => 'd-' + d), S.diff));
     else if (k === 'weather') this._setting(k, cyc(WEATHERS, S.weather));

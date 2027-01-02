@@ -23,6 +23,7 @@ import { Battle, clampArena } from './battle.js';
 import { makeBall } from './ball.js';
 import { UI, UIH } from './ui.js';
 import { GameAudio } from './audio.js';
+import { chooseRecording, loadRecordings, musicArea, regionTrack } from './area-audio.js';
 import { SPECIES, DEX_ORDER, BASE_IDS, MOVES, BALLS, makeMon, expToNext, levelUp, itemName, itemIcon, setX4 } from './data.js';
 import { L, ARENA_R, getHeight, zoneAt, makeMapCanvas, MAP_SIZE, MAP_C, lakeDist, foothillMask, tallGrass, ascentPath } from './terrain.js';
 import { U, clamp, lerp, damp, dampAngle, smooth, rr, rand, easeOut, easeInOut, easeBack, wrapAngle } from './util.js';
@@ -56,9 +57,21 @@ export class Game {
     this.time = 0; this.timers = []; this.mode = 'loading'; this.creatures = []; this.balls = []; this.captures = [];
     this.cam = { yaw: 0, pitch: 0.13, dist: 6, cur: V(), look: V(), shake: 0, fov: 55, lock: false, override: null, side: 0 };
     this.keys = {}; this.mouse = { l: false, r: false, dx: 0, dy: 0 }; this.timeScale = 1; this.stopT = 0; this.slowT = 0;
-    this.settings = { muted: false, quality: this.params.get('quality') || 'high', sensitivity: 1, weather: 'auto' };
+    this.settings = { ambience: '25', muted: false, quality: this.params.get('quality') || 'high', sensitivity: 1, weather: 'auto' };
+    this.soundPrefs = { music: {} };
+    try {
+      const prefs = JSON.parse(localStorage.getItem('skyreach-area-music'));
+      if (prefs && typeof prefs === 'object') this.soundPrefs.music = prefs;
+    } catch {}
+    loadRecordings(this);
     this.bond = 0;
+    try {
+      const level = localStorage.getItem('skyreach-ambience');
+      if (['0','10','25','50','100'].includes(level)) this.settings.ambience = level;
+    } catch {}
+    this.audio.setAmbience(this.settings.ambience);
     this.ui = new UI(uiRoot, {
+      onRecording: () => chooseRecording(this, musicArea(this)),
       onStart: m => this.begin(m), onClose: () => this.onMenuClosed(), onSetLead: i => this.setLead(i), onSwap: (i, j) => this.swap(i, j), onSwapBox: (i, j) => this.swapBox(i, j),
       onHeal: i => this.usePotion(i), onSfx: n => { this.audio.unlock(); this.audio.sfx(n); }, onCry: id => this.audio.cry(id), onSetting: (k, v) => this.setting(k, v), onQuit: () => this.quit(),
       onUse: (k, i) => this.x.useItem(k, i), onTravel: id => this.x.travel(id), onMount: k => { this.x.setMount(k); this.ui.updateMenu(this.menuState()); }, onTrack: id => { if (id.startsWith('tale_')) { this.adv.saga.track(id.slice(5)); this.ui.updateMenu(this.menuState()); return; } this.x.s.track = this.x.s.track === id ? null : id; this.ui.updateMenu(this.menuState()); },
@@ -183,10 +196,23 @@ export class Game {
     Object.assign(this.player, { crouch: false, aiming: false, faceYaw: null, hp: 100, lockT: 0, idleAnim: null }); this.player.input = { x: 0, y: 0, sprint: false };
     this.vfx.clear(); this.world.sky.mood = 0; this.bossMoodTarget = 0; this.throwing = false; this.keyAim = false; this.target = null; this.cam.inCap = false; if (this.ui.banner) this.ui.banner.style.visibility = ''; this.setBall('poke'); this.props.bossAmt = 0; this.props.beaconOff = false; this.cam.override = null; this.cam.lock = false; this.cine = null; this.slowT = 0; this.respawns = [];
   }
+  persistMusic() {
+    try { localStorage.setItem('skyreach-area-music',JSON.stringify(this.soundPrefs.music)); }
+    catch { this.ui.toast('Music selection could not be saved.',{kind:'warn'}); }
+  }
   setting(k, v) {
     if (k === 'timeSkip') { this.skipTo(v); return; }
     if (k === 'diff') { if (this.story) { this.adv.setDiff(v.replace('d-', '')); if (this.ui.isOpen) this.ui.updateMenu(this.menuState()); } return; }
+    if (k === 'soundtrack') {
+      this.soundPrefs.music[musicArea(this)] = v;
+      this.persistMusic();
+      return;
+    }
     this.settings[k] = v;
+    if (k === 'ambience') {
+      this.audio.setAmbience(v);
+      try { localStorage.setItem('skyreach-ambience', v); } catch {}
+    }
     if (k === 'muted') this.audio.setMuted(v); if (k === 'quality') { this.world.setQuality(v); if (this.remember) try { localStorage.setItem('skyreach-quality', v); } catch {} }
     if (k === 'weather') { this.world.sky.auto = v === 'auto'; if (v !== 'auto') this.world.sky.setWeather(v); }
   }
@@ -342,7 +368,7 @@ export class Game {
     return st;
   }
   menuBase(uv, extra) {
-    return { party: this.party, box: this.box, dex: this.dex, leadIndex: this.lead, balls: Object.fromEntries(Object.keys(BALLS).filter((k, i) => i < 3 || this.inv[k] > 0).map(k => [k, this.inv[k] || 0])), potions: this.inv.potion, x: this.x.menu(), settings: { ...this.settings }, playTime: this.playTime,
+    return { party: this.party, box: this.box, dex: this.dex, leadIndex: this.lead, balls: Object.fromEntries(Object.keys(BALLS).filter((k, i) => i < 3 || this.inv[k] > 0).map(k => [k, this.inv[k] || 0])), potions: this.inv.potion, x: this.x.menu(), settings: { ...this.settings, zone: musicArea(this), hasFile: !!this.localTracks?.[musicArea(this)], soundtrack: this.soundPrefs.music[musicArea(this)] || 'auto' }, playTime: this.playTime,
       map: { canvas: this.mapCanvas, player: { ...uv(this.player.pos), heading: this.cam.yaw }, pois: [{ ...uv(L.camp), id: 'base', label: 'Base Camp', kind: 'camp', travel: true, found: true, desc: 'Where your journey began.' }, { ...uv(L.summit), label: 'Skyreach Summit', kind: 'boss' }, { ...uv(L.lake), label: 'Mirror Lake', kind: 'lake' }, { ...uv(L.plains), label: 'Sunmeadow Plains', kind: 'pin' }, { ...uv(L.forest), label: 'Whisperwood', kind: 'pin' }, { ...uv(L.ruins), label: 'Whisperwood Ruins', kind: 'pin' }, { ...uv(L.foothills), label: 'Ember Foothills', kind: 'pin', minor: true }, ...this.x.mapPois(uv)], labels: [['Frostfang Heights', -540, -320], ['Cinder Wastes', 500, -400], ['Gloomhollow', -580, 110], ['Mirefen Marsh', -560, 600], ['Redrock Canyon', 560, 395], ['Sunspire Coast', 200, 610], ['Sunmeadow', 20, 200], ['Whisperwood', -280, 140]].map(([label, x, z]) => ({ ...uv({ x, z }), label })) }, ...extra };
   }
   openMenu(tab, extra) { this.keys = {}; this.mouse.r = this.mouse.l = false; this.keyAim = false; document.exitPointerLock?.(); this.ui.openMenu(tab, this.menuState(extra)); }
@@ -1012,9 +1038,14 @@ export class Game {
     const markers = []; const goal = this.story ? this.adv.guide() : null; if (goal) markers.push(mk(goal, 'goal')); if (!this.bossDone && !this.story) markers.push(mk(L.summit, 'boss')); markers.push(mk(L.camp, 'camp'), mk(L.lake, 'lake')); if (this.x.on) { this.mkT = (this.mkT || 0) - 1; if (this.mkT <= 0 || !this.xmk) { this.mkT = 6; this.xmk = this.x.markers(mk); } markers.push(...this.xmk); }
     u.setPlayer({ stamina: P.stamina, mount: P.mountKind, mountMode: P.mountFly ? 'fly' : P.mountWater ? 'lapras' : P.mount ? 'arcanine' : null, time: this.world.sky.time, weather: this.world.sky.weather, zone: this.zone, objective: this.demo?.objective || this.objective(), dexCaught: this.caughtCount, dexTotal: DEX_ORDER.length, heading: this.cam.yaw, markers });
   }
+  fieldMusic() {
+    const zone = musicArea(this);
+    if (this.soundPrefs.music[zone] === 'local' && this.localTracks?.[zone]) return this.localTracks[zone];
+    return regionTrack(zone, this.adv.musicFor(), this.soundPrefs.music);
+  }
   updateAudio(dt) {
     this.musicHold = (this.musicHold || 0) - dt; const sky = this.world.sky;
-    if (!this.battle && !this.cine && this.musicHold <= 0 && !this.demo?.musicLock) { if (this.story) this.audio.music(this.adv.musicFor(), { fade: 2.5 }); else this.audio.music(sky.isNight ? 'night' : 'explore', { fade: 1.5 }); }
+    if (!this.battle && !this.cine && this.musicHold <= 0 && !this.demo?.musicLock) { if (this.story) this.audio.music(this.adv.music || this.fieldMusic(), { fade: 2.5 }); else this.audio.music(sky.isNight ? 'night' : 'explore', { fade: 1.5 }); }
     const n = U.uNight.value, alt = smooth(60, 150, this.player.pos.y);
     this.audio.ambience({ wind: clamp(0.25 + (sky.w.wind - 1) * 0.4 + alt * 0.5), birds: (1 - n) * (1 - sky.w.rain) * (1 - alt) * 0.8, crickets: n * (1 - sky.w.rain) * 0.8, rain: sky.w.rain });
   }

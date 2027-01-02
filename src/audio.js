@@ -160,6 +160,8 @@ export class GameAudio {
     this._bufs = new Map();   // path -> AudioBuffer | null (failed)
     this._pending = new Map();
     this._musicCache = [];
+    this.recordings = new Map();
+    this.ambienceScale = 0.25;
     this._amb = {};
     for (const k in AMB_LOOPS) this._amb[k] = { level: 0, applied: 0, src: null, gain: null, timer: 0 };
     this._voices = 0;
@@ -189,6 +191,7 @@ export class GameAudio {
     this.master = gain(this._muted ? 0 : MIX.master, lim);
     this.bus = {};
     for (const k of ['music', 'jingle', 'sfx', 'cry', 'amb']) this.bus[k] = gain(MIX[k], this.master);
+    this.bus.amb.gain.value = MIX.amb * this.ambienceScale;
     this._duck = gain(1, this.bus.music);
     this._noise = noiseBuffer(ctx);
 
@@ -224,6 +227,20 @@ export class GameAudio {
     this.ready = Promise.all(Array.from({ length: 6 }, next)).then(() => {});
   }
 
+  registerFile(key, file, buffer) {
+    const name = 'local-' + key, path = 'music/' + name + '.mp3';
+    this.recordings.set(path, file);
+    MUSIC_LOOPS[name] = [0,Infinity];
+    RESUME.add(name);
+    if (buffer) {
+      this._bufs.set(path,buffer);
+      this._cacheMusic(path);
+      delete this._pos[name];
+      if (this._want === name) this.music(null,{fade:0.25});
+    }
+    return name;
+  }
+
   _load(path) {
     if (this._bufs.has(path)) return Promise.resolve(this._bufs.get(path));
     let p = this._pending.get(path);
@@ -231,8 +248,8 @@ export class GameAudio {
     p = (async () => {
       let buf = null;
       try {
-        const r = await fetch(BASE + path);
-        if (r.ok) {
+        const r = this.recordings.get(path) || await fetch(BASE + path);
+        if (r.ok || r instanceof Blob) {
           const ab = await r.arrayBuffer();
           buf = await new Promise((res, rej) => { const q = this.ctx.decodeAudioData(ab, res, rej); if (q && q.catch) q.catch(rej); });
         }
@@ -408,6 +425,11 @@ export class GameAudio {
   }
 
   // ------------------------------------------------------------ ambience
+  setAmbience(level) {
+    this.ambienceScale = Number(level) / 100;
+    if (this.ctx && this.bus?.amb) this.bus.amb.gain.setTargetAtTime(MIX.amb * this.ambienceScale, this.ctx.currentTime, 0.04);
+  }
+
   ambience(levels) {
     try {
       if (!levels) return;

@@ -1191,7 +1191,7 @@
 .story.in-battle .pk-party { top: calc(50% - 250u); left: 22u; scale: .85; transform-origin: 0 0; translate: 0 30u; }
 
 /* ---------- second expansion ---------- */
-.pk-stab.more { gap: 10u; } .pk-stab.more .pk-srow { min-height: 66u; padding: 6u 18u; } .pk-srow[data-nav="s:diff"] .pk-seg span { padding: 0 11u; }
+.pk-stab.more { gap: 10u; } .pk-stab.more .pk-srow { min-height: 57u; padding: 4u 18u; } .pk-srow[data-nav="s:diff"] .pk-seg span { padding: 0 11u; }
 .pk-foe .sty.x4 { color: #ffe08a; }
 .pk-hud4 { display: flex; flex-direction: column; align-items: flex-start; gap: 3u; margin-top: 2u; font-size: 11.5u; white-space: nowrap; font-weight: 900; } .in-battle .pk-hud4 { display: none; }
 .pk-hud4 > div { padding: 2u 10u; border-radius: 12u; background: rgba(16,26,52,.72); box-shadow: inset 0 0 0 1.5u rgba(255,255,255,.18); }
@@ -1263,3 +1263,12 @@
 .pk-sum.champ, .pk-sum.end-dawn { --ec: #ffd060; background: radial-gradient(circle at 50% 35%, #5a4420, #221a14 55%, #0c0a08); } .pk-sum.end-warden { --ec: #70c0ff; background: radial-gradient(circle at 50% 35%, #1e3c5e, #101a2c 55%, #06080e); } .pk-sum.end-crown { --ec: #ff4060; }
 .pk-sum.champ h1, .pk-sum[class*="end-"] h1 { color: #fff; text-shadow: 0 0 30u var(--ec); font-size: 52u; } .pk-sum .team img { filter: none; } .pk-sum .al { margin: -8u 0 14u; color: var(--ec); font-weight: 800; }
 .pk-banner.under { visibility: hidden; }
+.pk-seg.song span.on { min-width: 158u; text-align: center; }
+.pk-seg.song span:not(.on) { font-size: 22u; line-height: 1; min-width: 42u; }
+.pk-ui .pk-settings .pk-srow { min-height:43u; padding:1u 14u; }
+.pk-ui .pk-settings { overflow-y:auto; gap: 1u; padding: 5u 10u; }
+.pk-ui .pk-settings .si { width:35u; height:35u; }
+.pk-ui .pk-settings .sl { line-height: 1.12; }
+.pk-ui .pk-settings .sl b { font-size:16u; }
+.pk-ui .pk-stab { gap: 8u; padding-top: 0; }
+.pk-ui .pk-seg.song span.file { font-size: 14u; color: #3155a1; }

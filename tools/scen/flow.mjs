@@ -14,7 +14,7 @@ export default async ({ page, ev, shot, adv }) => {
   // Updated for the campaign: a new game now opens with a short establishing shot, which Enter skips.
   if (await ev(() => !!game.cine)) { await page.keyboard.press('Enter'); await page.waitForTimeout(600); }
   check('new game started', await ev(() => game.mode === 'play' && game.ally?.id === 'pikachu'));
-  check('explore music', await ev(() => game.audio._track?.name === 'explore'), await ev(() => game.audio._track?.name));
+  check('regional Base Camp music', await ev(() => game.audio._track?.name === 'village'), await ev(() => game.audio._track?.name));
   const z0 = await ev(() => game.player.pos.z);
   await page.keyboard.down('KeyW'); await page.waitForTimeout(1200); await page.keyboard.up('KeyW');
   check('real-time walking', z0 - await ev(() => game.player.pos.z) > 3);

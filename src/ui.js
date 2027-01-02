@@ -1056,6 +1056,7 @@ export class UI {
     show(m, false);
     this.mbody = $(m, '.pk-mbody'); this.mfoot = $(m, '.pk-mfoot'); this.ptime = $(m, '.pk-ptime');
     this.tabEls = [...m.querySelectorAll('.pk-tab')];
+    this._bindRosterDrag(m);
     m.addEventListener('contextmenu', e => { e.preventDefault(); this._back(); });
     m.addEventListener('click', e => {
       const t = e.target.closest('.pk-tab');
@@ -1478,6 +1479,51 @@ export class UI {
   }
 
   /* ---------------------------------------------------------- party tab */
+  _bindRosterDrag(menu) {
+    const cell = el => el?.closest('[data-nav^="p:"], [data-nav^="x:"]');
+    let drag, blockClick = false;
+    const stop = () => {
+      drag?.target?.classList.remove('slot-target');
+      drag?.source.classList.remove('slot-lift');
+      drag?.ghost?.remove();
+      drag = null;
+    };
+    menu.addEventListener('pointerdown', e => {
+      blockClick = false;
+      const source = cell(e.target);
+      if (!source || e.button !== 0 || this._mode || this._ms.forceSwitch || this._ms.battling || !['party','box'].includes(this._tab)) return;
+      drag = { source, x: e.clientX, y: e.clientY, pointer: e.pointerId };
+    });
+    menu.addEventListener('click', e => {
+      if (blockClick) { e.preventDefault(); e.stopImmediatePropagation(); blockClick = false; }
+    }, true);
+    addEventListener('pointermove', e => {
+      if (!drag || e.pointerId !== drag.pointer) return;
+      if (!drag.source.isConnected || !this._open) return stop();
+      if (!drag.ghost) {
+        if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 7) return;
+        drag.ghost = drag.source.querySelector('img').cloneNode(true);
+        drag.ghost.className = 'pk-drag-icon'; document.body.append(drag.ghost);
+        drag.source.classList.add('slot-lift'); blockClick = true;
+      }
+      drag.ghost.style.left = e.clientX + 'px'; drag.ghost.style.top = e.clientY + 'px';
+      drag.target?.classList.remove('slot-target');
+      drag.target = cell(document.elementFromPoint(e.clientX, e.clientY));
+      if (drag.target !== drag.source) drag.target?.classList.add('slot-target');
+    });
+    addEventListener('pointerup', e => {
+      if (!drag || e.pointerId !== drag.pointer) return;
+      const { source, ghost } = drag, target = cell(document.elementFromPoint(e.clientX, e.clientY));
+      stop();
+      if (!ghost || !this._open || !target || source === target || !menu.contains(target) || !menu.contains(source)) return;
+      const [from, a] = source.dataset.nav.split(':'), [to, b] = target.dataset.nav.split(':');
+      this._psel = { box: to === 'x', i: +b }; this._fid = target.dataset.nav;
+      if (from === to) this._call(from === 'p' ? 'onSwap' : 'onSwapStored', +a, +b);
+      else this._call('onSwapBox', from === 'p' ? +a : +b, from === 'x' ? +a : +b);
+      this._sfx('uiSelect');
+    });
+    addEventListener('blur', stop); addEventListener('pointercancel', stop);
+  }
   _monCard(m, i, o = {}) {
     const f = hpFrac(m), ts = typesOf(m);
     const c = ['pk-card', f <= 0 && 'fainted', o.sel && 'sel', o.src && 'src', o.dim && 'dim', o.lead && 'lead'].filter(Boolean).join(' ');
@@ -1540,7 +1586,7 @@ export class UI {
     if (!box[this._psel.i]) this._psel = { box: true, i: 0 };
     const bl = this._monList(box, f);
     const strip = party.map((m, i) => `<div class="pk-bcell mini${m.hp <= 0 ? ' fainted' : ''}" data-nav="p:${i}" ${mode ? '' : 'data-skip="1" data-nohover="1"'} style="--tc:${tcol(typesOf(m)[0])}" title="${esc(nameOf(m))}"><img src="${iconOf(m)}"${hueAttr(m)} alt="" draggable="false"><span>Lv.${esc(m.level)}</span></div>`).join('') + '<div class="pk-bcell mini empty"></div>'.repeat(Math.max(0, 6 - party.length));
-    return `<div class="pk-ptab pk-xtab"><div class="left"><h3 class="pk-h3">${ic('ball')}Party <em>${party.length}/6</em><small>${box.length ? 'Click a party member to swap with the selected Pokémon' : ''}</small></h3><div class="pk-strip">${strip}</div>
+    return `<div class="pk-ptab pk-xtab"><div class="left"><h3 class="pk-h3">${ic('ball')}Party <em>${party.length}/6</em><small>${box.length ? 'Drag to swap, or click a party member' : ''}</small></h3><div class="pk-strip">${strip}</div>
       <h3 class="pk-h3">${ic('box')}Box <em>${box.length}</em></h3>${this._filterBar('box', bl.length, box.length)}
       <div class="pk-box big pk-scroll">${bl.length ? bl.map(([m, i]) => this._bcell(m, i, !mode, true)).join('') : `<div class="pk-empty">${box.length ? 'No Pokémon match these filters.' : 'Pokémon you catch beyond your party of six will rest here.'}</div>`}</div></div>
       <div class="right">${box.length ? this._monDetail() : '<div class="pk-panel pk-detail none"><div class="pk-empty">Your Box is empty.</div></div>'}</div></div>`;

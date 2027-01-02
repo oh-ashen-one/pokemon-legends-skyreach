@@ -59,6 +59,7 @@ export class Game {
     this.settings = { muted: false, quality: this.params.get('quality') || 'high', sensitivity: 1, weather: 'auto' };
     this.bond = 0;
     this.ui = new UI(uiRoot, {
+      onSwapStored: (i, j) => { [this.box[i], this.box[j]] = [this.box[j], this.box[i]]; this.ui.updateMenu(this.menuState()); },
       onStart: m => this.begin(m), onClose: () => this.onMenuClosed(), onSetLead: i => this.setLead(i), onSwap: (i, j) => this.swap(i, j), onSwapBox: (i, j) => this.swapBox(i, j),
       onHeal: i => this.usePotion(i), onSfx: n => { this.audio.unlock(); this.audio.sfx(n); }, onCry: id => this.audio.cry(id), onSetting: (k, v) => this.setting(k, v), onQuit: () => this.quit(),
       onUse: (k, i) => this.x.useItem(k, i), onTravel: id => this.x.travel(id), onMount: k => { this.x.setMount(k); this.ui.updateMenu(this.menuState()); }, onTrack: id => { if (id.startsWith('tale_')) { this.adv.saga.track(id.slice(5)); this.ui.updateMenu(this.menuState()); return; } this.x.s.track = this.x.s.track === id ? null : id; this.ui.updateMenu(this.menuState()); },
@@ -342,7 +343,7 @@ export class Game {
     return st;
   }
   menuBase(uv, extra) {
-    return { party: this.party, box: this.box, dex: this.dex, leadIndex: this.lead, balls: Object.fromEntries(Object.keys(BALLS).filter((k, i) => i < 3 || this.inv[k] > 0).map(k => [k, this.inv[k] || 0])), potions: this.inv.potion, x: this.x.menu(), settings: { ...this.settings }, playTime: this.playTime,
+    return { party: this.party, box: this.box, dex: this.dex, leadIndex: this.lead, balls: Object.fromEntries(Object.keys(BALLS).filter((k, i) => i < 3 || this.inv[k] > 0).map(k => [k, this.inv[k] || 0])), potions: this.inv.potion, x: this.x.menu(), battling: !!this.battle, settings: { ...this.settings }, playTime: this.playTime,
       map: { canvas: this.mapCanvas, player: { ...uv(this.player.pos), heading: this.cam.yaw }, pois: [{ ...uv(L.camp), id: 'base', label: 'Base Camp', kind: 'camp', travel: true, found: true, desc: 'Where your journey began.' }, { ...uv(L.summit), label: 'Skyreach Summit', kind: 'boss' }, { ...uv(L.lake), label: 'Mirror Lake', kind: 'lake' }, { ...uv(L.plains), label: 'Sunmeadow Plains', kind: 'pin' }, { ...uv(L.forest), label: 'Whisperwood', kind: 'pin' }, { ...uv(L.ruins), label: 'Whisperwood Ruins', kind: 'pin' }, { ...uv(L.foothills), label: 'Ember Foothills', kind: 'pin', minor: true }, ...this.x.mapPois(uv)], labels: [['Frostfang Heights', -540, -320], ['Cinder Wastes', 500, -400], ['Gloomhollow', -580, 110], ['Mirefen Marsh', -560, 600], ['Redrock Canyon', 560, 395], ['Sunspire Coast', 200, 610], ['Sunmeadow', 20, 200], ['Whisperwood', -280, 140]].map(([label, x, z]) => ({ ...uv({ x, z }), label })) }, ...extra };
   }
   openMenu(tab, extra) { this.keys = {}; this.mouse.r = this.mouse.l = false; this.keyAim = false; document.exitPointerLock?.(); this.ui.openMenu(tab, this.menuState(extra)); }

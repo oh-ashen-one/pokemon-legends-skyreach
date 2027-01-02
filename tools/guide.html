@@ -1,0 +1,51 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Skyreach · Item guide</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eaf0f5;color:#162e48;font:16px/1.5 system-ui,sans-serif}header{background:#122745;color:white;border-bottom:4px solid #f5bf43;padding:20px 5vw;display:flex;justify-content:space-between;align-items:center}header b{font-size:23px;letter-spacing:-.7px}header span{color:#b9daea}main{display:grid;grid-template-columns:310px minmax(0,1fr);max-width:1230px;margin:26px auto;padding:0 22px;gap:24px}aside,article{border:1px solid #d3dfea;border-radius:18px;background:white}aside{position:sticky;top:16px;height:calc(100vh - 136px);min-height:400px;overflow:hidden;display:flex;flex-direction:column}form{padding:16px;background:#f7fafc}input,select,button{font:inherit;color:inherit;background:white;border:1px solid #bccdda;border-radius:9px;padding:10px;width:100%;margin:4px 0}button{cursor:pointer;border:none;border-radius:0;text-align:left;margin:0;padding:11px 18px;font-weight:650;border-bottom:1px solid #eaf0f5}button:hover{background:#eaf9f5}button[aria-pressed=true]{background:#d5f5ef;box-shadow:inset 5px 0 #08786b;color:#07574c}nav{overflow:auto}article{padding:clamp(18px,3vw,38px)}h1{font-size:36px;letter-spacing:-1.5px;margin:5px 0 10px;line-height:1.2}h2{font-size:19px;letter-spacing:-.4px;margin:24px 0 6px}small,label{font-weight:700;font-size:13px;color:#536b80}em{font-size:12px;font-weight:750;letter-spacing:.1em;color:#067467;text-transform:uppercase;font-style:normal}p{margin:8px 0}mark{display:inline-block;padding:4px 9px;margin:2px 6px 4px 0;color:#204263;background:#eaf1fc;border-radius:6px;font-size:13px;font-weight:700}.note{background:#fef6db;padding:12px 16px;border-left:4px solid #e9b338;border-radius:6px;margin-top:16px}section,details{padding:12px 0;border-bottom:1px solid #dde6ec}summary{cursor:pointer;font-weight:650}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px}#count{display:block;margin-top:5px}#versions{width:auto}a{color:#14619c}footer{color:#536b80;font-size:14px;margin-top:30px}strong{color:#096a62}@media(max-width:740px){main{display:block;margin:12px auto;padding:0 10px}aside{position:static;height:265px;min-height:0;margin-bottom:12px}header span{display:none}form{padding:10px}input,select{padding:6px}}
+</style>
+<header><b>Skyreach &nbsp; / &nbsp; Item guide</b><span>Offline reference &nbsp; · &nbsp; 2,246 items</span></header>
+<main><aside><form onsubmit="return false"><label for="q">Find an item, species, move or area</label><input type="search" id="q" placeholder="Try Scyther or Swift"><select id="filter" aria-label="Filter by use"><option value="">All uses</option></select><small id="count"></small></form><nav aria-label="Items"></nav></aside><article></article></main>
+<script type="application/json" id="data">__DATA__</script>
+<script>
+const $=s=>document.querySelector(s),{items,local,evolutions,encounters,licenses}=JSON.parse($('#data').textContent);
+const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+const word=x=>esc(x).replaceAll('-',' ').replace(/\b[a-z]/g,c=>c.toUpperCase());
+const norm=x=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
+const rule=new Map(evolutions.map(e=>[e.id,e]));
+const rows=Object.values(items).sort((a,b)=>a.name.localeCompare(b.name));
+const tags={skyreach:'In Skyreach 405',forage:'Forage in Skyreach',battle:'Battle use',field:'Field use','held-effect':'Held effect',carry:'Can be held',evolve:'Evolution','hold-to-evolve':'Hold to evolve','use-to-evolve':'Use to evolve',teach:'Teaches a move','wild-holder':'Wild holders',showdown:'Showdown data',consumable:'Consumable',underground:'Underground'};
+for(const [k,v] of Object.entries(tags))$('#filter').add(new Option(v,k));
+for(const i of rows)i.index=norm([i.id,i.name,i.games,i.forage,i.machines.map(m=>m.move),i.evolutions.map(id=>[rule.get(id).from,rule.get(id).to]),i.holders.map(h=>[h.key,(encounters[h.key]||[]).map(e=>[e.region,e.location])])].join(' '));
+let active='metal-coat';
+function search(){
+ const q=norm($('#q').value),f=$('#filter').value;
+ const matches=rows.filter(i=>i.index.includes(q)&&(!f||(f==='skyreach'?i.skyreach:i.uses.includes(f))));
+ if(q)matches.sort((a,b)=>Number(norm(b.name).startsWith(q))-Number(norm(a.name).startsWith(q)));
+ $('#count').textContent=matches.length.toLocaleString()+' matches';
+ if(!matches.some(i=>i.id===active)||q)active=matches[0]?.id;
+ $('nav').innerHTML=matches.map(i=>'<button data-id="'+esc(i.id)+'" aria-pressed="'+(i.id===active)+'">'+esc(i.name)+'</button>').join('');
+ $('nav').scrollTop=0;show();
+}
+function show(){
+ const i=items[active],box=$('article');
+ if(!i){box.innerHTML='<h2>No matching items</h2>Try another name or choose All uses.';return}
+ const links=i.evolutions.map(k=>rule.get(k));
+ const game=local.filter(x=>links.some(y=>y.from===x.from&&y.to===x.to));
+ let html='<em>'+word(i.pocket||i.category)+' &nbsp; / &nbsp; '+(i.skyreach?'Skyreach 405':'Reference only')+'</em><h1>'+esc(i.name)+'</h1>';
+ html+=i.uses.map(k=>'<mark>'+esc(tags[k]||k)+'</mark>').join('');
+ html+='<p>'+esc(i.showdown?.effect||i.effect||'No effect text available in this snapshot.')+'</p>';
+ if(i.showdown?.effect&&i.effect&&i.effect!==i.showdown.effect)html+='<small>PokéAPI · '+esc(i.effect)+'</small>';
+ html+='<div class="note"><b>Skyreach 405</b> · '+(i.skyreach?'Item key '+esc(i.skyreach):'No matching item in the local inventory table.')+(i.forage?.length?'<p>Forage in '+i.forage.map(word).join(', ')+'. Returns after '+i.respawnSeconds/60+' minutes.</p>':'')+game.map(e=>'<p>'+word(e.from)+' → '+word(e.to)+' · '+(e.lv?'Level '+e.lv:word(e.stone)+' Stone')+(e.time?' · '+(e.time==='d'?'day':'night'):'')+'</p>').join('')+'</div>';
+ if(links.length)html+='<h2>Evolution conditions</h2><small>Game labels identify the source of a rule. Later games may share it.</small>'+links.map(e=>{
+ const extra=Object.entries(e).filter(([k,v])=>!['id','from','to','trigger','hold','use','group','default'].includes(k)&&v).map(([k,v])=>word(k.replaceAll('_',' '))+' '+word(v));
+ return '<section><b>'+word(e.from)+' → '+word(e.to)+'</b> &nbsp; <strong>'+(e.hold?'Hold and '+word(e.trigger):word(e.trigger))+'</strong><br><small>'+[word(e.group),...extra].join(' · ')+'</small></section>'}).join('');
+ if(i.machines.length)html+='<h2>Moves by game</h2>'+i.machines.map(m=>'<section><b>'+word(m.move)+'</b> · '+word(m.group)+'</section>').join('');
+ if(i.holders.length)html+='<h2>Wild holders</h2><p>Odds apply when you encounter the species. Areas show possible encounters, not guaranteed pickups.</p><select id="versions" aria-label="Game version"><option value="">All versions</option>'+Array.from(new Set(i.holders.map(h=>h.version))).map(v=>'<option value="'+esc(v)+'">'+word(v)+'</option>').join('')+'</select><div id="wild"></div>';
+ if(i.games.length)html+='<details><summary>Games with recorded item text</summary>'+i.games.map(word).join(' · ')+'</details>';
+ box.innerHTML=html+'<footer>Compiled from PokéAPI and Pokémon Showdown. Coverage varies by game and location. The Lab has its own experimental inventory.<details><summary>Sources and licenses</summary><pre>'+esc(licenses)+'</pre></details></footer>';
+ if(i.holders.length){
+ const render=()=>$('#wild').innerHTML=i.holders.filter(h=>!$('#versions').value||h.version===$('#versions').value).map(h=>'<details><summary>'+word(h.species)+' · '+word(h.version)+' · '+h.percent+'%</summary>'+((encounters[h.key]||[]).map(a=>'<p>'+esc(a.location)+' · '+word(a.region)+' · '+word(a.method)+' · Lv. '+a.min+'–'+a.max+' '+a.conditions.map(word).join(', ')+'</p>').join('')||'No linked area recorded.')+'</details>').join('');
+ $('#versions').onchange=render;render();}
+}
+$('nav').onclick=e=>{if(!e.target.dataset.id)return;active=e.target.dataset.id;for(const b of $('nav').children)b.setAttribute('aria-pressed',b.dataset.id===active);show();window.scrollTo(0,0)};
+$('#q').oninput=search;$('#filter').onchange=search;search();$('nav [aria-pressed=true]').scrollIntoView({block:'nearest'});
+</script></html>

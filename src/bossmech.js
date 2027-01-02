@@ -133,7 +133,9 @@ class Distort extends Mech {
 class Decoys extends Mech {
   name = 'Mirage Split';
   start() {
-    this.go('split'); this.list = []; const n = this.b.phase === 3 ? 4 : 3; const real = Math.floor(rand() * n); const a0 = rr(0, 6.28);
+    this.go('split'); this.list = []; const n = this.b.phase === 3 ? 4 : 3; const real = Math.floor(rand() * n);
+    // Keep the player between two illusions, so none appears on top of them and sets itself off.
+    const a0 = Math.atan2(this.P.z - this.A.z, this.P.x - this.A.x) + Math.PI / n + rr(-0.25, 0.25);
     this.fx.burst(this.e.center, 'psychic', 50, { speed: 14, spr: SPR.star, stretch: 0, size: 0.7 }); this.fx.flashScreen(0.35, 0xff80d0); this.g.audio.sfx('psychic');
     for (let i = 0; i < n; i++) { const a = a0 + i / n * 6.283, x = this.A.x + Math.cos(a) * 11, z = this.A.z + Math.sin(a) * 11; let c = this.e;
       if (i === real) { c.pos.x = x; c.pos.z = z; c.lunge = null; c.sync(0); } else { c = new Creature(this.g, 'mewtwo', { ...this.e.mon }, x, z, this.e.scaleMul); c.alt = this.e.alt; c.actor.setGlow(0xc070ff, 0.6); c.play('battle', 0); c.sync(0); }

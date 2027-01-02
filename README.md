@@ -1,5 +1,14 @@
 # Pokémon Legends: Skyreach
 
+> [!IMPORTANT]
+> **Build officially given up by creator.**
+>
+> I am no longer developing or maintaining this project. It stays up as is, with no further updates, fixes, or support from me, and I won't be reviewing or merging pull requests.
+>
+> If you want to build on it, you're welcome to fork it and carry on in your own repository. You can freely use, change, and share the original code written for this project for non-commercial purposes under the [PolyForm Noncommercial License](LICENSE.md).
+>
+> Please be careful with the legal side. That permission covers only my original code. I don't own Pokémon or any of the third-party assets here, and I can't give anyone rights to them. All rights to Pokémon belong to Nintendo, Creatures Inc., GAME FREAK inc., and The Pokémon Company. Keep anything you build free and non-commercial, with no sales, ads, in-game purchases, sponsorships, or donations. Keep the credits and disclaimers, don't present your version as official, and respect any request from the rights holders. You are responsible for what you build and share. See the [Disclaimer](#disclaimer) and [Credits](#credits).
+
 A free, fan-made Pokémon adventure you play in your web browser. Follow a nine-chapter story and a three-chapter postgame across a big open world, catch and evolve Pokémon, battle trainers in real time, ride and fly on your Pokémon, and take on giant legendary bosses.
 
 ![Flying over the world on Salamence](docs/screenshots/hero.jpg)
